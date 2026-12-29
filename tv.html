@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" class="tv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TV Games: the board</title>
+  <meta name="description" content="The shared board for TV Games. Open this page on the TV; players join from their phones.">
+  <meta name="theme-color" content="#1b4735">
+  <link rel="preload" href="fonts/alfa-slab-one-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/atkinson-hyperlegible-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="kit/ui.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="tv-head">
+    <h1 class="wordmark">TV Games</h1>
+    <p class="where" id="where" hidden></p>
+    <div class="right">
+      <p class="net" id="net" role="status"></p>
+      <button class="btn" id="sound" type="button">Turn sound on</button>
+    </div>
+  </header>
+
+  <main id="main" class="tv-main">
+    <div id="lobby" class="tv-lobby">
+      <section class="sheet join" aria-labelledby="join-h">
+        <h2 id="join-h">Join on your phone</h2>
+        <div id="qr"></div>
+        <p class="or">Scan the code, or open <strong id="addr"></strong> and type</p>
+        <p class="roomcode"><span class="vh">Room code </span><span id="code"></span></p>
+      </section>
+      <section class="table" aria-labelledby="table-h">
+        <h2 id="table-h">At the table <span class="tag" id="count"></span></h2>
+        <ul class="tv-seats" id="seats"></ul>
+        <p class="status" id="status" role="status"></p>
+      </section>
+      <section class="shelf-wrap" aria-labelledby="shelf-h">
+        <h2 id="shelf-h">On the shelf</h2>
+        <ul class="shelf" id="shelf"></ul>
+      </section>
+    </div>
+    <div id="game" class="tv-game" hidden></div>
+    <div id="results" class="tv-results" hidden></div>
+  </main>
+
+  <p class="vh" id="say" aria-live="polite"></p>
+  <noscript><p>The board needs JavaScript. Turn it on in the browser settings and reload.</p></noscript>
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script type="module" src="kit/tv.js"></script>
+</body>
+</html>

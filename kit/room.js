@@ -1,0 +1,134 @@
+// The room as the TV knows it: who sits where, who is host, who plays next, tonight's tally.
+// Pure logic with no DOM and no network, so Node can test it (test/kit.test.js).
+// Everything a phone sends is untrusted; the checks for names, pieces and ids live here.
+
+// ponytail: 16 seats = one unique piece each (8 colours x 2 shapes); a bigger room needs more pieces.
+export const MAX_SEATS = 16;
+export const AWAY_MS = 6000;
+export const HOST_GRACE_MS = 20000;
+const RATE = 80; // messages a second from one phone; the arena stick sends 30
+
+export function cleanName(text) {
+  const tidy = String(text ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
+  return [...tidy].slice(0, 16).join('').trim();
+}
+
+const isSecret = (s) => typeof s === 'string' && /^[\w-]{8,64}$/.test(s);
+const isPiece = (n) => Number.isInteger(n) && n >= 0 && n < MAX_SEATS;
+
+export function createRoom(code) {
+  return { code, seats: [], hostId: null, phase: 'lobby', gameId: null, run: 0, playing: [], results: null, muted: false, nextId: 1 };
+}
+
+export const seatOf = (room, id) => room.seats.find((s) => s.id === id);
+
+// The TV saves this after every change, so a reload keeps the seats, the host and tonight's tally.
+export function snapshot(room) {
+  return {
+    code: room.code, hostId: room.hostId, muted: room.muted,
+    seats: room.seats.map(({ id, secret, name, token, points, sitOut }) => ({ id, secret, name, token, points, sitOut })),
+  };
+}
+
+// After a TV reload: everyone is back in their seat but "away" until their phone reconnects.
+export function restore(room, saved, now) {
+  for (const s of Array.isArray(saved?.seats) ? saved.seats.slice(0, MAX_SEATS) : []) {
+    if (!isSecret(s?.secret) || !/^p\d+$/.test(s.id) || !isPiece(s.token)) continue;
+    if (room.seats.some((o) => o.id === s.id || o.secret === s.secret || o.token === s.token)) continue;
+    room.seats.push({
+      id: s.id, secret: s.secret, name: cleanName(s.name) || 'Player', token: s.token,
+      points: Number.isInteger(s.points) ? s.points : 0, sitOut: !!s.sitOut,
+      away: true, seen: now - AWAY_MS - 1, rtt: null, tick: 0, n: 0,
+    });
+  }
+  room.nextId = Math.max(0, ...room.seats.map((s) => Number(s.id.slice(1)))) + 1;
+  room.hostId = seatOf(room, saved?.hostId) ? saved.hostId : room.seats[0]?.id ?? null;
+  room.muted = !!saved?.muted;
+}
+
+function freePiece(room, want) {
+  const taken = new Set(room.seats.map((s) => s.token));
+  if (isPiece(want) && !taken.has(want)) return want;
+  for (let n = 0; n < MAX_SEATS; n++) if (!taken.has(n)) return n;
+  return 0;
+}
+
+// A phone says hello. `secret` is the phone's private key and never leaves the TV;
+// everyone else knows the seat by its public `id`. A known secret gets its old seat back.
+export function join(room, hello, now) {
+  if (!hello || !isSecret(hello.secret)) return { error: 'bad' };
+  let seat = room.seats.find((s) => s.secret === hello.secret);
+  const isNew = !seat;
+  if (isNew) {
+    if (room.seats.length >= MAX_SEATS) return { error: 'full' };
+    seat = { id: `p${room.nextId++}`, secret: hello.secret, name: '', token: freePiece(room, hello.token), points: 0, sitOut: false, away: false, seen: now, rtt: null, tick: 0, n: 0 };
+    room.seats.push(seat);
+  }
+  seat.name = cleanName(hello.name) || seat.name || `Player ${seat.id.slice(1)}`;
+  seat.away = false;
+  seat.seen = now;
+  if (!seatOf(room, room.hostId)) room.hostId = seat.id;
+  return { seat, isNew };
+}
+
+export function setMe(room, id, msg) {
+  const seat = seatOf(room, id);
+  if (!seat || !msg) return false;
+  if (typeof msg.name === 'string') seat.name = cleanName(msg.name) || seat.name;
+  if (isPiece(msg.token) && !room.seats.some((s) => s !== seat && s.token === msg.token)) seat.token = msg.token;
+  return true;
+}
+
+// One message arrived from this seat. Returns false when the phone is over the rate limit.
+export function heard(seat, now) {
+  seat.seen = now;
+  const tick = Math.floor(now / 1000);
+  if (tick !== seat.tick) { seat.tick = tick; seat.n = 0; }
+  return ++seat.n <= RATE;
+}
+
+// Call every second. Marks silent phones as away and passes the host role on if the host is gone.
+export function sweep(room, now) {
+  let changed = false;
+  for (const seat of room.seats) {
+    const away = now - seat.seen > AWAY_MS;
+    if (away !== seat.away) { seat.away = away; changed = true; }
+  }
+  const host = seatOf(room, room.hostId);
+  if (!host || (host.away && now - host.seen > HOST_GRACE_MS)) {
+    const next = room.seats.find((s) => !s.away);
+    const id = next ? next.id : host ? host.id : null;
+    if (id !== room.hostId) { room.hostId = id; changed = true; }
+  }
+  return changed;
+}
+
+export function remove(room, id) {
+  const i = room.seats.findIndex((s) => s.id === id);
+  if (i < 0) return false;
+  room.seats.splice(i, 1);
+  room.playing = room.playing.filter((p) => p !== id);
+  if (room.hostId === id) room.hostId = (room.seats.find((s) => !s.away) || room.seats[0])?.id ?? null;
+  return true;
+}
+
+// Who plays the next game: the earliest joiners who are here and not sitting out, up to the game's maximum.
+export function pickPlayers(room, game) {
+  return room.seats.filter((s) => !s.away && !s.sitOut).slice(0, game.max).map((s) => s.id);
+}
+
+// ranking: groups of seat ids, best first, e.g. [['p1'], ['p2', 'p3']]. The top three groups score 3, 2, 1.
+export function award(room, ranking) {
+  ranking.slice(0, 3).forEach((group, place) => {
+    for (const id of group) { const seat = seatOf(room, id); if (seat) seat.points += 3 - place; }
+  });
+}
+
+// What a phone is told about the room. No secrets in here.
+export function view(room, you) {
+  return {
+    t: 'room', code: room.code, you, host: room.hostId, phase: room.phase, game: room.gameId, run: room.run,
+    playing: room.playing, results: room.results, muted: room.muted,
+    seats: room.seats.map(({ id, name, token, points, sitOut, away }) => ({ id, name, token, points, sitOut, away })),
+  };
+}

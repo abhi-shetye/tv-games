@@ -1,0 +1,357 @@
+// The controller page on a phone: join a room, sit in the lobby, run the host menu, show the game's pad.
+import { joinRoom, cleanCode } from './net.js';
+import { h, token, tokenInfo, patch, places } from './pieces.js';
+import * as pads from './pads.js';
+import { GAMES } from '../games/index.js';
+
+const $ = (id) => document.getElementById(id);
+const main = $('main');
+// ?as=name gives a tab its own identity, so one laptop can pretend to be several phones when testing.
+const ME = 'tvg.me' + (new URLSearchParams(location.search).get('as') ?? '');
+
+let me = loadMe();
+let code = cleanCode(location.hash);
+let session = null, view = null, bye = null, shown = '', fresh = false;
+let game = null, gameKey = '', gameFn = null;
+
+// ---------- who this phone is ----------
+
+function loadMe() {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(ME)) || {}; } catch { /* private mode or bad data */ }
+  const secret = typeof m.secret === 'string' && m.secret.length >= 16
+    ? m.secret
+    : [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return { secret, name: typeof m.name === 'string' ? m.name : '', token: Number.isInteger(m.token) ? m.token : null };
+}
+function saveMe() {
+  try { localStorage.setItem(ME, JSON.stringify(me)); } catch { /* private mode */ }
+}
+
+// ---------- the link to the TV ----------
+
+function start() {
+  bye = null;
+  view = null;
+  session?.leave();
+  session = joinRoom(code, {
+    state: render,
+    open() {
+      fresh = true;
+      session.send({ t: 'hello', secret: me.secret, name: me.name, token: me.token });
+      wake();
+    },
+    message(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.t === 'room' && Array.isArray(msg.seats) && Array.isArray(msg.playing)) {
+        view = msg;
+        const mine = seat(view.you);
+        if (mine && (mine.token !== me.token || mine.name !== me.name)) { me.token = mine.token; me.name = mine.name; saveMe(); }
+        render();
+        if (fresh && game) session.send({ t: 'ready' }); // back after a drop: ask the game for the full view again
+        fresh = false;
+      } else if (msg.t === 'game') {
+        try { gameFn?.(msg.d); } catch (err) { console.error(err); }
+      } else if (msg.t === 'bye') {
+        bye = String(msg.why);
+        session.leave();
+        session = null;
+        view = null;
+        render();
+      }
+    },
+  });
+  saveMe();
+  render();
+}
+
+function leave() {
+  const s = session;
+  s?.send({ t: 'leave' });
+  setTimeout(() => s?.leave(), 300);
+  session = null;
+  view = null;
+  bye = null;
+  code = null;
+  history.replaceState(null, '', location.pathname + location.search);
+  render();
+}
+
+const seat = (id) => view?.seats.find((s) => s.id === id);
+const cmd = (name, extra) => session?.send({ t: 'host', cmd: name, ...extra });
+const gameInfo = () => GAMES.find((g) => g.id === view?.game);
+const points = (n) => `${n} ${n === 1 ? 'point' : 'points'}`;
+
+let lock = null;
+async function wake() {
+  try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not allowed: the screen may dim */ }
+}
+
+// ---------- screens ----------
+
+function showConn() {
+  const el = $('conn');
+  const s = session?.state;
+  const lag = session?.rtt != null ? `, ${session.rtt} ms` : '';
+  el.textContent = !session ? '' : s === 'open' ? `Room ${code}${lag}` : s === 'retrying' ? 'Reconnecting to the TV' : s === 'missing' ? 'Looking for the TV' : 'Connecting';
+  el.className = 'conn' + (session && s !== 'open' ? ' bad' : '');
+}
+
+function hostMenu() {
+  if (view.host !== view.you) return [];
+  return h('details', { class: 'host-menu', 'data-k': 'hostmenu' },
+    h('summary', { 'data-f': 'hostmenu', text: 'Host menu' }),
+    h('div', { class: 'menu' },
+      h('button', { class: 'btn warn', type: 'button', 'data-f': 'end', text: 'End game', onclick: () => cmd('quit') }),
+      muteButton()));
+}
+function muteButton() {
+  return h('button', { class: 'btn quiet', type: 'button', 'data-f': 'mute', 'aria-pressed': String(!!view.muted), text: view.muted ? 'Turn TV sound back on' : 'Mute TV sound', onclick: () => cmd('mute', { on: !view.muted }) });
+}
+
+const SCREENS = {
+  join: {
+    build() {
+      const codeIn = h('input', { id: 'code', class: 'code', maxlength: '4', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', value: code ?? '', 'aria-describedby': 'code-hint' });
+      const nameIn = h('input', { id: 'name', maxlength: '16', autocomplete: 'nickname', value: me.name });
+      const err = h('p', { class: 'error', role: 'alert' });
+      const form = h('form', {
+        class: 'stack', novalidate: true,
+        onsubmit(e) {
+          e.preventDefault();
+          const c = cleanCode(codeIn.value);
+          const n = nameIn.value.trim();
+          if (!c) { err.textContent = 'Room codes are four letters, like BCDF. Check the code on the TV.'; codeIn.focus(); return; }
+          if (!n) { err.textContent = 'Type a name so the others know who you are.'; nameIn.focus(); return; }
+          me.name = [...n].slice(0, 16).join('');
+          code = c;
+          history.replaceState(null, '', `${location.pathname}${location.search}#${c}`);
+          start();
+        },
+      },
+        h('div', { class: 'field' }, h('label', { for: 'code', text: 'Room code' }), codeIn, h('p', { class: 'hint', id: 'code-hint', text: 'Four letters, shown on the TV.' })),
+        h('div', { class: 'field' }, h('label', { for: 'name', text: 'Your name' }), nameIn),
+        err,
+        h('button', { class: 'btn wide', type: 'submit', text: 'Join' }));
+      return [
+        h('h1', { tabindex: '-1', text: 'Join the game' }),
+        form,
+        h('p', { class: 'fine', text: 'Your name is kept on this phone and shown on the TV and to the players in the room. Nothing is stored on a server.' }),
+      ];
+    },
+  },
+
+  wait: {
+    build: () => [
+      h('h1', { tabindex: '-1', text: `Room ${code}` }),
+      h('p', { class: 'lead-text', id: 'wait-msg', role: 'status' }),
+      h('p', {}, h('button', { class: 'btn quiet', type: 'button', text: 'Use another code', onclick: leave })),
+    ],
+    update() {
+      $('wait-msg').textContent = session?.state === 'missing'
+        ? `No board is open with code ${code}. Check the code on the TV.`
+        : 'Looking for the TV.';
+    },
+  },
+
+  bye: {
+    build: () => [
+      h('h1', { tabindex: '-1', text: bye === 'full' ? 'The room is full' : bye === 'removed' ? 'Removed from the room' : 'Could not join' }),
+      h('p', { class: 'lead-text', text: bye === 'full' ? 'A room holds 16 players. Ask the host to remove a seat that is no longer used.' : bye === 'removed' ? 'The host removed you from the room.' : 'This phone could not join. Reload the page and try again.' }),
+      h('p', {}, h('button', { class: 'btn', type: 'button', text: 'Join again', onclick: start })),
+    ],
+  },
+
+  lobby: {
+    build() {
+      const nameIn = h('input', { id: 'rename', maxlength: '16', autocomplete: 'nickname', value: me.name });
+      return [
+        h('h1', { tabindex: '-1', text: `Room ${code}` }),
+        h('p', { class: 'lead-text', id: 'l-lead' }),
+        h('div', { class: 'two-col gap stack' }, h('section', { id: 'r-games', class: 'stack' }), h('section', { id: 'r-seats', class: 'stack' })),
+        h('section', { class: 'stack' },
+          h('h2', { class: 'rule', text: 'You' }),
+          h('div', { id: 'r-me' }),
+          h('details', { class: 'more', 'data-k': 'name' },
+            h('summary', { text: 'Change name' }),
+            h('form', {
+              class: 'inline-form',
+              onsubmit(e) {
+                e.preventDefault();
+                const n = [...nameIn.value.trim()].slice(0, 16).join('');
+                if (!n) return nameIn.focus();
+                session?.send({ t: 'me', name: n });
+                e.target.closest('details').open = false;
+              },
+            }, h('div', { class: 'field' }, h('label', { for: 'rename', text: 'Your name' }), nameIn), h('button', { class: 'btn', type: 'submit', text: 'Save' }))),
+          h('details', { class: 'more', 'data-k': 'piece' }, h('summary', { text: 'Change piece' }), h('div', { id: 'r-pieces' }))),
+        h('p', {}, h('button', { class: 'btn quiet', type: 'button', text: 'Leave the room', onclick: leave })),
+      ];
+    },
+    update() {
+      const amHost = view.host === view.you;
+      const mine = seat(view.you);
+      const here = view.seats.filter((s) => !s.away && !s.sitOut).length;
+      $('l-lead').textContent = amHost ? 'You are the host. Pick a game when everyone is in.' : `You are in. ${seat(view.host)?.name ?? 'The host'} picks the game.`;
+
+      patch($('r-games'), JSON.stringify([amHost, here, view.muted]), () => [
+        h('h2', { class: 'rule', text: amHost ? 'Pick a game' : 'On the shelf' }),
+        h('ul', { class: 'pick-list' }, GAMES.map((g) => {
+          const short = here < g.min;
+          const range = `${g.min} to ${g.max} players`;
+          const why = short ? `Needs ${g.min} players. ${here} ${here === 1 ? 'is' : 'are'} here.`
+            : here > g.max ? `The first ${g.max} at the table play. Sit someone out to change who.` : g.blurb;
+          return h('li', {},
+            amHost
+              ? h('button', { class: 'btn wide', type: 'button', disabled: short, 'data-f': `pick-${g.id}`, onclick: () => cmd('start', { game: g.id }) }, h('span', { text: g.name }), h('span', { class: 'sub', text: range }))
+              : [h('h3', { text: g.name }), h('p', { class: 'fine', text: range })],
+            h('p', { class: 'why', text: why }));
+        })),
+        amHost && h('p', {}, muteButton()),
+      ]);
+
+      patch($('r-seats'), JSON.stringify([amHost, view.you, view.host, view.seats]), () => [
+        h('h2', { class: 'rule', text: `At the table (${view.seats.length})` }),
+        h('ul', { class: 'seats' }, view.seats.map((s) => {
+          const tags = [s.id === view.host && 'Host', s.id === view.you && 'You', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ');
+          const row = h('div', { class: 'seat-row' }, token(s.token, s.name), h('span', { class: 'name', text: s.name }), h('span', { class: 'tag', text: tags }));
+          if (!amHost) return h('li', { class: s.away ? 'away' : null }, row);
+          const other = s.id !== view.you;
+          return h('li', { class: s.away ? 'away' : null }, h('details', { 'data-k': `seat-${s.id}` },
+            h('summary', { 'data-f': `sum-${s.id}` }, row),
+            h('div', { class: 'row-actions' },
+              h('button', { class: 'btn quiet', type: 'button', 'data-f': `sit-${s.id}`, text: s.sitOut ? 'Back in the game' : 'Sit out', onclick: () => cmd('sit', { id: s.id, on: !s.sitOut }) }),
+              other && h('button', { class: 'btn quiet', type: 'button', 'data-f': `give-${s.id}`, text: 'Make host', onclick: () => cmd('give', { id: s.id }) }),
+              other && h('button', { class: 'btn warn', type: 'button', 'data-f': `rm-${s.id}`, text: 'Remove', onclick: () => cmd('remove', { id: s.id }) }))));
+        })),
+      ]);
+
+      patch($('r-me'), JSON.stringify(mine), () => h('p', { class: 'me-line' }, token(mine.token, mine.name), h('span', { class: 'name', text: mine.name }), h('span', { class: 'tag', text: points(mine.points) })));
+
+      const taken = view.seats.filter((s) => s.id !== view.you).map((s) => s.token);
+      patch($('r-pieces'), JSON.stringify([mine.token, mine.name, taken]), () => h('fieldset', { class: 'pieces' },
+        h('legend', { class: 'vh', text: 'Your piece' }),
+        Array.from({ length: 16 }, (_, n) => h('label', {},
+          h('input', { type: 'radio', name: 'piece', value: String(n), 'data-f': `piece-${n}`, checked: mine.token === n, disabled: taken.includes(n), 'aria-label': tokenInfo(n).label + (taken.includes(n) ? ', taken' : ''), onchange: () => session?.send({ t: 'me', token: n }) }),
+          token(n, mine.name)))));
+    },
+  },
+
+  watch: {
+    build: () => [
+      h('h1', { tabindex: '-1', id: 'w-title' }),
+      h('p', { class: 'lead-text', text: 'You play in the next game. Watch the TV.' }),
+      h('div', { id: 'w-host' }),
+    ],
+    update() {
+      $('w-title').textContent = `${gameInfo()?.name ?? 'A game'} is on`;
+      patch($('w-host'), JSON.stringify([view.host === view.you, view.muted]), hostMenu);
+    },
+  },
+
+  game: {
+    build: () => [
+      h('div', { class: 'game-top' }, h('h1', { tabindex: '-1', id: 'g-title', class: 'tag' }), h('div', { id: 'g-host' })),
+      h('div', { id: 'game-root', class: 'game-root' }),
+    ],
+    update() {
+      $('g-title').textContent = gameInfo()?.name ?? '';
+      patch($('g-host'), JSON.stringify([view.host === view.you, view.muted]), hostMenu);
+      mountGame();
+    },
+  },
+
+  results: {
+    build: () => [h('h1', { tabindex: '-1', id: 'res-title' }), h('div', { id: 'res-list', class: 'stack' }), h('div', { id: 'res-host' })],
+    update() {
+      const info = gameInfo();
+      const amHost = view.host === view.you;
+      $('res-title').textContent = `${info?.name ?? 'Game'}: results`;
+      patch($('res-list'), JSON.stringify([view.results, view.seats, view.you]), () => {
+        const ranked = (view.results || []).flatMap((group, i) => group.map((id) => [i, seat(id)])).filter(([, s]) => s);
+        return [
+          h('ol', { class: 'ranking' }, ranked.map(([i, s]) => h('li', { class: s.id === view.you ? 'you' : null },
+            h('span', { class: 'place', text: places(i) }), token(s.token, s.name), h('span', { class: 'name', text: s.name }), h('span', { class: 'tag', text: i < 3 ? `+${points(3 - i)}` : '' })))),
+          h('p', { class: 'fine', text: `You have ${points(seat(view.you)?.points ?? 0)} tonight. The full tally is on the TV.` }),
+        ];
+      });
+      patch($('res-host'), JSON.stringify([amHost, view.game, view.muted]), () => (amHost
+        ? h('div', { class: 'row-actions' },
+          info && h('button', { class: 'btn', type: 'button', 'data-f': 'again', text: `Play ${info.name} again`, onclick: () => cmd('start', { game: info.id }) }),
+          h('button', { class: 'btn quiet', type: 'button', 'data-f': 'shelf', text: 'Back to the shelf', onclick: () => cmd('quit') }))
+        : h('p', { class: 'lead-text', text: `${seat(view.host)?.name ?? 'The host'} picks what is next.` })));
+    },
+  },
+};
+
+function render() {
+  showConn();
+  const kind = !code || !me.name ? 'join'
+    : bye ? 'bye'
+    : !view ? 'wait'
+    : view.phase === 'playing' ? (view.playing.includes(view.you) ? 'game' : 'watch')
+    : view.phase === 'results' ? 'results' : 'lobby';
+  if (kind !== 'game') unmountGame();
+  document.body.classList.toggle('playing', kind === 'game');
+  if (kind !== shown) {
+    shown = kind;
+    main.className = 'page stack' + (kind === 'lobby' ? ' wide' : '');
+    main.replaceChildren(...SCREENS[kind].build());
+    main.querySelector('h1')?.focus();
+  }
+  SCREENS[kind].update?.();
+}
+
+// ---------- the game's phone screen ----------
+
+async function mountGame() {
+  const info = gameInfo();
+  const key = `${view.game}#${view.run}`;
+  if (!info || key === gameKey) return;
+  unmountGame();
+  gameKey = key;
+  const root = $('game-root');
+  root.replaceChildren();
+  try {
+    const mod = await import(`../games/${info.id}/phone.js`);
+    if (gameKey !== key || !root.isConnected || !view) return;
+    const mine = seat(view.you);
+    game = mod.default({
+      root,
+      me: { id: view.you, name: mine.name, token: mine.token },
+      players: view.playing.map(seat).filter(Boolean).map(({ id, name, token: piece }) => ({ id, name, token: piece })),
+      pads,
+      send(msg) { session?.send({ t: 'in', d: msg }); },
+      onMessage(fn) { gameFn = fn; },
+      buzz(ms) { if (!view?.muted) navigator.vibrate?.(ms); },
+    }) || {};
+    session?.send({ t: 'ready' });
+  } catch (err) {
+    console.error(err);
+    root.replaceChildren(h('p', { class: 'error', text: 'This game could not load. Ask the host to end it and start again.' }));
+  }
+}
+
+function unmountGame() {
+  if (!gameKey) return;
+  try { game?.stop?.(); } catch (err) { console.error(err); }
+  game = null;
+  gameFn = null;
+  gameKey = '';
+}
+
+// ---------- start ----------
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  session?.poke();
+  if (session) wake();
+});
+addEventListener('hashchange', () => {
+  const c = cleanCode(location.hash);
+  if (c && c !== code) location.reload();
+});
+setInterval(showConn, 2000);
+
+if (code && me.name) start();
+else render();

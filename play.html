@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TV Games: your controller</title>
+  <meta name="description" content="Join a TV Games room from your phone. Your phone becomes your controller.">
+  <meta name="theme-color" content="#f6efdd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#23201c" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="fonts/atkinson-hyperlegible-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="kit/ui.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <a class="wordmark" href="./">TV Games</a>
+    <p class="conn" id="conn" role="status"></p>
+  </header>
+  <main id="main" class="page stack"></main>
+  <noscript><p class="page">The controller needs JavaScript. Turn it on in the browser settings and reload.</p></noscript>
+  <script src="vendor/peerjs.min.js"></script>
+  <script type="module" src="kit/phone.js"></script>
+</body>
+</html>
