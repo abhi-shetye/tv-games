@@ -3,12 +3,14 @@
 Play together on the TV. The TV is the board and every phone is a controller. No app to install.
 
 - Open the site in a browser on the TV and choose **Open the board**. It shows a QR code and a 4-letter room code.
-- Everyone joins from their phone's browser. The first phone in is the host and picks the game.
+- Everyone joins from their phone's browser, on the same Wi-Fi as the TV. The first phone in is the host and
+  picks the game.
 - The game plays on the TV. Each phone shows that player's buttons, cards and anything only they should see.
 
 Phones talk to the TV directly over WebRTC. The public PeerJS broker is used once per phone for the join
 handshake, so the internet is needed to load the page and to join. There is no server of our own, no
-accounts and no tracking.
+accounts and no tracking. There is no relay either, so a phone must be able to reach the TV on the local
+network.
 
 ## In the box
 
@@ -24,6 +26,20 @@ The quiz questions are in `games/quiz/packs/general.json` and the drawing words 
 `games/draw-guess/words/general.json`. Edit those files to add your own. A question looks like
 `{ "q": "...", "options": ["four", "different", "answer", "texts"], "answer": 0 }`, where `answer` is the
 position of the right option, counted from 0. `node --test` checks both files.
+
+## If a phone cannot join
+
+The phone says which step failed. It keeps trying, so it joins by itself once the cause is gone.
+
+| The phone says | What it means | What to do |
+|---|---|---|
+| No board is open with code ... | No TV has that code. | Check the code on the TV. A TV left closed for 6 hours gets a new code. |
+| This phone cannot reach the join service. | The phone did not get an answer from the PeerJS broker. | Check that the phone is online. Turn off any ad blocker or VPN. |
+| The TV is there, but this phone cannot get through to it. | The phone found the TV but no direct link opens. | Use the same Wi-Fi as the TV, not mobile data or a guest network. Turn off any VPN. On an iPhone use Safari; other browsers need "Local Network" allowed in Settings. |
+| This browser cannot link to the TV. | The browser has no WebRTC. | Open the page in Chrome, or in Safari on an iPhone. |
+
+If every phone fails at the third step, the router keeps Wi-Fi devices apart (often called "client
+isolation" or "AP isolation"). Turn that off in the router's settings.
 
 ## Run it on your computer
 

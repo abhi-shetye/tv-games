@@ -64,11 +64,18 @@ export function hostRoom(code, on) {
   return { stop() { stopped = true; clearTimeout(timer); peer.destroy(); } };
 }
 
+// Why a dial failed, from PeerJS's error types. Any other error from the peer is about the join service.
+const WHY = { 'peer-unavailable': 'missing', 'browser-incompatible': 'unsupported', webrtc: 'blocked' };
+
 // Phone side. Keeps the link alive by itself: it pings, notices a dead link and dials again.
-// on.state(s): 'connecting' | 'open' | 'retrying' | 'missing' (no board has this code).
+// on.state(s): 'connecting' | 'open' | 'retrying' (the link dropped, dialling again), or why the last dial failed:
+//   'unsupported' (this browser has no WebRTC) | 'offline' (the join service does not answer)
+//   | 'missing' (no board has this code) | 'blocked' (the board is there, but no link to it opens).
+// There is no relay: PeerJS's default TURN servers are gone, so a phone must reach the TV directly (same Wi-Fi).
+// ponytail: no relay; add a TURN server to OPTS.config if phones on other networks must join.
 // on.open(): say hello now. on.message(msg): anything from the TV except pongs.
 export function joinRoom(code, on) {
-  let peer, conn, timer, waiting = false, left = false, tries = 0, dialled = 0, lastPong = 0, lastBeat = Date.now();
+  let peer, conn, timer, waiting = false, asked = false, left = false, tries = 0, dialled = 0, lastPong = 0, lastBeat = Date.now();
   const session = { state: 'connecting', rtt: null, send, poke, leave };
 
   function set(state) {
@@ -81,19 +88,17 @@ export function joinRoom(code, on) {
     if (left) return;
     clearTimeout(timer);
     waiting = false;
+    asked = false;
     dialled = Date.now();
     if (peer && !peer.destroyed && !peer.disconnected) return dial();
     peer?.destroy();
     const p = peer = new Peer(OPTS);
     p.on('open', () => { if (p === peer) dial(); });
-    p.on('error', (err) => {
-      if (p !== peer) return;
-      if (err.type === 'peer-unavailable') set('missing');
-      retry();
-    });
+    p.on('error', (err) => { if (p === peer) retry(WHY[err.type] ?? 'offline'); });
   }
 
   function dial() {
+    asked = true; // the join service answered and the TV is being asked: a failure from here on is not 'offline'
     try { conn?.close(); } catch { /* already gone */ }
     const c = conn = peer.connect(PREFIX + code, CHANNEL);
     c.on('open', () => {
@@ -108,16 +113,16 @@ export function joinRoom(code, on) {
       if (msg && msg.t === 'pong') { lastPong = Date.now(); session.rtt = lastPong - msg.ts; return; }
       on.message?.(msg);
     });
-    c.on('close', () => { if (c === conn) retry(); });
-    c.on('error', () => { if (c === conn) retry(); });
+    c.on('close', () => { if (c === conn) retry('blocked'); });
+    c.on('error', () => { if (c === conn) retry('blocked'); });
   }
 
-  function retry() {
+  function retry(why) {
     if (left) return;
     const old = conn;
     conn = null;
     try { old?.close(); } catch { /* already gone */ }
-    if (session.state === 'open') set('retrying');
+    set(session.state === 'open' ? 'retrying' : why); // a link that was open gets one redial before a reason shows
     clearTimeout(timer);
     waiting = true;
     timer = setTimeout(connect, Math.min(500 * 2 ** tries++, 8000));
@@ -128,9 +133,9 @@ export function joinRoom(code, on) {
     if (now - lastBeat > 2 * PING_MS) lastPong = now; // the phone was asleep: give the link a fresh chance
     lastBeat = now;
     if (conn?.open) {
-      if (now - lastPong > DEAD_MS) return retry();
+      if (now - lastPong > DEAD_MS) return retry('blocked');
       conn.send({ t: 'ping', ts: now, rtt: session.rtt });
-    } else if (!waiting && now - dialled > 10000) retry(); // a dial that never opened
+    } else if (!waiting && now - dialled > 10000) retry(asked ? 'blocked' : 'offline'); // a dial that never opened
   }, PING_MS);
 
   function send(msg) { if (conn?.open) conn.send(msg); }

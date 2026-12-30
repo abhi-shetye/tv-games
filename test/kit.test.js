@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCode, cleanCode } from '../kit/net.js';
+import { makeCode, cleanCode, joinRoom } from '../kit/net.js';
 import * as R from '../kit/room.js';
 import { contrast } from './audit.js';
 
@@ -143,4 +143,43 @@ test('audit: the contrast sum matches known pairs', () => {
   assert.equal(contrast([0, 0, 0], [255, 255, 255]), 21);
   assert.equal(contrast([246, 239, 221], [35, 92, 69]).toFixed(2), '6.81'); // cream text on the lightest felt
   assert.ok(contrast([85, 85, 85], [35, 32, 28]) < 4.5); // a grey that is too dim on the dark scheme
+});
+
+test('a phone that cannot join says which step failed', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'] });
+  const peers = []; // stand-ins for PeerJS: the test fires the events the real one would
+  const emitter = () => ({ h: {}, on(name, fn) { this.h[name] = fn; }, close() {}, send() {}, destroy() {} });
+  globalThis.Peer = function () {
+    const peer = Object.assign(emitter(), { conns: [], connect() { this.conns.push(emitter()); return this.conns.at(-1); } });
+    peers.push(peer);
+    return peer;
+  };
+  t.after(() => { delete globalThis.Peer; });
+
+  const silent = joinRoom('BCDF', {}); // the join service never answers
+  t.mock.timers.tick(12000);
+  assert.equal(silent.state, 'offline');
+  silent.leave();
+
+  const s = joinRoom('BCDF', {});
+  const peer = peers.at(-1);
+  peer.h.open(); // the join service answers and the TV is asked, but no link opens
+  t.mock.timers.tick(12000);
+  assert.equal(s.state, 'blocked');
+
+  t.mock.timers.tick(500); // the next dial gets through
+  const conn = peer.conns.at(-1);
+  conn.open = true;
+  conn.h.open();
+  assert.equal(s.state, 'open');
+  conn.h.close(); // a link that was open says "reconnecting" first, then the reason
+  assert.equal(s.state, 'retrying');
+  t.mock.timers.tick(500);
+  peer.h.error({ type: 'peer-unavailable' });
+  assert.equal(s.state, 'missing');
+  peer.h.error({ type: 'network' });
+  assert.equal(s.state, 'offline');
+  peer.h.error({ type: 'browser-incompatible' });
+  assert.equal(s.state, 'unsupported');
+  s.leave();
 });

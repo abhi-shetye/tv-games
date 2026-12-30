@@ -89,12 +89,25 @@ async function wake() {
 
 // ---------- screens ----------
 
+const CONN = { retrying: 'Reconnecting to the TV', missing: 'Looking for the TV', offline: 'No connection', blocked: 'Cannot reach the TV', unsupported: 'Cannot connect' };
 function showConn() {
   const el = $('conn');
   const s = session?.state;
   const lag = session?.rtt != null ? `, ${session.rtt} ms` : '';
-  el.textContent = !session ? '' : s === 'open' ? `Room ${code}${lag}` : s === 'retrying' ? 'Reconnecting to the TV' : s === 'missing' ? 'Looking for the TV' : 'Connecting';
+  el.textContent = !session ? '' : s === 'open' ? `Room ${code}${lag}` : CONN[s] ?? 'Connecting';
   el.className = 'conn' + (session && s !== 'open' ? ' bad' : '');
+}
+
+// The wait screen, by the link's state: what is wrong first, then what to check on this phone.
+function waitLines() {
+  switch (session?.state) {
+    case 'open': return ['Connected. Waiting for the TV to answer.'];
+    case 'missing': return [`No board is open with code ${code}. Check the code on the TV.`];
+    case 'offline': return ['This phone cannot reach the join service.', 'Check that the phone is online.', 'Turn off any ad blocker or VPN.'];
+    case 'blocked': return ['The TV is there, but this phone cannot get through to it.', 'Use the same Wi-Fi as the TV, not mobile data or a guest network.', 'Turn off any VPN.', 'On an iPhone, open this page in Safari.'];
+    case 'unsupported': return ['This browser cannot link to the TV. Open this page in Chrome, or in Safari on an iPhone.'];
+    default: return ['Looking for the TV.'];
+  }
 }
 
 function hostMenu() {
@@ -150,13 +163,18 @@ const SCREENS = {
   wait: {
     build: () => [
       h('h1', { tabindex: '-1', text: `Room ${code}` }),
-      h('p', { class: 'lead-text', id: 'wait-msg', role: 'status' }),
+      h('div', { class: 'stack', id: 'wait-msg', role: 'status' }),
       h('p', {}, h('button', { class: 'btn quiet', type: 'button', text: 'Use another code', onclick: leave })),
     ],
     update() {
-      $('wait-msg').textContent = session?.state === 'missing'
-        ? `No board is open with code ${code}. Check the code on the TV.`
-        : 'Looking for the TV.';
+      patch($('wait-msg'), String(session?.state), () => {
+        const [what, ...checks] = waitLines();
+        return [
+          h('p', { class: 'lead-text', text: what }),
+          checks.length && h('ul', { class: 'checks' }, checks.map((text) => h('li', { text }))),
+          checks.length && h('p', { class: 'fine', text: 'This page keeps trying and joins by itself.' }),
+        ];
+      });
     },
   },
 

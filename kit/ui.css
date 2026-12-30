@@ -70,6 +70,8 @@ a { color: inherit; }
 .tag { font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
 .error { color: var(--accent); font-weight: 700; }
 .error:empty { display: none; }
+.checks { list-style: disc; padding-left: 1.25rem; max-width: 34em; }
+.checks li + li { margin-top: var(--s2); }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
