@@ -29,6 +29,7 @@ export const GAMES = [
   { id: 'tank-battle', kind: 'action', name: 'Tank Battle', min: 2, max: 8, blurb: 'Tanks in a maze. Shots bounce off the walls, and one hit knocks you out.' },
   { id: 'bomb-maze', kind: 'action', name: 'Bomb Maze', min: 2, max: 4, blurb: 'Blow up crates, find longer blasts, and box the others in. The last one standing wins the round.' },
   { id: 'carrom', kind: 'board', name: 'Carrom', min: 2, max: 4, turns: true, blurb: 'Flick the striker to pocket the coins. Black 1, white 2, and 5 for the queen if you cover it.' },
+  { id: 'city-deeds', kind: 'board', name: 'City Deeds', min: 2, max: 6, turns: true, blurb: 'Roll round the board, buy cities and collect rent. After 30 minutes the richest player wins.' },
   { id: 'chalk-circuit', kind: 'action', name: 'Chalk Circuit', min: 2, max: 12, blurb: 'Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet.' },
   { id: 'draw-guess', kind: 'party', name: 'Draw & Guess', min: 3, max: 16, turns: true, blurb: 'One player draws a secret word on their phone. Everyone else races to guess it.' },
 ];

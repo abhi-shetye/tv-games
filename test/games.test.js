@@ -28,6 +28,7 @@ import * as AH from '../games/air-hockey/rules.js';
 import * as TK from '../games/tank-battle/rules.js';
 import * as BM from '../games/bomb-maze/rules.js';
 import * as CR from '../games/carrom/rules.js';
+import * as CD from '../games/city-deeds/rules.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -1073,4 +1074,73 @@ test('carrom: the set-up, a pocketed coin, a foul, the queen and its cover, and 
   assert.equal(s.turn, 1);
   CR.pass(s);
   assert.equal(s.phase, 'over');
+});
+
+// ---------- City Deeds ----------
+
+test('city deeds: the board, buying, rent, groups, houses, forced sales, going out and the last round', () => {
+  const cities = CD.SPACES.filter((sp) => sp.kind === 'city');
+  assert.equal(CD.SPACES.length, 28);
+  assert.equal(cities.length, 18);
+  for (let g = 0; g < 6; g++) assert.equal(cities.filter((c) => c.group === g).length, 3);
+  assert.deepEqual(cities.map((c) => c.price), [...cities.map((c) => c.price)].sort((a, b) => a - b), 'dearer as you go round');
+  assert.equal(new Set(CD.SPACES.filter((sp) => sp.price).map((sp) => sp.name)).size, 20);
+  const dice = (a, b) => { const seq = [(a - 1) / 6 + 0.01, (b - 1) / 6 + 0.01]; return () => seq.shift(); };
+  const s = CD.newGame(3, seeded(2));
+  assert.equal(CD.roll(s, 1, dice(1, 1)), null, 'not your turn');
+  let ev = CD.roll(s, 0, dice(1, 1)); // Mangaluru
+  assert.deepEqual([ev.to, ev.offer, s.need], [2, 'buy', 'buy']);
+  assert.equal(CD.roll(s, 0, dice(1, 1)), null, 'answer first');
+  CD.answer(s, 0, true);
+  assert.deepEqual([s.owner[2], s.money[0], s.turn, s.need], [0, 1440, 1, 'roll']);
+  ev = CD.roll(s, 1, dice(1, 1)); // the visitor pays a fifth of the price
+  assert.deepEqual([ev.bill.paid, ev.bill.to, s.money[1], s.money[0], s.turn], [12, 0, 1488, 1452, 2]);
+  s.owner[1] = s.owner[4] = 0; // the whole Coast group: the rent doubles
+  assert.equal(CD.rentOf(s, 2), 24);
+  s.level[2] = 1;
+  assert.equal(CD.rentOf(s, 2), 36, 'a house: three base rents');
+  s.level[2] = 0;
+  s.at[0] = 0; s.turn = 0;
+  ev = CD.roll(s, 0, dice(1, 1)); // on your own city: you may build
+  assert.equal(ev.offer, 'build');
+  CD.answer(s, 0, true);
+  assert.deepEqual([s.level[2], s.money[0]], [1, 1452 - 30]);
+  assert.equal(CD.worth(s, 0), 1422 + 60 + 60 + 80 + 30);
+  // fees, the festival and passing Start
+  s.at[1] = 9; s.turn = 1;
+  ev = CD.roll(s, 1, dice(1, 1)); // Road tax, 100
+  assert.deepEqual([ev.bill.paid, ev.bill.to, s.money[1]], [100, null, 1388]);
+  s.at[2] = 26; s.turn = 2;
+  ev = CD.roll(s, 2, dice(2, 2)); // past Start to Mangaluru: +200, then rent 36
+  assert.deepEqual([ev.passed, ev.to, s.money[2]], [true, 2, 1500 + 200 - 36]);
+  // short of money: deeds go back to the bank at half price, cheapest first
+  s.owner[26] = s.owner[27] = 0; s.level[27] = 3; // Delhi and Mumbai with three houses: rent 600
+  s.owner[6] = s.owner[20] = 1; s.money[1] = 500; s.at[1] = 25; s.turn = 1;
+  ev = CD.roll(s, 1, dice(1, 1));
+  assert.deepEqual([ev.bill.amount, ev.bill.sold, ev.bill.paid, ev.bill.bust], [600, [6, 20], 600, false]);
+  assert.deepEqual([s.owner[6], s.owner[20], s.money[1]], [null, null, 500 + 50 + 110 - 600]);
+  s.at[1] = 25; s.turn = 1; s.money[1] = 10; // nothing left to sell: out
+  ev = CD.roll(s, 1, dice(1, 1));
+  assert.deepEqual([ev.bill.paid, ev.bill.bust, s.out[1], s.money[1], s.gone], [10, true, true, 0, [1]]);
+  assert.equal(s.turn, 2, 'the turn goes on past a player who is out');
+  // time is up: the round is finished, then the game is over
+  CD.cap(s);
+  s.at[2] = 7;
+  CD.roll(s, 2, dice(1, 1)); // the Tea stall: nothing happens, and player 2 is the last in the order
+  assert.equal(s.need, 'over');
+  assert.deepEqual(CD.ranking(s).at(-1), [1], 'who went out comes last');
+  assert.equal(CD.pass(s), false);
+  // whole games of random players: never negative money, never a deed of a player who is out, and it ends
+  const rnd = seeded(31);
+  for (let k = 0; k < 20; k++) {
+    const g = CD.newGame(2 + (k % 5), rnd);
+    for (let turns = 0; g.need !== 'over' && turns < 4000; turns++) {
+      if (turns === 300) CD.cap(g);
+      if (g.need === 'roll') CD.roll(g, g.turn, rnd); else CD.answer(g, g.turn, rnd() < 0.8);
+      assert.ok(g.money.every((m) => m >= 0));
+      assert.ok(g.owner.every((o) => o == null || !g.out[o]));
+    }
+    assert.equal(g.need, 'over');
+    assert.equal(CD.ranking(g).flat().length, g.money.length);
+  }
 });
