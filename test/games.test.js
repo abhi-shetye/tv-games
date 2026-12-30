@@ -18,6 +18,9 @@ import * as MM from '../games/memory/rules.js';
 import * as CK from '../games/checkers/rules.js';
 import * as CH from '../games/chess/rules.js';
 import * as SB from '../games/sea-battle/rules.js';
+import * as LC from '../games/last-card/rules.js';
+import * as RM from '../games/rummy/rules.js';
+import * as TP from '../games/teen-patti/rules.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -642,4 +645,114 @@ test('sea battle: fleets fit and never overlap, a hit shoots again, and sinking 
   assert.equal(s.over, true);
   assert.equal(s.winner, 0);
   assert.equal(SB.afloat(s, 1), 0);
+});
+
+// ---------- Last Card, Rummy, Teen Patti ----------
+
+test('last card: the pack, matching, the special cards, and a whole game of random play', () => {
+  assert.equal(LC.CARDS.length, 104);
+  const find = (suit, rank, skip = 0) => LC.CARDS.map((c, id) => (c.suit === suit && c.rank === rank ? id : -1)).filter((id) => id >= 0)[skip];
+  const s = LC.newGame(3, seeded(2));
+  assert.ok(LC.CARDS[LC.top(s)].rank <= 9, 'the first card up is a plain number');
+  assert.equal(s.hands.flat().length + s.stock.length + s.pile.length, 104);
+  // A fixed position: three players, the top card is the 5 of circles.
+  s.pile = [find(0, 5)];
+  s.suit = 0;
+  s.hands = [[find(0, LC.SKIP), find(1, 5, 1), find(2, 9), find(null, LC.WILD)], [find(0, 1), find(0, 2)], [find(0, LC.PLUS), find(3, 3), find(0, 7)]];
+  s.stock = LC.CARDS.map((_, id) => id).filter((id) => !s.pile.includes(id) && !s.hands.flat().includes(id));
+  assert.deepEqual(LC.playable(s, 0).sort((a, b) => a - b), [find(0, LC.SKIP), find(1, 5, 1), find(null, LC.WILD)].sort((a, b) => a - b), 'same suit, same number, or a Wild');
+  assert.equal(LC.play(s, 0, find(2, 9)), null, 'no match');
+  assert.equal(LC.play(s, 1, find(0, 1)), null, 'not your turn');
+  assert.deepEqual(LC.play(s, 0, find(0, LC.SKIP)), { rank: LC.SKIP, left: 3, hit: 1 });
+  assert.equal(s.turn, 2, 'the Skip jumps player 1');
+  assert.deepEqual(LC.play(s, 2, find(0, LC.PLUS)), { rank: LC.PLUS, left: 2, hit: 0 });
+  assert.equal(s.hands[0].length, 5, 'player 0 drew two');
+  assert.equal(s.turn, 1, 'and missed the turn');
+  assert.ok(LC.play(s, 1, find(0, 2)));
+  assert.equal(LC.play(s, 2, find(3, 3)), null);
+  assert.ok(LC.play(s, 2, find(0, 7)));
+  assert.equal(LC.play(s, 0, find(null, LC.WILD)), null, 'a Wild must name a suit');
+  assert.ok(LC.play(s, 0, find(null, LC.WILD), 3));
+  assert.equal(s.suit, 3);
+  // Random play to the end: nobody ever holds a card twice, and no card is lost.
+  const g = LC.newGame(4, seeded(8)), rnd = seeded(9);
+  for (let guard = 0; !g.over && guard < 5000; guard++) {
+    const can = LC.playable(g, g.turn);
+    if (can.length && rnd() < 0.9) assert.ok(LC.play(g, g.turn, can[0], Math.floor(rnd() * 4), rnd));
+    else if (g.drew != null) LC.pass(g, g.turn);
+    else assert.ok(LC.draw(g, g.turn, rnd));
+    assert.equal(new Set([...g.hands.flat(), ...g.stock, ...g.pile]).size, 104);
+  }
+  assert.equal(g.over, true);
+  assert.equal(g.hands[g.winner].length, 0);
+});
+
+test('rummy: sets, runs and jokers; the best grouping of a hand; going out', () => {
+  const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
+  const JOKER = 52;
+  assert.equal(RM.isMeld([c('7s'), c('7h'), c('7d')]), true);
+  assert.equal(RM.isMeld([c('7s'), c('7h'), c('7h')]), false, 'a set needs different suits');
+  assert.equal(RM.isMeld([c('4h'), c('5h'), c('6h'), c('7h')]), true);
+  assert.equal(RM.isMeld([c('4h'), c('5h'), c('7h')]), false, 'a gap');
+  assert.equal(RM.isMeld([c('4h'), JOKER, c('6h')]), true, 'a joker fills the gap');
+  assert.equal(RM.isMeld([c('Qs'), c('Ks'), c('As')]), true, 'the ace may be high');
+  assert.equal(RM.isMeld([c('Ks'), c('As'), c('2s')]), false, 'but a run does not go round the corner');
+  assert.equal(RM.isMeld([JOKER, 53, c('9c')]), false, 'two real cards at least');
+  const best = RM.arrange([c('7s'), c('7h'), c('7d'), c('4c'), c('5c'), c('6c'), c('Kd')]);
+  assert.equal(best.melds.length, 2);
+  assert.deepEqual(best.loose, [c('Kd')]);
+  assert.equal(best.points, 10);
+  // The seven of spades can finish the run of spades or the set of sevens: only one way leaves nothing loose.
+  assert.equal(RM.arrange([c('5s'), c('6s'), c('7s'), c('8s'), c('7h'), c('7d'), c('7c')]).loose.length, 0);
+
+  const s = RM.newGame(2, seeded(4));
+  assert.equal(s.hands[0].length, 7);
+  assert.equal(RM.discard(s, 0, s.hands[0][0]), null, 'draw first');
+  s.hands[0] = [c('7s'), c('7h'), c('7d'), c('4c'), c('5c'), c('6c'), c('Kd')];
+  s.pile = [c('3c')];
+  s.stock = s.stock.filter((x) => !s.hands[0].includes(x) && x !== c('3c'));
+  assert.deepEqual(RM.draw(s, 0, true), { card: c('3c') });
+  assert.equal(RM.discard(s, 0, c('3c')), null, 'the card from the pile cannot go straight back');
+  assert.deepEqual(RM.outs(s, 0), [c('Kd')]);
+  assert.deepEqual(RM.discard(s, 0, c('Kd')), { out: true });
+  assert.equal(s.winner, 0);
+});
+
+test('teen patti: the order of the hands, the bets, a show, and chips that always add up', () => {
+  const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]);
+  const hand = (text) => text.split(' ').map(c);
+  const order = ['2s 5h 9d', 'As Kh 9d', '4s 4h Kd', 'As Ah 2d', '2h 7h 9h', '4s 5h 6d', 'As 2h 3d', 'Qs Kh Ad', '4h 5h 6h', 'Ah 2h 3h', 'Qh Kh Ah', '2s 2h 2d', 'As Ah Ad'].map(hand);
+  order.slice(1).forEach((x, i) => assert.ok(TP.compare(x, order[i]) > 0, `hand ${i + 1} beats hand ${i}`));
+  assert.equal(TP.compare(hand('4s 5h 6d'), hand('4d 5c 6s')), 0, 'suits never break a tie');
+
+  const m = TP.newMatch(3, 2);
+  TP.deal(m, seeded(1));
+  const total = () => m.chips.reduce((a, b) => a + b, 0) + (m.round.winners ? 0 : m.round.pot);
+  assert.equal(m.round.pot, 30);
+  assert.equal(total(), 600);
+  const first = m.round.turn;
+  assert.equal(TP.act(m, (first + 1) % 3, 'call'), null, 'not your turn');
+  assert.deepEqual(TP.act(m, first, 'call'), { paid: 10 }, 'a blind player pays the stake');
+  const second = m.round.turn;
+  assert.deepEqual(TP.act(m, second, 'see'), { paid: 0 });
+  assert.equal(m.round.turn, second, 'looking is not a turn');
+  assert.deepEqual(TP.act(m, second, 'call'), { paid: 20 }, 'a seen player pays double');
+  const third = m.round.turn;
+  assert.equal(TP.act(m, third, 'show'), null, 'no show with three players in');
+  assert.deepEqual(TP.act(m, third, 'raise'), { paid: 20 });
+  assert.equal(m.round.stake, 20);
+  assert.ok(TP.act(m, first, 'pack'));
+  m.round.cards[second] = hand('As Ah Ad');
+  m.round.cards[third] = hand('2s 5h 9d');
+  assert.deepEqual(TP.act(m, second, 'show'), { paid: 40 });
+  assert.deepEqual(m.round.winners, [second]);
+  assert.equal(total(), 600, 'no chip is made or lost');
+  assert.equal(m.over, false);
+  // A second hand of random play: it always ends, the match ends with it, and the chips still add up.
+  TP.deal(m, seeded(2));
+  const rnd = seeded(3);
+  for (let guard = 0; !m.round.winners && guard < 500; guard++) assert.ok(TP.act(m, m.round.turn, ['call', 'call', 'raise', 'pack'][Math.floor(rnd() * 4)]) || TP.act(m, m.round.turn, 'call'));
+  assert.ok(m.round.winners);
+  assert.equal(m.over, true);
+  assert.equal(total(), 600 + m.loans.reduce((a, b) => a + b, 0) * TP.LOAN);
 });

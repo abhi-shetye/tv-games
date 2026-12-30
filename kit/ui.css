@@ -302,7 +302,7 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .tv-results { display: grid; gap: var(--s5); max-width: 70rem; margin: 0 auto; }
 .tv-results .ranking li, .tv-results .tally li { border-color: var(--hair); grid-template-columns: 4rem 3.5rem minmax(0, 1fr) auto; font-size: 1.1875rem; }
 .tv-results .token { width: 3.5rem; height: 3.5rem; }
-/* More than 8 players: each list runs in two columns of short rows, and "points" is left to the heading. */
+/* More than 6 players: each list runs in two columns of short rows, and "points" is left to the heading. */
 .tv-results.many { max-width: none; }
 .tv-results.many .ranking, .tv-results.many .tally { columns: 2; column-gap: var(--s5); }
 .tv-results.many .ranking li, .tv-results.many .tally li { break-inside: avoid; grid-template-columns: 2.75rem 2rem minmax(0, 1fr) auto; gap: var(--s2); padding: var(--s1) 0; font-size: 1.0625rem; }
@@ -599,3 +599,59 @@ button.card.back:disabled { cursor: default; }
 .sb-seas figure { margin: 0; }
 .sb-seas figcaption { margin-bottom: var(--s2); font: 400 1.25rem/1.2 var(--display); }
 @media (min-width: 900px) { .bg.sb { grid-template-columns: minmax(0, 1fr) 19rem; } }
+
+/* ---------- Last Card, Rummy, Teen Patti ---------- */
+
+.bluff-table.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bg-side .fine { margin: 0; }
+
+/* A Last Card card: a rim in the colour of its suit and the suit's shape. The four colours are piece colours. */
+.card.lc { box-shadow: inset 0 0 0 .25rem var(--suit, #1c1a16); }
+.card.lc.s0 { --suit: #b4553d; } .card.lc.s1 { --suit: #2c8676; } .card.lc.s2 { --suit: #a97b1f; } .card.lc.s3 { --suit: #4d79a9; }
+.card.lc .s { color: var(--suit, #1c1a16); }
+.card.lc .s.all { font-size: .6875rem; letter-spacing: .05em; color: #1c1a16; }
+.card.lc .r.word { font: 700 .8125rem/1.6 var(--body); letter-spacing: .03em; text-transform: uppercase; }
+:root.tv .card.lc { box-shadow: inset 0 0 0 .4rem var(--suit, #1c1a16); }
+:root.tv .card.lc .r.word { font-size: 1.25rem; }
+:root.tv .card.lc .s.all { font-size: 1rem; }
+.lc-hand button.card:disabled { opacity: .45; cursor: default; }
+.lc-top { display: flex; align-items: center; gap: var(--s3); }
+.lc-top p { margin: 0; }
+.lc-suits { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+
+/* Rummy: a hand lies in groups, one for each meld and one for the loose cards. */
+.rm-hand { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); margin-top: var(--s3); padding-top: var(--s3); }
+.rm-meld { display: inline-flex; padding-bottom: .375rem; border-bottom: .1875rem solid var(--lead); }
+.rm-meld.loose { border-bottom: .1875rem dashed var(--line); }
+.rm-meld .card + .card { margin-left: -.875rem; }
+.rm-meld button.card:disabled { opacity: .45; cursor: default; }
+.bluff-acts.one { grid-template-columns: 1fr; }
+.rm-shown { display: grid; gap: var(--s3); }
+.rm-row { display: grid; grid-template-columns: 2.25rem 7rem minmax(0, 1fr); align-items: center; gap: var(--s3); }
+.rm-row .token { width: 2.25rem; height: 2.25rem; }
+.rm-row .name { font-weight: 700; overflow-wrap: anywhere; }
+.rm-row .rm-hand { margin: 0; padding: 0; gap: var(--s2) var(--s3); }
+:root.tv .rm-shown .card { width: 2.75rem; height: 3.75rem; border-radius: .375rem; font-size: 1.125rem; }
+:root.tv .rm-shown .card .s { font-size: 1.25rem; }
+:root.tv .rm-shown .card.joker .s { font-size: .5625rem; }
+:root.tv .rm-shown .rm-meld .card + .card { margin-left: -.75rem; }
+
+/* Teen Patti: the pot, and a seat for every player with three cards. */
+.tp-table { display: grid; gap: var(--s5); }
+.tp-pot { margin: 0; font: 400 4.5rem/1 var(--display); }
+.tp-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4) var(--s3); }
+.tp-seat { display: grid; justify-items: center; gap: var(--s1); text-align: center; }
+.tp-seat .who { display: flex; align-items: center; gap: var(--s2); margin: 0; max-width: 100%; }
+.tp-seat .who .token { flex: none; width: 1.75rem; height: 1.75rem; }
+.tp-seat .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-seat .cards { display: flex; }
+:root.tv .tp-seat .card { width: 3.25rem; height: 4.5rem; border-radius: .375rem; font-size: 1.375rem; }
+:root.tv .tp-seat .card .s { font-size: 1.5rem; }
+.tp-seat .card + .card { margin-left: -1.25rem; }
+.tp-seat.packed .cards { opacity: .35; }
+.tp-seat.won .tag { color: var(--text); }
+.tp-mine { display: grid; justify-items: start; gap: var(--s2); margin-top: var(--s3); }
+.tp-mine .cards { display: flex; gap: var(--s2); }
+.tp-mine .card { width: 4.5rem; height: 6.25rem; font-size: 1.875rem; }
+.tp-mine .card .s { font-size: 2rem; }
+.tp-mine .big { margin: 0; font-weight: 700; }

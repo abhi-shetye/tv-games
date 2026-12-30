@@ -317,7 +317,7 @@ function renderResults(host) {
   const info = GAMES.find((g) => g.id === room.gameId);
   const ranked = (room.results || []).flatMap((group, i) => group.map((id) => [i, R.seatOf(room, id)])).filter(([, s]) => s);
   const tally = [...room.seats].sort((a, b) => b.points - a.points);
-  $('results').className = 'tv-results' + (tally.length > 8 ? ' many' : '');
+  $('results').className = 'tv-results' + (tally.length > 6 ? ' many' : ''); // seven tall rows do not fit a 720p screen
   $('results').replaceChildren(
     h('section', {},
       h('h2', { text: `${info ? info.name : 'Game'}: results` }),
