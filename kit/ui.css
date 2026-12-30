@@ -181,24 +181,30 @@ details.more > * + * { margin-top: var(--s3); }
 .host-menu > summary::-webkit-details-marker { display: none; }
 .host-menu .menu { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) 0; }
 
-body.playing { overscroll-behavior: none; }
+body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the height the page spends around a game's pads */
 .game-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; min-height: 3rem; }
 .game-top h1 { font-family: var(--body); font-weight: 700; }
 .game-root { margin-top: var(--s3); }
 
-/* Bumper Arena on the phone: steer on the left, dash on the right. */
+/* Bumper Arena on the phone: the line that says where you stand, the stick and the dash side by side, and the
+   switch that puts the stick under the other thumb (.flip: stick on the right). */
 .arena-say, .game-say { min-height: 3rem; font-size: 1.1875rem; font-weight: 700; }
-.arena-pads { display: grid; grid-template-columns: 3fr 2fr; gap: var(--s3); height: min(58vh, 22rem); height: min(58dvh, 22rem); margin-top: var(--s3); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.arena-pads.out { opacity: .45; }
+.arena-pads { display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "say say" "stick dash" "side side"; gap: var(--s3); height: min(100vh - var(--chrome, 12.75rem), 30rem); height: min(100dvh - var(--chrome, 12.75rem), 30rem); min-height: 18rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.arena-pads.flip { grid-template-columns: 2fr 3fr; grid-template-areas: "say say" "dash stick" "side side"; }
+.arena-pads .arena-say { grid-area: say; }
+.arena-pads .stick { grid-area: stick; }
+.arena-pads .side { grid-area: side; min-height: 3rem; }
+.arena-pads.out .stick, .arena-pads.out .dash { opacity: .45; }
+.arena-pads.out .stick .hint { visibility: hidden; } /* nothing to steer while you are out */
 .stick { position: relative; border: .125rem dashed var(--line); border-radius: 1rem; background: var(--panel); touch-action: none; overflow: hidden; }
 .stick .knob { position: absolute; left: 50%; top: 50%; width: 4.5rem; height: 4.5rem; margin: -2.25rem 0 0 -2.25rem; pointer-events: none; }
 .stick .knob .token { width: 100%; height: 100%; }
 .stick .hint { position: absolute; left: 0; right: 0; bottom: var(--s2); text-align: center; font-size: .875rem; color: var(--soft); pointer-events: none; }
-.arena-pads .dash { height: 100%; font-size: 1.5rem; font-family: var(--display); font-weight: 400; touch-action: none; }
+.arena-pads .dash { grid-area: dash; height: 100%; font-size: 1.5rem; font-family: var(--display); font-weight: 400; touch-action: none; }
 
 /* Chalk Circuit on the phone: who you are and how you stand, the steering (two buttons or a stick), then the
    item button and the switch between the two ways to steer. */
-.race-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 6.25rem minmax(0, 1fr) auto; grid-template-areas: "me me me me me me" "left left left right right right" "use use use use mode mode"; gap: var(--s3); height: min(100vh - 12.75rem, 32rem); height: min(100dvh - 12.75rem, 32rem); min-height: 18rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.race-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 6.25rem minmax(0, 1fr) auto; grid-template-areas: "me me me me me me" "left left left right right right" "use use use use mode mode"; gap: var(--s3); height: min(100vh - var(--chrome, 12.75rem), 32rem); height: min(100dvh - var(--chrome, 12.75rem), 32rem); min-height: 18rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .race-me { grid-area: me; display: flex; align-items: center; gap: var(--s3); min-height: 0; overflow: hidden; }
 .race-me .token { flex: none; width: 3rem; height: 3rem; }
 .race-me .game-say { min-height: 0; font-size: 1.0625rem; line-height: 1.4; }
@@ -216,9 +222,15 @@ body.playing { overscroll-behavior: none; }
 .race-pads.idle .btn:not(.mode), .race-pads.idle .stick { opacity: .5; }
 .race-keys { margin-top: var(--s3); color: var(--soft); font-size: .9375rem; }
 @media (pointer: coarse) { .race-keys { display: none; } }
-/* A phone held sideways: a zone at each end of the screen, the words and the item button between them. */
+/* A phone held sideways while a game is on: less air above and below, and the pads run the whole width with
+   a zone under each thumb and the words between them. */
 @media (orientation: landscape) and (max-height: 30rem) {
-  .race-pads { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, .5fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "left me me right" "left use mode right"; gap: var(--s2); width: calc(100vw - 2rem); margin-left: calc(50% - 50vw + 1rem); height: calc(100vh - 12.75rem); height: calc(100dvh - 12.75rem); min-height: 9rem; }
+  body.playing { --chrome: 8.25rem; }
+  body.playing .page { padding-top: var(--s2); padding-bottom: var(--s2); }
+  .arena-pads, .race-pads { gap: var(--s2); width: calc(100vw - 2rem); margin-left: calc(50% - 50vw + 1rem); height: calc(100vh - var(--chrome, 12.75rem)); height: calc(100dvh - var(--chrome, 12.75rem)); min-height: 9rem; }
+  .arena-pads, .arena-pads.flip { grid-template-columns: minmax(0, 1fr) minmax(10rem, .9fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stick say dash" "stick side dash"; }
+  .arena-pads.flip { grid-template-areas: "dash say stick" "dash side stick"; }
+  .race-pads { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, .5fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "left me me right" "left use mode right"; }
   .race-me { align-items: flex-start; gap: var(--s2); }
   .race-me .token { width: 2.25rem; height: 2.25rem; }
   .race-pads.sticky { grid-template-areas: "stick me me use" "stick mode mode use"; } /* the item under the right thumb */

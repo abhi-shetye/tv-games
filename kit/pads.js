@@ -30,7 +30,7 @@ export function stick(onMove, knob, hint = 'Drag to steer') {
   }
 
   function down(e) {
-    if (pointer !== null) return;
+    if (x || y) set(0, 0); // a new thumb starts from the middle, also when the last one was never heard to lift
     pointer = e.pointerId;
     try { el.setPointerCapture(pointer); } catch { /* the stick still works while the thumb stays in the zone */ }
     ox = e.clientX; oy = e.clientY;

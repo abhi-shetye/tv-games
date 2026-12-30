@@ -23,6 +23,10 @@ network.
 | Chalk Circuit | 2 to 12 | A cup of three car races round a chalk track, with four items to pick up. |
 | Draw & Guess | 3 to 16 | One player draws a word on their phone, the rest guess. |
 
+In Bumper Arena the stick starts on the left with Dash on the right. "Move the stick to the right" swaps
+them, and the phone remembers the choice. A phone held sideways gets the stick at one end of the screen and
+Dash at the other.
+
 The quiz questions are in `games/quiz/packs/general.json` and the drawing words in
 `games/draw-guess/words/general.json`. Edit those files to add your own. A question looks like
 `{ "q": "...", "options": ["four", "different", "answer", "texts"], "answer": 0 }`, where `answer` is the
