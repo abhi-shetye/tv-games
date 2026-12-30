@@ -11,6 +11,9 @@ const TUNES = {
   bump: [[150, 0.08, 'square']],
   out: [[320, 0.12, 'sawtooth'], [190, 0.22, 'sawtooth']],
   win: [[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.32]],
+  pickup: [[784, 0.05], [1175, 0.09]],
+  burst: [[392, 0.05, 'sawtooth'], [587, 0.05, 'sawtooth'], [880, 0.14, 'sawtooth']],
+  skid: [[420, 0.07, 'sawtooth'], [300, 0.07, 'sawtooth'], [220, 0.14, 'sawtooth']],
 };
 
 export const sound = {

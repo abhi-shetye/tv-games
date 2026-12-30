@@ -264,10 +264,10 @@ function renderLobby(host) {
     $('addr').textContent = address;
     $('code').textContent = room.code;
   }
-  // More than 6 at the table: seats become small chips. More than 8: the lids lose their blurbs too.
-  // ponytail: the lobby fits one 16:9 screen with 16 seats and one row of lids (about 7 games). Page the shelf beyond that.
+  // More than 6 at the table: seats become small chips. fitLobby() takes the blurbs off the lids when room is short.
+  // ponytail: the lobby fits one 16:9 screen with 16 seats and one row of six lids. Page the shelf beyond that.
   const n = room.seats.length;
-  $('lobby').className = 'tv-lobby' + (n > 8 ? ' chips tight' : n > 6 ? ' chips' : '');
+  $('lobby').className = 'tv-lobby' + (n > 6 ? ' chips' : '');
   $('count').textContent = n ? `${n} of ${R.MAX_SEATS}` : '';
   $('seats').replaceChildren(...room.seats.map((s) => h('li', { class: s.away ? 'away' : null },
     token(s.token, s.name),
@@ -282,7 +282,18 @@ function renderLobby(host) {
     h('h3', { text: g.name }),
     h('p', { text: g.blurb }),
     h('p', { class: 'tag', text: `${g.min} to ${g.max} players${here < g.min ? `, needs ${g.min - here} more` : ''}` }))));
+  fitLobby();
 }
+
+// The lids lose their blurbs with more than 8 at the table, or sooner when the lobby would not fit the TV screen.
+function fitLobby() {
+  const lobby = $('lobby');
+  if (!room || lobby.hidden) return;
+  lobby.classList.toggle('tight', room.seats.length > 8);
+  if (matchMedia('(min-width: 900px)').matches && document.documentElement.scrollHeight > innerHeight) lobby.classList.add('tight');
+}
+addEventListener('resize', fitLobby);
+document.fonts?.ready.then(fitLobby); // the real typefaces set the real heights
 
 function renderResults(host) {
   const info = GAMES.find((g) => g.id === room.gameId);

@@ -185,3 +185,32 @@ export function press(label, onPress, cls = '') {
   el.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); onPress(); } });
   return { el, destroy() { el.remove(); } };
 }
+
+// A big button that says when it is pressed and when it is let go: onChange(true), then onChange(false).
+// Two of them can be held at once, one under each thumb. Space and Enter hold it from the keyboard.
+export function hold(label, onChange, cls = '') {
+  const el = h('button', { class: `btn hold ${cls}`.trim(), type: 'button', 'aria-pressed': 'false' }, label);
+  let finger = null, key = false, down = false;
+  function update() {
+    const now = finger !== null || key;
+    if (now === down) return;
+    down = now;
+    el.setAttribute('aria-pressed', String(down));
+    onChange(down);
+  }
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (finger !== null) return;
+    finger = e.pointerId;
+    try { el.setPointerCapture(finger); } catch { /* it still works while the finger stays on the button */ }
+    update();
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    el.addEventListener(type, (e) => { if (e.pointerId === finger) { finger = null; update(); } });
+  }
+  el.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); key = true; update(); } });
+  el.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { key = false; update(); } });
+  el.addEventListener('blur', () => { key = false; update(); }); // a key let go somewhere else must not leave it held
+  el.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press is a hold, not a menu
+  return { el, destroy() { el.remove(); } };
+}

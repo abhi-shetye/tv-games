@@ -20,12 +20,34 @@ network.
 | Quiz | 2 to 16 | Ten questions, four answers, fifteen seconds each. |
 | Bluff | 3 to 8 | The card game also called Cheat: play cards face down, lie, call the liars. |
 | Ludo | 2 to 4 | The traditional race game with four pieces each. |
+| Chalk Circuit | 2 to 12 | A cup of three car races round a chalk track, with four items to pick up. |
 | Draw & Guess | 3 to 16 | One player draws a word on their phone, the rest guess. |
 
 The quiz questions are in `games/quiz/packs/general.json` and the drawing words in
 `games/draw-guess/words/general.json`. Edit those files to add your own. A question looks like
 `{ "q": "...", "options": ["four", "different", "answer", "texts"], "answer": 0 }`, where `answer` is the
 position of the right option, counted from 0. `node --test` checks both files.
+
+### Chalk Circuit: steering, items, tracks
+
+The car drives itself. Hold the left half of the phone to steer left, the right half to steer right, and
+both to brake. A phone held sideways gets one zone at each end of the screen. Drive over a die to get an
+item, and use it with the button:
+
+| Item | What it does |
+|---|---|
+| Spring | A short burst of speed. |
+| Marbles | Drops three behind you. A car that hits one skids for a second. |
+| Cork bumper | For 5 seconds marbles and knocks do not slow you, and you shove harder. |
+| Magnet | Pulls you toward the car ahead for a few seconds. |
+
+Cars further back get the better items. A race is 3 laps and ends 15 seconds after the winner; a cup is 3
+races, and the cup leader starts the next race at the back.
+
+The tracks are in `games/chalk-circuit/tracks.js`: each is a list of points in a box 1600 wide and 840 high,
+and the notes at the top of that file say how to draw one. `node --test` checks every track. To watch cars
+drive a track without a phone in each hand, open the board as `tv.html?autodrive`. Speeds, steering and item
+times are the `TUNE` numbers at the top of `games/chalk-circuit/rules.js`.
 
 ## If a phone cannot join
 
@@ -67,12 +89,13 @@ heading jumps and sideways scroll. It does not replace a run with the keyboard o
 - Text contrast is at least 4.5:1 in the light scheme, the dark scheme and on the board. Borders, focus rings
   and player pieces are at least 3:1. Every piece also carries the player's initial, and every state has a
   word beside its colour.
-- Everything on a phone works with the keyboard: Tab, Enter and Space, arrow keys on the steering pad, Esc to
-  close a menu. Touch targets are at least 48 px. Pages hold at 320 px wide with no sideways scroll.
+- Everything on a phone works with the keyboard: Tab, Enter and Space, arrow keys on the steering pad and in
+  Chalk Circuit, Esc to close a menu. Touch targets are at least 48 px. Pages hold at 320 px wide with no sideways scroll.
 - A line of text beside every canvas and board says what is happening, for screen readers.
 - Animations stop when the device asks for reduced motion.
 - Known limits: drawing needs a pointer or a finger, the quiz and drawing clocks cannot be extended, and the
-  board is made to be watched, so a player who cannot see the TV misses the island, the board and the drawing.
+  board is made to be watched, so a player who cannot see the TV misses the island, the board, the drawing
+  and the race track.
 
 ## Add a game
 
@@ -92,7 +115,7 @@ What a game gets:
 | `ctx.players`: `[{ id, name, token, away }]` | `ctx.me`: `{ id, name, token }` |
 | `ctx.send(playerId, msg)`, `ctx.broadcast(msg)` | `ctx.send(msg)` |
 | `ctx.onInput((playerId, msg) => {})` | `ctx.onMessage((msg) => {})` |
-| `ctx.end(ranking)`, `ctx.sound.play(name)` | `ctx.pads` (stick, press, draw), `ctx.buzz(ms)` |
+| `ctx.end(ranking)`, `ctx.sound.play(name)` | `ctx.pads` (stick, press, hold, draw), `ctx.buzz(ms)` |
 | return `{ sync(playerId), stop(), skip() }` | return `{ stop() }` |
 
 `skip()` is optional. A game with turns adds `turns: true` to its line in `games/index.js`; the host then
@@ -118,7 +141,7 @@ index.html   landing page        tv.html   the board        play.html   the cont
 kit/net.js     links between phones and TV (PeerJS)
 kit/room.js    seats, host, who plays, tally, input checks (pure logic, tested)
 kit/tv.js      the board page    kit/phone.js   the controller page
-kit/pads.js    ready-made phone inputs: stick, button, drawing pad
+kit/pads.js    ready-made phone inputs: stick, button, hold button, drawing pad
 kit/pieces.js  player pieces and small page builders    kit/rules.js   helpers for games' rules
 kit/sound.js   sound effects made in code
 kit/ui.css     the look: felt table, cream card stock, one vermilion accent

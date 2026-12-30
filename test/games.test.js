@@ -7,6 +7,8 @@ import * as Q from '../games/quiz/rules.js';
 import * as B from '../games/bluff/rules.js';
 import * as L from '../games/ludo/rules.js';
 import * as D from '../games/draw-guess/rules.js';
+import * as C from '../games/chalk-circuit/rules.js';
+import { TRACKS } from '../games/chalk-circuit/tracks.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -233,4 +235,136 @@ test('draw & guess: pen points from a phone are checked and kept inside the pape
     assert.equal(D.addInk(strokes, bad), null);
   }
   assert.equal(strokes.length, 2);
+});
+
+// ---------- Chalk Circuit ----------
+
+// Run a cup with the stand-in driver until `until(cup, events)` is true, for at most `seconds` of game time.
+function drive(cup, seconds, until, each) {
+  const seen = [];
+  for (let step = 0; step < seconds * 60; step++) {
+    for (const car of cup.cars) car.k = C.autoSteer(cup.tracks[cup.race], car);
+    each?.(cup);
+    C.stepCup(cup);
+    seen.push(...cup.events.splice(0));
+    if (until(cup, seen)) break;
+  }
+  return seen;
+}
+
+test('chalk circuit: every track fits its box, is evenly sampled, and its grid and dice are on the road', () => {
+  assert.ok(TRACKS.length >= C.RACES);
+  for (const def of TRACKS) {
+    const t = C.buildTrack(def);
+    const offRoad = (p) => Math.min(...t.xs.map((x, j) => Math.hypot(p.x - x, p.y - t.ys[j]))) > t.half - 15;
+    for (let j = 0; j < t.n; j++) {
+      const k = (j + 1) % t.n, gap = Math.hypot(t.xs[k] - t.xs[j], t.ys[k] - t.ys[j]);
+      assert.ok(gap > t.step * 0.8 && gap < t.step * 1.05, `${def.name}: the line is not closed and even at sample ${j}`);
+      assert.ok(t.xs[j] - t.half >= 0 && t.xs[j] + t.half <= C.BOX.w && t.ys[j] - t.half >= 0 && t.ys[j] + t.half <= C.BOX.h, `${def.name}: the road leaves the box`);
+      const bend = Math.abs(Math.atan2(t.tx[j] * t.ty[k] - t.ty[j] * t.tx[k], t.tx[j] * t.tx[k] + t.ty[j] * t.ty[k])); // radians turned in one step
+      assert.ok(bend * t.half * 1.25 <= t.step, `${def.name}: a corner near (${Math.round(t.xs[j])}, ${Math.round(t.ys[j])}) is tighter than the road is wide`);
+      for (let m = j + 1; m < t.n; m++) { // two stretches of road stay apart, unless they cross at a real angle
+        if (Math.min(m - j, t.n - m + j) * t.step < 300 || Math.abs(t.tx[j] * t.ty[m] - t.ty[j] * t.tx[m]) > 0.5) continue;
+        assert.ok(Math.hypot(t.xs[j] - t.xs[m], t.ys[j] - t.ys[m]) >= t.half * 2 + 20, `${def.name}: two stretches of road touch`);
+      }
+    }
+    for (let k = 0; k < 12; k++) assert.ok(!offRoad(C.gridSlot(t, k)), `${def.name}: starting slot ${k + 1} is off the road`);
+    assert.equal(t.dice.length, 6, `${def.name}: two rows of three dice`);
+    for (const die of t.dice) assert.ok(!offRoad(die), `${def.name}: a die is off the road`);
+  }
+});
+
+test('chalk circuit: a driven car counts three laps, and a car dropped across the track counts none', () => {
+  const cup = C.createCup(['a'], [TRACKS[0]], seeded());
+  const seen = drive(cup, 90, (c) => c.phase === 'result');
+  assert.deepEqual(seen.filter((e) => e.e === 'lap').map((e) => e.lap), [2, 3]);
+  assert.ok(cup.cars[0].done > 30 && cup.cars[0].done < 70, `three laps took ${cup.cars[0].done} s`);
+  assert.equal(cup.cars[0].pts, 1);
+
+  const cut = C.createCup(['a'], [TRACKS[0]], seeded());
+  const car = cut.cars[0], t = cut.tracks[0], from = car.i;
+  while (cut.phase !== 'race') C.stepCup(cut);
+  const before = car.total, far = (car.i + (t.n >> 1)) % t.n;
+  Object.assign(car, { x: t.xs[far], y: t.ys[far], k: 0 }); // as if it had driven straight across the middle
+  const events = [];
+  for (let step = 0; step < 60 * 2.5; step++) { C.stepCup(cut); events.push(...cut.events.splice(0)); }
+  assert.ok(car.total - before < 50, 'half a lap was counted for a short cut');
+  assert.ok(events.some((e) => e.e === 'back'), 'the car was not put back');
+  assert.ok(Math.abs(car.i - from) < 10 && Math.hypot(car.x - t.xs[car.i], car.y - t.ys[car.i]) < 30);
+});
+
+test('chalk circuit: a car whose phone is away rolls to a stop, and drives on when it is back', () => {
+  const cup = C.createCup(['a', 'b'], TRACKS, seeded());
+  const a = cup.cars[0];
+  drive(cup, 6, (c) => c.t > 2);
+  assert.ok(a.speed > 100);
+  drive(cup, 6, (c) => c.t > 5, () => { a.away = true; });
+  assert.equal(a.speed, 0);
+  a.away = false;
+  drive(cup, 6, (c) => c.t > 7);
+  assert.ok(a.speed > 100);
+});
+
+test('chalk circuit: the dice favour the cars at the back, and the leader never gets a Magnet', () => {
+  const rolls = (back) => Array.from({ length: 1000 }, (_, i) => C.rollItem(back, () => i / 1000));
+  const count = (list, item) => list.filter((x) => x === item).length;
+  const first = rolls(0), last = rolls(1);
+  assert.equal(count(first, 'magnet'), 0);
+  assert.ok(count(first, 'marbles') > count(first, 'spring'));
+  assert.ok(count(last, 'spring') > count(last, 'marbles') && count(last, 'magnet') > 300);
+  for (const item of [...first, ...last]) assert.ok(C.ITEMS[item], item);
+});
+
+test('chalk circuit: marbles make a car skid unless it wears the Cork bumper, and only a held item can be used', () => {
+  const cup = C.createCup(['a', 'b'], TRACKS, seeded());
+  const [a, b] = cup.cars;
+  assert.equal(C.useItem(cup, 'a'), false); // not racing yet
+  while (cup.phase !== 'race') C.stepCup(cup);
+  assert.equal(C.useItem(cup, 'a'), false); // nothing held
+  a.item = 'marbles';
+  assert.equal(C.useItem(cup, 'a'), true);
+  assert.equal(a.item, null);
+  assert.equal(cup.marbles.length, 3);
+  Object.assign(b, { x: cup.marbles[0].x, y: cup.marbles[0].y });
+  C.stepCup(cup);
+  assert.ok(b.skid > 0);
+  assert.equal(cup.marbles.length, 2);
+  b.skid = 0;
+  b.item = 'cork';
+  assert.equal(C.useItem(cup, 'b'), true);
+  Object.assign(b, { x: cup.marbles[0].x, y: cup.marbles[0].y });
+  C.stepCup(cup);
+  assert.equal(b.skid, 0);
+  assert.ok(cup.marbles.length < 2, 'a corked car still clears the marbles it drives over');
+  assert.equal(C.useItem(cup, 'nobody'), false);
+});
+
+test('chalk circuit: race points run from the number of cars down to 1, and equal cup totals tie', () => {
+  assert.equal(C.racePoints(8, 1), 8);
+  assert.equal(C.racePoints(8, 8), 1);
+  const cup = C.createCup(['a', 'b', 'c'], TRACKS, seeded());
+  cup.cars.forEach((car, i) => { car.pts = [7, 9, 7][i]; });
+  assert.deepEqual(C.cupRanking(cup), [['b'], ['a', 'c']]);
+});
+
+test('chalk circuit: twelve cars race a whole cup, the leader starts each later race at the back, and it ends with a ranking', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => `p${i + 1}`);
+  const cup = C.createCup(ids, TRACKS, seeded(7));
+  let grids = 0;
+  const seen = drive(cup, 400, (c) => c.phase === 'over', (c) => {
+    for (const car of c.cars) if (car.item && c.rnd() < 0.02) C.useItem(c, car.id);
+    if (c.phase === 'grid' && c.race > 0 && c.clock === 0) { // a new grid: whoever leads the cup is furthest back
+      grids++;
+      const leader = [...c.cars].sort((x, y) => y.pts - x.pts)[0];
+      assert.equal(leader.total, Math.min(...c.cars.map((car) => car.total)));
+    }
+  });
+  const count = (e) => seen.filter((x) => x.e === e).length;
+  assert.equal(cup.phase, 'over');
+  assert.equal(grids, 2);
+  assert.equal(count('raceEnd'), 3);
+  assert.equal(count('finish'), 36, 'every car finishes every race');
+  assert.ok(count('pick') > 0 && count('use') > 0 && count('bump') > 0);
+  assert.equal(cup.cars.reduce((sum, car) => sum + car.pts, 0), 3 * (12 * 13) / 2);
+  assert.deepEqual(C.cupRanking(cup).flat().sort(), [...ids].sort());
 });
