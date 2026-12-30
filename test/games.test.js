@@ -27,6 +27,7 @@ import * as SN from '../games/snake-arena/rules.js';
 import * as AH from '../games/air-hockey/rules.js';
 import * as TK from '../games/tank-battle/rules.js';
 import * as BM from '../games/bomb-maze/rules.js';
+import * as CR from '../games/carrom/rules.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -1010,4 +1011,66 @@ test('bomb maze: free corners, walking square by square, blasts that stop at pil
   for (let k = 0; k < 40; k++) BM.step(s, 1 / 60);
   assert.equal(a.range, 3, 'walking over a find takes it');
   assert.equal(BM.walk(s, 0, 9), false);
+});
+
+// ---------- Carrom ----------
+
+test('carrom: the set-up, a pocketed coin, a foul, the queen and its cover, and every shot comes to rest', () => {
+  const roll = (s) => { let done = null; for (let k = 0; k < 2000 && !done; k++) done = CR.step(s, 1 / 60).done; assert.ok(done, 'the shot ends'); return done; };
+  const only = (s, ...coins) => { s.coins.forEach((c) => { c.in = true; }); coins.forEach(([kind, x, y]) => Object.assign(s.coins.find((c) => c.kind === kind && c.in), { in: false, x, y })); };
+  const fresh = CR.newGame(4);
+  assert.deepEqual(['w', 'b', 'q'].map((k) => fresh.coins.filter((c) => c.kind === k).length), [9, 9, 1]);
+  for (const a of fresh.coins) for (const b of fresh.coins) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= CR.COIN * 2, 'no two coins overlap');
+  assert.deepEqual(fresh.left, [10, 10, 10, 10]);
+  // a hard shot into the pack: everything stops, and everything is still on the board or in a pocket
+  assert.equal(CR.shoot(fresh, 1, 0, -1), false, 'not your turn');
+  assert.equal(CR.shoot(fresh, 0, 0, -0.05), false, 'too soft to be a shot');
+  assert.equal(CR.place(fresh, 0, 0.3), true);
+  assert.equal(CR.shoot(fresh, 0, 0.25, -1), true);
+  assert.equal(CR.place(fresh, 0, 0.5), false, 'not while the coins roll');
+  roll(fresh);
+  for (const c of fresh.coins) assert.ok(c.in || (c.x >= c.r - 1e-9 && c.x <= 1 - c.r + 1e-9 && c.y >= c.r - 1e-9 && c.y <= 1 - c.r + 1e-9));
+  // one black coin on the line to a corner: it drops, 1 point, the same player shoots again
+  let s = CR.newGame(2);
+  only(s, ['b', 0.2, 0.2], ['w', 0.7, 0.3]);
+  Object.assign(s.striker, { x: 0.6, y: 0.6 });
+  assert.equal(CR.shoot(s, 0, -0.3, -0.3), true);
+  let done = roll(s);
+  assert.deepEqual([done.got, done.foul, done.points, done.again], [['b'], false, 1, true]);
+  assert.deepEqual([s.pts, s.turn, s.phase], [[1, 0], 0, 'aim']);
+  // the striker in a pocket: a foul, a point off, and the turn passes
+  Object.assign(s.striker, { x: 0.2, y: 0.2 });
+  CR.shoot(s, 0, -0.5, -0.5);
+  done = roll(s);
+  assert.deepEqual([done.foul, done.points, s.pts, s.turn], [true, -1, [0, 0], 1]);
+  assert.deepEqual(s.left, [19, 20], 'that turn is used up');
+  // the queen alone: it is due, the player shoots again; a miss sends it back to the middle
+  s = CR.newGame(2);
+  only(s, ['q', 0.2, 0.2], ['w', 0.7, 0.3]);
+  Object.assign(s.striker, { x: 0.6, y: 0.6 });
+  CR.shoot(s, 0, -0.3, -0.3);
+  done = roll(s);
+  assert.deepEqual([done.got, done.queen, done.points, done.again, s.queenDue], [['q'], 'due', 0, true, 0]);
+  CR.shoot(s, 0, 0, 0.2); // into the near wall: nothing drops
+  done = roll(s);
+  const queen = s.coins.find((c) => c.kind === 'q');
+  assert.deepEqual([done.queen, s.pts, s.turn, queen.in], ['back', [0, 0], 1, false]);
+  assert.ok(Math.hypot(queen.x - 0.5, queen.y - 0.5) < 0.01, 'back on the middle spot');
+  // the queen, then a coin with the next shot: covered, 5 + 2
+  s = CR.newGame(2);
+  only(s, ['q', 0.2, 0.2], ['w', 0.8, 0.2]);
+  Object.assign(s.striker, { x: 0.6, y: 0.6 });
+  CR.shoot(s, 0, -0.3, -0.3);
+  roll(s);
+  Object.assign(s.striker, { x: 0.4, y: 0.6 });
+  CR.shoot(s, 0, 0.3, -0.3);
+  done = roll(s);
+  assert.deepEqual([done.got, done.queen, done.points, done.over, s.pts], [['w'], 'covered', 7, true, [7, 0]]);
+  assert.equal(s.phase, 'over', 'the board is empty');
+  // turns run out
+  s = CR.newGame(2, 1);
+  assert.equal(CR.pass(s), true);
+  assert.equal(s.turn, 1);
+  CR.pass(s);
+  assert.equal(s.phase, 'over');
 });

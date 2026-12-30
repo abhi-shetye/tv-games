@@ -699,3 +699,12 @@ button.card.back:disabled { cursor: default; }
 .ah-score .token { width: 2.25rem; height: 2.25rem; flex: none; }
 .ah-score .side { grid-column: 1 / -1; font-size: .875rem; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
 .ah-score .n { font: 400 4rem/1 var(--display); }
+
+/* ---------- Carrom ---------- */
+
+.bg.cr canvas { display: block; width: 100%; aspect-ratio: 1; }
+.cr-controls { display: grid; gap: var(--s2); margin-top: var(--s2); }
+.cr-controls[hidden] { display: none; }
+.cr-controls label { font-weight: 700; }
+.cr-controls input[type="range"] { width: 100%; height: 3rem; margin: 0; accent-color: var(--lead); touch-action: pan-y; }
+.cr-pull { height: min(46vh, 19rem); min-height: 11rem; }
