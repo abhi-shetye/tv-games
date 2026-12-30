@@ -688,3 +688,14 @@ button.card.back:disabled { cursor: default; }
 }
 .arena-hud.many { gap: var(--s2) var(--s4); } /* 9 to 12 players still fit beside the canvas */
 .arena-hud.many .token { width: 1.75rem; height: 1.75rem; }
+
+/* ---------- Air Hockey ---------- */
+
+.stick.slide .knob { transition: none; }
+.arena-hud.ah-score { display: grid; gap: var(--s4); }
+.ah-score li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s3); }
+.ah-score .who { display: grid; gap: var(--s2); }
+.ah-score .who span { display: flex; align-items: center; gap: var(--s2); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.ah-score .token { width: 2.25rem; height: 2.25rem; flex: none; }
+.ah-score .side { grid-column: 1 / -1; font-size: .875rem; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+.ah-score .n { font: 400 4rem/1 var(--display); }

@@ -76,6 +76,49 @@ export function stick(onMove, knob, hint = 'Drag to steer') {
   return { el, destroy() { clearTimeout(timer); el.remove(); } };
 }
 
+// A touchpad: the spot under your finger is the answer. onMove(x, y) gets 0 to 1 for each, from the top left.
+// Arrow keys and WASD move the spot in steps. `knob` is an optional element shown at the spot.
+export function slide(onMove, knob, hint = 'Slide your finger') {
+  const thumb = h('div', { class: 'knob' }, knob);
+  const el = h('div', { class: 'stick slide', tabindex: '0', role: 'group', 'aria-label': 'Touchpad. Slide your finger to move, or use the arrow keys.' },
+    thumb, h('span', { class: 'hint', text: hint }));
+  let x = 0.5, y = 0.5, sentAt = 0, timer = null, pointer = null;
+
+  function set(nx, ny) {
+    x = Math.min(1, Math.max(0, nx)); y = Math.min(1, Math.max(0, ny));
+    thumb.style.left = `${x * 100}%`; thumb.style.top = `${y * 100}%`;
+    const wait = SEND_MS - (performance.now() - sentAt);
+    clearTimeout(timer);
+    if (wait <= 0) flush();
+    else timer = setTimeout(flush, wait);
+  }
+  function flush() {
+    sentAt = performance.now();
+    onMove(Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000);
+  }
+  function at(e) {
+    const box = el.getBoundingClientRect();
+    set((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height);
+  }
+  el.addEventListener('pointerdown', (e) => {
+    pointer = e.pointerId;
+    try { el.setPointerCapture(pointer); } catch { /* it still works while the finger stays in the zone */ }
+    e.preventDefault();
+    el.focus({ preventScroll: true });
+    at(e);
+  });
+  el.addEventListener('pointermove', (e) => { if (e.pointerId === pointer) at(e); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, (e) => { if (e.pointerId === pointer) pointer = null; });
+  const KEYS = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] };
+  el.addEventListener('keydown', (e) => {
+    const k = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (!k) return;
+    e.preventDefault();
+    set(x + k[0] * 0.08, y + k[1] * 0.08);
+  });
+  return { el, destroy() { clearTimeout(timer); el.remove(); } };
+}
+
 // A canvas that shows pen strokes. A stroke is a flat list [x, y, x, y, ...] with every value from 0 to 1.
 // A game's TV screen uses this to show a drawing; draw() below builds the phone's drawing pad on it.
 export function inkCanvas(label) {

@@ -6,7 +6,7 @@ import { h, token } from './pieces.js';
 const STORE = 'tvg.stick'; // 'left' or 'right'
 
 // onStick(x, y) gets -1 to 1 for each (y grows downward). button: its label; onButton() fires on press.
-// Returns { say, pad, button } (elements; button is null without one) and destroy().
+// Returns { say, pad, button } (elements; button is null without one), off(true or false) and destroy().
 export function gamepad(ctx, { hint, button } = {}, onStick, onButton) {
   const say = h('p', { class: 'arena-say', role: 'status', text: 'Get ready.' });
   const steer = ctx.pads.stick(onStick, token(ctx.me.token, ctx.me.name), hint);
@@ -26,7 +26,13 @@ export function gamepad(ctx, { hint, button } = {}, onStick, onButton) {
     swap.textContent = `Move the stick to the ${right ? 'left' : 'right'}`;
   }
 
-  return { say, pad, button: act ? act.el : null, destroy() { steer.destroy(); act?.destroy(); } };
+  // off(true): you are out, so the pad does nothing just now. It dims, and the button says so to a screen reader.
+  const off = (on) => {
+    pad.classList.toggle('out', on);
+    if (act && on) act.el.setAttribute('aria-disabled', 'true');
+    else if (act && act.el.textContent === button) act.el.removeAttribute('aria-disabled'); // not while a game shows its own wait on the button
+  };
+  return { say, pad, off, button: act ? act.el : null, destroy() { steer.destroy(); act?.destroy(); } };
 }
 
 // The phone screen of a game played with one or two big buttons and nothing else: the line that says where you

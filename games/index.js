@@ -25,6 +25,9 @@ export const GAMES = [
   { id: 'flap-race', kind: 'action', name: 'Flap Race', min: 2, max: 10, blurb: 'Tap to flap through the gaps in the towers. The last one in the air wins the round.' },
   { id: 'snake-arena', kind: 'action', name: 'Snake Arena', min: 2, max: 10, blurb: 'Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round.' },
   { id: 'light-trails', kind: 'action', name: 'Light Trails', min: 2, max: 8, blurb: 'Your line never goes away. Box the others in; touch a line and you are out.' },
+  { id: 'air-hockey', kind: 'action', name: 'Air Hockey', min: 2, max: 4, counts: [2, 4], blurb: 'Slide your mallet, smack the puck into the other goal. One against one or two against two; first to 7.' },
+  { id: 'tank-battle', kind: 'action', name: 'Tank Battle', min: 2, max: 8, blurb: 'Tanks in a maze. Shots bounce off the walls, and one hit knocks you out.' },
+  { id: 'bomb-maze', kind: 'action', name: 'Bomb Maze', min: 2, max: 4, blurb: 'Blow up crates, find longer blasts, and box the others in. The last one standing wins the round.' },
   { id: 'chalk-circuit', kind: 'action', name: 'Chalk Circuit', min: 2, max: 12, blurb: 'Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet.' },
   { id: 'draw-guess', kind: 'party', name: 'Draw & Guess', min: 3, max: 16, turns: true, blurb: 'One player draws a secret word on their phone. Everyone else races to guess it.' },
 ];

@@ -24,6 +24,9 @@ import * as TP from '../games/teen-patti/rules.js';
 import * as TB from '../games/tambola/rules.js';
 import * as FL from '../games/flap-race/rules.js';
 import * as SN from '../games/snake-arena/rules.js';
+import * as AH from '../games/air-hockey/rules.js';
+import * as TK from '../games/tank-battle/rules.js';
+import * as BM from '../games/bomb-maze/rules.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -881,4 +884,130 @@ test('snakes: a fair start, walls and bodies kill, seeds grow, and careful snake
     }
     assert.ok(ticks < 5000, `the ${trails ? 'trails' : 'snake'} round ends`);
   }
+});
+
+// ---------- Air Hockey ----------
+
+test('air hockey: the puck bounces off the boards, goes in through the goal mouth only, and a mallet sends it away', () => {
+  const s = AH.newGame(2);
+  assert.deepEqual(s.mallets.map((m) => m.side), [0, 1]);
+  Object.assign(s.puck, { x: 1, y: 0.2, vx: 0, vy: -1 });
+  for (let k = 0; k < 30; k++) AH.step(s, 1 / 60);
+  assert.ok(s.puck.vy > 0 && s.puck.y > AH.PUCK - 1e-9, 'it comes back off the top board');
+  Object.assign(s.puck, { x: 0.3, y: 0.1, vx: -2, vy: 0 }); // at the end board, beside the goal
+  for (let k = 0; k < 30; k++) assert.equal(AH.step(s, 1 / 60).goal, null);
+  assert.ok(s.puck.vx > 0, 'the end board beside the goal sends it back');
+  Object.assign(s.puck, { x: 0.3, y: 0.5, vx: -2, vy: 0 }); // straight at the left goal: the mallet is moved out of the way
+  Object.assign(s.mallets[0], { x: 0.5, y: 0.1, tx: 0.5, ty: 0.1 });
+  let goal = null;
+  for (let k = 0; k < 40 && goal == null; k++) goal = AH.step(s, 1 / 60).goal;
+  assert.equal(goal, 1, 'the right side scores in the left goal');
+  assert.deepEqual(s.score, [0, 1]);
+  assert.ok(s.puck.x < 1 && s.puck.vx === 0, 'the side that let it in serves');
+  // a mallet pushed through a resting puck sends it forward
+  Object.assign(s.puck, { x: 0.6, y: 0.5, vx: 0, vy: 0 });
+  Object.assign(s.mallets[0], { x: 0.4, y: 0.5 });
+  AH.aim(s, 0, 1, 0.5);
+  for (let k = 0; k < 6; k++) AH.step(s, 1 / 60); // not longer: the other mallet would send it back
+  assert.ok(s.puck.vx > 0.5 && s.puck.x > 0.6);
+  assert.ok(s.mallets[0].x <= 1, 'a mallet stays in its own half');
+  // two wild mallets for a minute: the puck stays on the table and never runs away
+  const rnd = seeded(4), g = AH.newGame(4);
+  for (let k = 0; k < 3600; k++) {
+    if (k % 10 === 0) g.mallets.forEach((m, who) => AH.aim(g, who, rnd(), rnd()));
+    AH.step(g, 1 / 60);
+    const p = g.puck;
+    assert.ok(Math.hypot(p.vx, p.vy) <= AH.MAX_SPEED + 1e-9 && p.y >= 0 && p.y <= 1 && p.x > -0.2 && p.x < 2.2, `step ${k}`);
+  }
+  assert.equal(AH.aim(g, 0, 'x', 3), false);
+});
+
+// ---------- Tank Battle ----------
+
+test('tank battle: every square of a maze can be reached, walls stop tanks, shots bounce and one hit is enough', () => {
+  const rnd = seeded(8);
+  for (let k = 0; k < 40; k++) {
+    const m = TK.newMaze(11, 6, rnd), seen = new Set(['0,0']), todo = [[0, 0]];
+    while (todo.length) {
+      const [c, r] = todo.pop();
+      for (const [nc, nr, open] of [[c + 1, r, c < 10 && !m.right[r][c]], [c - 1, r, c > 0 && !m.right[r][c - 1]], [c, r + 1, r < 5 && !m.down[r][c]], [c, r - 1, r > 0 && !m.down[r - 1][c]]]) {
+        if (open && !seen.has(`${nc},${nr}`)) { seen.add(`${nc},${nr}`); todo.push([nc, nr]); }
+      }
+    }
+    assert.equal(seen.size, 66, 'no square is walled off');
+  }
+  for (let n = 2; n <= 8; n++) {
+    const s = TK.newRound(n, 9, 5, rnd);
+    assert.equal(new Set(s.tanks.map((t) => `${t.x},${t.y}`)).size, n, 'every tank has its own square');
+    assert.ok(s.tanks.every((t) => !TK.touches(s.maze, t.x, t.y, TK.TANK)));
+  }
+  const s = TK.newRound(2, 9, 5, rnd), [a, b] = s.tanks;
+  s.maze.rects.length = 4; // only the four outer walls: an empty hall
+  Object.assign(a, { x: 1, y: 2.5 }); Object.assign(b, { x: 7, y: 0.5 });
+  TK.drive(s, 0, -1, 0);
+  for (let k = 0; k < 120; k++) TK.step(s, 1 / 60);
+  assert.ok(a.x >= TK.TANK + TK.WALL / 2 - 1e-9 && a.x < 0.4, 'the outer wall stops a tank');
+  TK.drive(s, 0, 0, 0);
+  assert.equal(TK.fire(s, 0), true, 'it fires the way it last drove: at the wall beside it');
+  assert.equal(TK.fire(s, 0), false, 'not twice in the same moment');
+  let died = [];
+  for (let k = 0; k < 60 && !died.length; k++) died = TK.step(s, 1 / 60).died;
+  assert.deepEqual(died, [], 'point blank at a wall: the shot is still safe when it comes back through its own tank');
+  Object.assign(a, { x: 1, y: 0.5, a: 0 }); s.shots = []; s.t += 1; // now across the hall at the other tank
+  assert.equal(TK.fire(s, 0), true);
+  for (let k = 0; k < 200 && !died.length; k++) died = TK.step(s, 1 / 60).died;
+  assert.deepEqual(died, [1]);
+  Object.assign(a, { x: 4.5, y: 2.5, a: Math.PI / 2 }); s.shots = []; s.t += 1; // straight down: it bounces off the bottom wall and comes back
+  TK.fire(s, 0);
+  died = [];
+  for (let k = 0; k < 200 && !died.length; k++) died = TK.step(s, 1 / 60).died;
+  assert.deepEqual(died, [0], 'your own shot can take you out');
+  assert.equal(TK.drive(s, 0, 'x', 0), false);
+});
+
+// ---------- Bomb Maze ----------
+
+test('bomb maze: free corners, walking square by square, blasts that stop at pillars and crates, chains and finds', () => {
+  const rnd = seeded(15);
+  for (let k = 0; k < 20; k++) {
+    const s = BM.newRound(4, rnd);
+    for (const p of s.players) {
+      assert.equal(s.cells[p.y * BM.COLS + p.x], BM.FREE);
+      assert.ok(BM.DIRS.filter(([dx, dy]) => s.cells[(p.y + dy) * BM.COLS + p.x + dx] === BM.FREE).length >= 2, 'room to hide from your first bomb');
+    }
+    assert.ok([...s.hidden.keys()].every((i) => s.cells[i] === BM.CRATE), 'finds lie under crates');
+  }
+  const s = BM.newRound(2, () => 0.99); // no crates at all
+  const [a, b] = s.players, tile = (x, y) => y * BM.COLS + x;
+  BM.walk(s, 0, 1);
+  for (let k = 0; k < 60; k++) BM.step(s, 1 / 60);
+  assert.ok(a.px > 4 && a.py === 0, 'a second of walking right');
+  BM.walk(s, 0, -1);
+  for (let k = 0; k < 30; k++) BM.step(s, 1 / 60);
+  assert.ok(Number.isInteger(a.px) && a.x === a.px, 'it stops in the middle of a square');
+  BM.walk(s, 0, 2);
+  Object.assign(a, { x: 1, y: 0, px: 1, py: 0, to: null }); // above a pillar
+  BM.step(s, 1 / 60);
+  assert.equal(a.py, 0, 'a pillar is in the way');
+  BM.walk(s, 0, -1);
+  // a bomb at (2, 0): the blast runs along the top row and down the free column, not through the pillars
+  Object.assign(a, { x: 2, y: 0, px: 2, py: 0 });
+  s.cells[tile(4, 0)] = BM.CRATE; s.hidden.set(tile(4, 0), 'far');
+  assert.equal(BM.drop(s, 0), true);
+  assert.equal(BM.drop(s, 0), false, 'one bomb at a time until you find more');
+  assert.deepEqual(BM.reach(s, s.bombs[0]).sort((x, y) => x - y), [tile(0, 0), tile(1, 0), tile(2, 0), tile(3, 0), tile(4, 0), tile(2, 1), tile(2, 2)].sort((x, y) => x - y));
+  Object.assign(a, { x: 6, y: 0, px: 6, py: 0 }); // out of reach
+  Object.assign(b, { x: 2, y: 2, px: 2, py: 2 }); // in the blast
+  s.bombs.push({ x: 2, y: 2, owner: 1, range: 2, fuse: 9 }); // a second bomb in the blast goes off with the first
+  let died = [], booms = 0;
+  for (let k = 0; k < 150; k++) { const out = BM.step(s, 1 / 60); died.push(...out.died); booms += out.boom ? 1 : 0; }
+  assert.deepEqual(died, [1]);
+  assert.equal(booms, 1, 'both bombs in one go');
+  assert.equal(s.bombs.length, 0);
+  assert.equal(s.cells[tile(4, 0)], BM.FREE, 'the crate is gone');
+  assert.equal(s.finds.get(tile(4, 0)), 'far', 'and what it hid lies there');
+  BM.walk(s, 0, 3);
+  for (let k = 0; k < 40; k++) BM.step(s, 1 / 60);
+  assert.equal(a.range, 3, 'walking over a find takes it');
+  assert.equal(BM.walk(s, 0, 9), false);
 });

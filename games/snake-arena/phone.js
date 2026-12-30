@@ -14,7 +14,7 @@ export function pad(ctx, words) {
     if (!v || typeof v !== 'object') return;
     if (v.buzz) ctx.buzz(v.buzz);
     if (v.phase !== phase) { phase = v.phase; sent = -1; } // a new round: a stick still held the same way counts again
-    ui.pad.classList.toggle('out', v.phase === 'play' && !v.alive);
+    ui.off(v.phase === 'play' && !v.alive);
     ui.say.textContent = v.phase === 'count' ? `Round ${v.round} of ${v.of}. Get ready.`
       : v.phase === 'play' ? (v.alive ? words.play : words.out)
         : `${v.took} won that round. You have ${v.pts} ${v.pts === 1 ? 'point' : 'points'}.`;

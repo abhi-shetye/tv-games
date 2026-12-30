@@ -13,9 +13,9 @@ export default function start(ctx) {
       dash.setAttribute('aria-disabled', 'true');
       dash.textContent = 'Wait';
       clearTimeout(cooling);
-      cooling = setTimeout(() => { dash.removeAttribute('aria-disabled'); dash.textContent = 'Dash'; }, v.cool * 1000);
+      cooling = setTimeout(() => { dash.textContent = 'Dash'; if (!pad.pad.classList.contains('out')) dash.removeAttribute('aria-disabled'); }, v.cool * 1000);
     }
-    pad.pad.classList.toggle('out', !v.alive && v.phase === 'play');
+    pad.off(!v.alive && v.phase === 'play');
     const score = ` You have ${v.wins} of ${v.target}.`;
     pad.say.textContent = v.phase === 'count' ? `Round ${v.round}. Get ready.`
       : v.phase === 'play' ? (v.alive ? `Round ${v.round}. Stay on the island.` : 'You are out this round.')
