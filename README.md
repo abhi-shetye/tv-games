@@ -10,6 +10,21 @@ Phones talk to the TV directly over WebRTC. The public PeerJS broker is used onc
 handshake, so the internet is needed to load the page and to join. There is no server of our own, no
 accounts and no tracking.
 
+## In the box
+
+| Game | Players | What it is |
+|---|---|---|
+| Bumper Arena | 2 to 8 | Shove the others off a shrinking island. |
+| Quiz | 2 to 16 | Ten questions, four answers, fifteen seconds each. |
+| Bluff | 3 to 8 | The card game also called Cheat: play cards face down, lie, call the liars. |
+| Ludo | 2 to 4 | The traditional race game with four pieces each. |
+| Draw & Guess | 3 to 16 | One player draws a word on their phone, the rest guess. |
+
+The quiz questions are in `games/quiz/packs/general.json` and the drawing words in
+`games/draw-guess/words/general.json`. Edit those files to add your own. A question looks like
+`{ "q": "...", "options": ["four", "different", "answer", "texts"], "answer": 0 }`, where `answer` is the
+position of the right option, counted from 0. `node --test` checks both files.
+
 ## Run it on your computer
 
 Nothing to build or install. Serve the folder and open it:
@@ -42,8 +57,11 @@ What a game gets:
 | `ctx.players`: `[{ id, name, token, away }]` | `ctx.me`: `{ id, name, token }` |
 | `ctx.send(playerId, msg)`, `ctx.broadcast(msg)` | `ctx.send(msg)` |
 | `ctx.onInput((playerId, msg) => {})` | `ctx.onMessage((msg) => {})` |
-| `ctx.end(ranking)`, `ctx.sound.play(name)` | `ctx.pads` (stick, press), `ctx.buzz(ms)` |
-| return `{ sync(playerId), stop() }` | return `{ stop() }` |
+| `ctx.end(ranking)`, `ctx.sound.play(name)` | `ctx.pads` (stick, press, draw), `ctx.buzz(ms)` |
+| return `{ sync(playerId), stop(), skip() }` | return `{ stop() }` |
+
+`skip()` is optional. A game with turns adds `turns: true` to its line in `games/index.js`; the host then
+gets a "Skip this turn" button, for a player who has wandered off, and the TV calls `skip()`.
 
 Three rules:
 
@@ -55,7 +73,8 @@ Three rules:
   score 3, 2 and 1 on the evening's tally.
 
 Messages are JSON and must stay under 16 KB each. Put rules that can be tested without a screen in a
-`rules.js` beside the game and test them in `test/`.
+`rules.js` beside the game and test them in `test/`. `kit/rules.js` has `shuffle` and `rankBy` (scores to a
+ranking), and `kit/pieces.js` has `rosterRow` (a row of the player list on the TV) and `countdown`.
 
 ## Where things are
 
@@ -64,7 +83,9 @@ index.html   landing page        tv.html   the board        play.html   the cont
 kit/net.js     links between phones and TV (PeerJS)
 kit/room.js    seats, host, who plays, tally, input checks (pure logic, tested)
 kit/tv.js      the board page    kit/phone.js   the controller page
-kit/pads.js    ready-made phone inputs    kit/sound.js   sound effects made in code
+kit/pads.js    ready-made phone inputs: stick, button, drawing pad
+kit/pieces.js  player pieces and small page builders    kit/rules.js   helpers for games' rules
+kit/sound.js   sound effects made in code
 kit/ui.css     the look: felt table, cream card stock, one vermilion accent
 games/         one folder per game, listed in games/index.js
 vendor/, fonts/   PeerJS, a QR generator and two typefaces, copied in (see vendor/README.md)

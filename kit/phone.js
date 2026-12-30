@@ -102,6 +102,7 @@ function hostMenu() {
   return h('details', { class: 'host-menu', 'data-k': 'hostmenu' },
     h('summary', { 'data-f': 'hostmenu', text: 'Host menu' }),
     h('div', { class: 'menu' },
+      gameInfo()?.turns && h('button', { class: 'btn quiet', type: 'button', 'data-f': 'skip', text: 'Skip this turn', onclick: () => cmd('skip') }),
       h('button', { class: 'btn warn', type: 'button', 'data-f': 'end', text: 'End game', onclick: () => cmd('quit') }),
       muteButton()));
 }
@@ -245,7 +246,7 @@ const SCREENS = {
     ],
     update() {
       $('w-title').textContent = `${gameInfo()?.name ?? 'A game'} is on`;
-      patch($('w-host'), JSON.stringify([view.host === view.you, view.muted]), hostMenu);
+      patch($('w-host'), JSON.stringify([view.host === view.you, view.muted, view.game]), hostMenu);
     },
   },
 
@@ -256,7 +257,7 @@ const SCREENS = {
     ],
     update() {
       $('g-title').textContent = gameInfo()?.name ?? '';
-      patch($('g-host'), JSON.stringify([view.host === view.you, view.muted]), hostMenu);
+      patch($('g-host'), JSON.stringify([view.host === view.you, view.muted, view.game]), hostMenu);
       mountGame();
     },
   },

@@ -74,6 +74,110 @@ export function stick(onMove, knob) {
   return { el, destroy() { clearTimeout(timer); el.remove(); } };
 }
 
+// A canvas that shows pen strokes. A stroke is a flat list [x, y, x, y, ...] with every value from 0 to 1.
+// A game's TV screen uses this to show a drawing; draw() below builds the phone's drawing pad on it.
+export function inkCanvas(label) {
+  const el = h('canvas', { class: 'ink', role: 'img', 'aria-label': label });
+  const g = el.getContext('2d');
+  let strokes = [];
+
+  function fit() { // match the pixels to the size on screen; true when that changed, which wipes the picture
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(el.clientWidth * ratio), hgt = Math.round(el.clientHeight * ratio);
+    if (!w || !hgt || (w === el.width && hgt === el.height)) return false;
+    el.width = w;
+    el.height = hgt;
+    return true;
+  }
+  function paint(s, from) { // paint stroke s from value index `from` to its end
+    const w = el.width, hgt = el.height;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.lineWidth = Math.max(2, w * 0.008);
+    g.strokeStyle = '#1c1a16';
+    g.fillStyle = '#1c1a16';
+    g.beginPath();
+    if (s.length === 2) { g.arc(s[0] * w, s[1] * hgt, g.lineWidth / 2, 0, Math.PI * 2); g.fill(); return; } // a dot
+    const a = Math.max(0, from - 2);
+    g.moveTo(s[a] * w, s[a + 1] * hgt);
+    for (let i = a + 2; i < s.length; i += 2) g.lineTo(s[i] * w, s[i + 1] * hgt);
+    g.stroke();
+  }
+  function redraw() {
+    fit();
+    g.clearRect(0, 0, el.width, el.height);
+    for (const s of strokes) if (s.length) paint(s, 0);
+  }
+  addEventListener('resize', redraw);
+
+  return {
+    el,
+    redraw,
+    show(list) { strokes = list; redraw(); }, // show this list of strokes; it is kept by reference
+    grew(s, from) { if (fit()) redraw(); else paint(s, from); }, // stroke s got new values from index `from` on
+    destroy() { removeEventListener('resize', redraw); el.remove(); },
+  };
+}
+
+// A drawing pad for a phone. onInk({ n, s }) gets the new points at most every 50 ms: s is [x, y, x, y, ...]
+// with values from 0 to 1, and n is 1 when they start a new stroke.
+// Drawing needs a finger, a pen or a mouse: there is no keyboard way to draw.
+export function draw(onInk) {
+  const ink = inkCanvas('Drawing area. Draw with your finger.');
+  const el = ink.el;
+  let strokes = [], cur = null, pointer = null, pending = [], fresh = false, timer = null, lx = 0, ly = 0;
+  ink.show(strokes);
+
+  function flush() {
+    clearTimeout(timer);
+    timer = null;
+    while (pending.length) { onInk({ n: fresh ? 1 : 0, s: pending.splice(0, 400) }); fresh = false; }
+  }
+  function add(e) {
+    const box = el.getBoundingClientRect();
+    const unit = (v) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+    const x = unit((e.clientX - box.left) / box.width), y = unit((e.clientY - box.top) / box.height);
+    if (cur.length && Math.hypot(x - lx, y - ly) < 0.004) return; // too close to the last point to matter
+    lx = x;
+    ly = y;
+    cur.push(x, y);
+    pending.push(x, y);
+    ink.grew(cur, cur.length - 2);
+    timer ??= setTimeout(flush, 50);
+  }
+  function down(e) {
+    if (pointer !== null) return;
+    pointer = e.pointerId;
+    try { el.setPointerCapture(pointer); } catch { /* the stroke still works while the finger stays on the pad */ }
+    e.preventDefault();
+    flush();
+    cur = [];
+    strokes.push(cur);
+    fresh = true;
+    add(e);
+  }
+  function move(e) { if (e.pointerId === pointer) add(e); }
+  function up(e) {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
+    cur = null;
+    flush();
+  }
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+
+  return {
+    el,
+    // undo() and clear() return true when they changed the picture, so the game knows to tell the TV.
+    undo() { if (pointer !== null || !strokes.length) return false; flush(); strokes.pop(); ink.redraw(); return true; },
+    clear() { if (pointer !== null || !strokes.length) return false; flush(); strokes.length = 0; ink.redraw(); return true; },
+    load(list) { clearTimeout(timer); timer = null; pending = []; pointer = null; cur = null; strokes = list; ink.show(strokes); },
+    destroy() { clearTimeout(timer); ink.destroy(); },
+  };
+}
+
 // A big button that fires on press (not on release), so it feels instant. Space and Enter work too.
 export function press(label, onPress, cls = '') {
   const el = h('button', { class: `btn ${cls}`.trim(), type: 'button', text: label });

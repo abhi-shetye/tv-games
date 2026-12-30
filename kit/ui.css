@@ -78,10 +78,10 @@ a { color: inherit; }
   cursor: pointer; box-shadow: 0 .1875rem 0 var(--lead-edge); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .btn:active { transform: translateY(.125rem); box-shadow: 0 .0625rem 0 var(--lead-edge); }
-.btn[disabled], .btn[aria-disabled="true"] { background: transparent; color: var(--soft); box-shadow: inset 0 0 0 .125rem var(--hair); cursor: not-allowed; }
 .btn.quiet { background: transparent; color: var(--text); box-shadow: inset 0 0 0 .125rem var(--line); }
 .btn.warn { background: var(--accent); color: var(--on-accent); box-shadow: 0 .1875rem 0 rgba(0, 0, 0, .35); }
 .btn.wide { width: 100%; }
+.btn[disabled], .btn[aria-disabled="true"] { background: transparent; color: var(--soft); box-shadow: inset 0 0 0 .125rem var(--hair); cursor: not-allowed; transform: none; }
 
 .field { display: grid; gap: var(--s2); }
 .field label, .field legend { font-weight: 700; }
@@ -182,7 +182,7 @@ body.playing { overscroll-behavior: none; }
 .game-root { margin-top: var(--s3); }
 
 /* Bumper Arena on the phone: steer on the left, dash on the right. */
-.arena-say { min-height: 3rem; font-size: 1.1875rem; font-weight: 700; }
+.arena-say, .game-say { min-height: 3rem; font-size: 1.1875rem; font-weight: 700; }
 .arena-pads { display: grid; grid-template-columns: 3fr 2fr; gap: var(--s3); height: min(58vh, 22rem); height: min(58dvh, 22rem); margin-top: var(--s3); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .arena-pads.out { opacity: .45; }
 .stick { position: relative; border: .125rem dashed var(--line); border-radius: 1rem; background: var(--panel); touch-action: none; overflow: hidden; }
@@ -253,4 +253,133 @@ body.playing { overscroll-behavior: none; }
   .tv-lobby .shelf-wrap { grid-area: shelf; }
   .tv-results { grid-template-columns: 1fr 1fr; align-items: start; }
   .tv-results .status { grid-column: 1 / -1; }
+}
+
+/* ---------- games: pieces they share ---------- */
+
+.game-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
+.game-head > :first-child { min-width: 0; }
+.clock { flex: none; min-width: 2ch; min-height: 1em; font-family: var(--display); font-size: 2rem; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
+:root.tv .clock { font-size: 3rem; }
+
+/* A game's player list on the TV: piece, name, a short tag, a number. */
+.roster li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto auto; align-items: center; gap: var(--s1) var(--s3); padding: var(--s2) 0; border-bottom: .0625rem solid var(--hair); }
+.roster .token { width: 2.25rem; height: 2.25rem; }
+.roster .name { font-weight: 700; overflow-wrap: anywhere; }
+.roster .pts { min-width: 2ch; font-family: var(--display); font-size: 1.25rem; text-align: right; }
+.roster li.away .token { opacity: .4; }
+.roster li.now .name::before { content: "\25B8\00A0"; }
+.roster li.now .tag { color: var(--text); }
+.roster.many { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s4); }
+
+/* ---------- Quiz ---------- */
+
+.quiz { display: grid; gap: var(--s4); }
+.tv-main .quiz-q { min-height: 2.3em; font-size: 2.5rem; }
+.quiz-opts { display: grid; gap: var(--s3); }
+.quiz-opts li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: var(--s4); border-radius: .375rem; background: var(--cream); color: var(--ink); box-shadow: 0 .25rem 0 rgba(14, 36, 28, .5); --soft: #4a463d; }
+.quiz-opts .letter { font-family: var(--display); font-size: 2.25rem; line-height: 1; }
+.quiz-opts .text { font-size: 1.625rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.quiz-opts .who { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s1); min-height: 2.25rem; }
+.quiz-opts .who .token { width: 2.25rem; height: 2.25rem; }
+.quiz-opts li.wrong { background: #d9cdaa; box-shadow: none; }
+.quiz-opts li.right { outline: .375rem solid var(--accent); outline-offset: .125rem; }
+
+.quiz-pq { font-size: 1.1875rem; }
+.quiz-picks { display: grid; gap: var(--s3); margin-top: var(--s3); }
+.quiz-picks + .fine { margin-top: var(--s4); }
+.quiz-pick { justify-content: flex-start; flex-wrap: wrap; gap: var(--s2) var(--s3); min-height: 4rem; padding: var(--s3); text-align: left; }
+.quiz-pick .letter { flex: none; width: 1.25em; font-family: var(--display); font-size: 1.5rem; font-weight: 400; }
+.quiz-pick .text { flex: 1 1 8rem; font-size: 1.125rem; }
+.quiz-pick .tag { color: inherit; }
+.quiz-pick.mine[disabled], .quiz-pick.right[disabled] { background: var(--lead); color: var(--on-lead); box-shadow: 0 .1875rem 0 var(--lead-edge); cursor: default; }
+.quiz-pick.missed[disabled] { color: var(--text); box-shadow: inset 0 0 0 .1875rem var(--accent); cursor: default; }
+
+/* ---------- Bluff ---------- */
+
+/* Playing cards are always cream card stock, on the TV and in both phone schemes. */
+.card { display: inline-grid; place-content: center; justify-items: center; flex: none; width: 3.25rem; height: 4.5rem; padding: 0; border: .125rem solid #7d7050; border-radius: .375rem; background: #fbf7ea; color: #1c1a16; font: 400 1.375rem/1 var(--display); }
+.card .s { font-family: var(--body); font-size: 1.5rem; line-height: 1; }
+.card.red { color: #a82d17; }
+.card.back { border-color: #f6efdd; background: #0e241c; box-shadow: inset 0 0 0 .3125rem #0e241c, inset 0 0 0 .4375rem #8fbfa8; }
+.card.none, .card.want { background: transparent; border: .1875rem dashed var(--line); color: var(--text); }
+button.card { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .1s; }
+button.card[aria-pressed="true"] { transform: translateY(-.625rem); box-shadow: inset 0 .4375rem 0 #1c1a16; }
+
+.bluff-acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s2); }
+.bluff-acts .btn { min-height: 3.75rem; padding: var(--s2); }
+.bluff-acts + .fine { margin-top: var(--s3); min-height: 3em; }
+.bluff-hand { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); padding-top: var(--s3); }
+
+.bluff { display: grid; gap: var(--s4); }
+.bluff-table { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); align-items: start; }
+.bluff-zone { display: grid; justify-items: center; gap: var(--s2); text-align: center; }
+.bluff-zone .cards { display: flex; justify-content: center; align-items: center; min-height: 8.25rem; }
+.bluff-zone .big { font-size: 1.1875rem; font-weight: 700; }
+:root.tv .card { width: 5.5rem; height: 7.75rem; border-radius: .5rem; font-size: 2.25rem; }
+:root.tv .card .s { font-size: 2.5rem; }
+:root.tv .card.want { font-size: 3rem; }
+.bluff-zone .cards.stack .card + .card { margin-left: -5.1rem; }
+.bluff-zone .cards.played .card + .card { margin-left: -1.25rem; }
+.bluff-zone h2 { font-family: var(--body); }
+/* The players sit in a row under the table, like the seats in the lobby. */
+.bluff-seats { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s4) var(--s5); }
+.bluff-seats li { min-width: 7rem; }
+.bluff-seats .count { font-weight: 700; }
+.bluff-seats li.now .token { outline: .25rem solid var(--text); outline-offset: .25rem; border-radius: 50%; }
+.ludo .roster .pts { font: 700 1rem/1.2 var(--body); }
+
+/* ---------- Ludo ---------- */
+
+.die { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 8%; flex: none; width: 4.5rem; height: 4.5rem; padding: 14%; border: .125rem solid #7d7050; border-radius: .75rem; background: #fbf7ea; }
+.die span { border-radius: 50%; }
+.die span.on { background: #1c1a16; }
+.die.blank { background: transparent; border-style: dashed; border-color: var(--line); }
+:root.tv .die { width: 6rem; height: 6rem; }
+
+.ludo-acts { display: grid; gap: var(--s3); margin: var(--s3) 0 var(--s5); min-height: 5rem; }
+.ludo-acts .btn { min-height: 3.5rem; }
+.ludo-acts .ludo-roll { min-height: 5rem; font-family: var(--display); font-size: 1.5rem; font-weight: 400; }
+.ludo-mine { counter-reset: piece; }
+.ludo-mine li { counter-increment: piece; display: grid; grid-template-columns: 2rem 1fr; gap: var(--s2); padding: var(--s2) 0; border-bottom: .0625rem solid var(--hair); }
+.ludo-mine li::before { content: counter(piece); font-family: var(--display); }
+
+.ludo { display: grid; gap: var(--s4); }
+.ludo-board { position: relative; width: min(78vh, 100%); aspect-ratio: 1; margin: 0 auto; border-radius: .375rem; box-shadow: 0 .375rem 0 rgba(14, 36, 28, .5); }
+.ludo-board svg { display: block; width: 100%; height: 100%; }
+.ludo-piece { position: absolute; width: 5.6%; height: 5.6%; transform: translate(-50%, -50%); transition: left .4s ease, top .4s ease, width .2s, height .2s; }
+.ludo-piece.crowd { width: 3.9%; height: 3.9%; }
+.ludo-piece .token { width: 100%; height: 100%; }
+.ludo-piece .n { position: absolute; right: -55%; top: -55%; min-width: 1.5em; padding: 0 .25em; border: .125rem solid #f6efdd; border-radius: 1em; background: #1c1a16; color: #f6efdd; font: 400 1rem/1.5 var(--display); text-align: center; }
+.ludo-piece .n:empty { display: none; }
+.ludo-piece.pick { z-index: 2; animation: ludo-pick .7s ease-in-out infinite alternate; }
+@keyframes ludo-pick { to { transform: translate(-50%, -50%) scale(1.25); } }
+.ludo-now { display: flex; align-items: center; gap: var(--s3); min-height: 6rem; }
+
+/* ---------- Draw & Guess ---------- */
+
+/* The paper is cream in every scheme, with ink-black lines. */
+.ink { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: .375rem; background: #f6efdd; touch-action: none; }
+.dg-body { margin-top: var(--s3); }
+.dg-body > * + * { margin-top: var(--s3); }
+.dg-body .ink { border: .125rem solid var(--line); cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dg-body .row-actions { padding: 0; }
+.dg-body + .fine { margin-top: var(--s3); }
+.dg-words { display: grid; gap: var(--s3); }
+.dg-words .btn { min-height: 4rem; font-size: 1.25rem; }
+.dg-hint { min-height: 1.2em; font-family: var(--display); font-size: 1.5rem; line-height: 1.2; letter-spacing: .3em; word-spacing: .4em; text-transform: uppercase; overflow-wrap: anywhere; }
+:root.tv .dg-hint { font-size: 2.5rem; }
+.dg-note { min-height: 1.5em; font-weight: 700; }
+
+.dg { display: grid; gap: var(--s4); }
+.dg .paper { width: min(100%, calc(64vh * 4 / 3)); border-radius: .375rem; box-shadow: 0 .375rem 0 rgba(14, 36, 28, .5); }
+.dg-feed li { padding: var(--s1) 0; overflow-wrap: anywhere; }
+.dg-feed li.ok { font-weight: 700; }
+.dg-feed:empty::before { content: "No guesses yet."; color: var(--soft); }
+
+@media (min-width: 900px) {
+  .quiz, .dg { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s5); align-items: start; }
+  .quiz-opts { grid-template-columns: 1fr 1fr; }
+  .ludo { grid-template-columns: min(78vh, 58%) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+  .ludo-board { width: 100%; }
 }

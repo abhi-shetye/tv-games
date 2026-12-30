@@ -72,3 +72,28 @@ export function patch(el, key, build) {
 }
 
 export const places = (i) => ['1st', '2nd', '3rd'][i] ?? `${i + 1}th`;
+
+// One row of a game's player list on the TV (<ol class="roster">): piece, name, a short tag and a number.
+// now = true marks the player whose turn it is.
+export function rosterRow(p, { tag = '', pts = '', now = false } = {}) {
+  return h('li', { class: [now && 'now', p.away && 'away'].filter(Boolean).join(' ') || null },
+    token(p.token, p.name), h('span', { class: 'name', text: p.name }),
+    h('span', { class: 'tag', text: [tag, p.away && 'Away'].filter(Boolean).join(' · ') }),
+    h('span', { class: 'pts', text: String(pts) }));
+}
+
+// A countdown in whole seconds. set(ms) starts it, set(0) clears it, stop() ends it for good.
+// It is decoration (hidden from screen readers): also say the time limit in words.
+export function countdown(onSecond) {
+  const el = h('p', { class: 'clock', 'aria-hidden': 'true' });
+  let until = 0, shown = '';
+  const timer = setInterval(() => {
+    const left = until ? Math.max(0, Math.ceil((until - Date.now()) / 1000)) : null;
+    const text = left == null ? '' : String(left);
+    if (text === shown) return;
+    shown = text;
+    el.textContent = text;
+    if (left != null) onSecond?.(left);
+  }, 200);
+  return { el, set(ms) { until = ms > 0 ? Date.now() + ms : 0; }, stop() { clearInterval(timer); } };
+}

@@ -113,6 +113,9 @@ function hostCmd(msg) {
   switch (msg.cmd) {
     case 'start': startGame(msg.game); break;
     case 'quit': if (room.phase !== 'lobby') toLobby(); break;
+    case 'skip': // turn games offer skip(), for a player who has wandered off
+      if (room.phase === 'playing') { try { game?.skip?.(); } catch (err) { console.error(err); } }
+      break;
     case 'give': if (target) { room.hostId = target.id; pushRoom(); } break;
     case 'sit': if (target) { target.sitOut = !!msg.on; pushRoom(); } break;
     case 'remove': if (target && room.phase !== 'playing') dropSeat(target.id, 'removed'); break;
