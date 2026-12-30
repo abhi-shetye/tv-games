@@ -14,18 +14,61 @@ network.
 
 ## In the box
 
-| Game | Players | What it is |
-|---|---|---|
-| Bumper Arena | 2 to 8 | Shove the others off a shrinking island. |
-| Quiz | 2 to 16 | Ten questions, four answers, fifteen seconds each. |
-| Bluff | 3 to 8 | The card game also called Cheat: play cards face down, lie, call the liars. |
-| Ludo | 2 to 4 | The traditional race game with four pieces each. |
-| Chalk Circuit | 2 to 12 | A cup of three car races round a chalk track, with four items to pick up. |
-| Draw & Guess | 3 to 16 | One player draws a word on their phone, the rest guess. |
+28 games, on four shelves. The host's phone shows them by kind.
 
-In Bumper Arena the stick starts on the left with Dash on the right. "Move the stick to the right" swaps
-them, and the phone remembers the choice. A phone held sideways gets the stick at one end of the screen and
-Dash at the other.
+| Game | Kind | Players | What it is |
+|---|---|---|---|
+| Ludo | Board | 2 to 4 | Roll a six to set out, send rivals back to their yard and bring all four pieces home. |
+| Snakes and Ladders | Board | 2 to 6 | Roll and move. Ladders lift you, snakes drop you. All luck, so anyone can win. |
+| Tic Tac Toe | Board | 2 | Three in a row wins a round. A quick match, the best of five. |
+| Four in a Row | Board | 2 | Drop pieces into the rack. The first to line up four wins. |
+| Reversi | Board | 2 | Trap the other player's pieces between yours and they turn into yours. Most pieces wins. |
+| Dots and Boxes | Board | 2 to 4 | Draw one line a turn. Close a box to score and draw again. |
+| Checkers | Board | 2 | Jump over pieces to take them. A capture must be taken, and the far row makes a king. |
+| Chess | Board | 2 | The whole game, with five minutes each on the clock so it cannot stall the party. |
+| Sea Battle | Board | 2 | Hide your fleet on your phone, then take turns to shoot. A hit shoots again. |
+| Carrom | Board | 2 to 4 | Flick the striker to pocket the coins. Black 1, white 2, and 5 for the queen if you cover it. |
+| City Deeds | Board | 2 to 6 | Roll round the board, buy cities and collect rent. After 30 minutes the richest player wins. |
+| Bluff | Cards | 3 to 8 | Play cards face down and say what they are. Lie well, and call out the liars. |
+| Last Card | Cards | 2 to 8 | Match the suit or the number to shed your cards. Skip, Flip, +2 and Wild cards stir it up. |
+| Rummy | Cards | 2 to 6 | Draw one, discard one. Be the first with every card in a set or a run. |
+| Teen Patti | Cards | 3 to 8 | Three cards each. Bet blind or look first, and bluff for the pot. Chips only, no money. |
+| Tambola | Cards | 2 to 16 | The TV calls numbers. Mark your ticket and be first to claim a line or the full house. |
+| Memory Match | Cards | 2 to 6 | Turn over two cards a turn. Find a pair, keep it and go again. |
+| Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
+| Tap Sprint | Action | 2 to 12 | A sprint down the track. Tap left, right, left, right as fast as you can. |
+| Flap Race | Action | 2 to 10 | Tap to flap through the gaps in the towers. The last one in the air wins the round. |
+| Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
+| Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
+| Air Hockey | Action | 2 or 4 | Slide your mallet, smack the puck into the other goal. One against one or two against two; first to 7. |
+| Tank Battle | Action | 2 to 8 | Tanks in a maze. Shots bounce off the walls, and one hit knocks you out. |
+| Bomb Maze | Action | 2 to 4 | Blow up crates, find longer blasts, and box the others in. The last one standing wins the round. |
+| Chalk Circuit | Action | 2 to 12 | Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet. |
+| Quiz | Party | 2 to 16 | Ten questions, four answers, fifteen seconds each. Right and fast scores most. |
+| Draw & Guess | Party | 3 to 16 | One player draws a secret word on their phone. Everyone else races to guess it. |
+
+When more people are in the room than a game takes, the ones who have waited longest play and the rest
+watch; the next game turns it round. In a game with turns the host has a "Skip this turn" button for a
+player who has wandered off.
+
+House rules worth knowing:
+
+- **Tic Tac Toe** is the plain 3 by 3 game, best of five rounds.
+- **Chess** promotes a pawn to a queen without asking. Each player has five minutes.
+- **Carrom** is point carrom: everyone shoots from the one base line, in any direction. Pocket a coin and
+  you shoot again. The queen counts only if you pocket another coin with it or on your next shot. Pocket
+  the striker and you lose a point.
+- **City Deeds** has no trading and no auctions. Short of money, your cheapest deeds go back to the bank
+  at half price. After 30 minutes the round is finished and the richest player wins.
+- **Teen Patti** is played for chips that exist only in that game. A player who runs out is lent more.
+- **Rummy** is one deal of seven cards; the phone sorts your sets and runs for you.
+- **Tambola**: the TV calls a number every six seconds, and says it aloud when sound is on and the TV's
+  browser has a voice. Early five, each line and the full house are prizes.
+- The action games other than Air Hockey and Chalk Circuit are a few short rounds with points.
+
+In the games with a stick and a button (Bumper Arena, Tank Battle, Bomb Maze) the stick starts on the left
+with the button on the right. "Move the stick to the right" swaps them, and the phone remembers
+the choice. A phone held sideways gets the stick at one end of the screen and the button at the other.
 
 The quiz questions are in `games/quiz/packs/general.json` and the drawing words in
 `games/draw-guess/words/general.json`. Edit those files to add your own. A question looks like
@@ -101,6 +144,12 @@ Run the tests with `node --test`.
 To fill a room without sixteen phones, open `http://localhost:8123/test/phones.html?n=16#BCDF` (use the code
 on the board). It puts 16 controllers on one page, each a different player who joins by themselves.
 
+To watch a whole game without touching anything, open
+`http://localhost:8123/test/table.html?n=4&game=carrom&monkey=150&quick`. It puts the board and 4 phones on
+one page, picks the game, and presses random buttons on every phone. `quick` shortens the games. `pw` and
+`ph` set the phones' size (`pw=640&ph=360` is a phone held sideways). In the console, `table.state()` says
+what every screen shows and `await table.check()` plays, runs the accessibility check and reports.
+
 To check a screen for accessibility, run this in the browser console of any page of the site:
 `(await import('/test/audit.js')).audit()`. It lists missing names, small touch targets, low contrast,
 heading jumps and sideways scroll. It does not replace a run with the keyboard or a screen reader.
@@ -110,8 +159,9 @@ heading jumps and sideways scroll. It does not replace a run with the keyboard o
 - Text contrast is at least 4.5:1 in the light scheme, the dark scheme and on the board. Borders, focus rings
   and player pieces are at least 3:1. Every piece also carries the player's initial, and every state has a
   word beside its colour.
-- Everything on a phone works with the keyboard: Tab, Enter and Space, arrow keys on the steering pad and in
-  Chalk Circuit, Esc to close a menu. Touch targets are at least 48 px. Pages hold at 320 px wide with no sideways scroll.
+- Everything on a phone works with the keyboard: Tab, Enter and Space, arrow keys on the sticks and pads, Esc
+  to close a menu. Touch targets are at least 48 px, except the squares of a board 7 or 8
+  squares wide on a narrow phone, which are 36 to 45 px wide. Pages hold at 320 px wide with no sideways scroll.
 - A line of text beside every canvas and board says what is happening, for screen readers.
 - Animations stop when the device asks for reduced motion.
 - Known limits: drawing needs a pointer or a finger, the quiz and drawing clocks cannot be extended, and the
@@ -126,7 +176,8 @@ A game is one folder plus one line.
 2. Write `tv.js` (runs on the TV and holds the whole game) and `phone.js` (draws what the TV sends and
    reports what the player does).
 3. Add one line to `games/index.js`:
-   `{ id: 'your-game', name: 'Your Game', min: 2, max: 8, blurb: 'One line about it.' },`
+   `{ id: 'your-game', kind: 'board', name: 'Your Game', min: 2, max: 8, blurb: 'One line about it.' },`
+   (`kind` is the shelf: `board`, `cards`, `action` or `party`)
 
 What a game gets:
 
@@ -136,7 +187,7 @@ What a game gets:
 | `ctx.players`: `[{ id, name, token, away }]` | `ctx.me`: `{ id, name, token }` |
 | `ctx.send(playerId, msg)`, `ctx.broadcast(msg)` | `ctx.send(msg)` |
 | `ctx.onInput((playerId, msg) => {})` | `ctx.onMessage((msg) => {})` |
-| `ctx.end(ranking)`, `ctx.sound.play(name)` | `ctx.pads` (stick, press, hold, draw), `ctx.buzz(ms)` |
+| `ctx.end(ranking)`, `ctx.sound.play(name)` | `ctx.pads` (stick, slide, press, hold, draw), `ctx.buzz(ms)` |
 | return `{ sync(playerId), stop(), skip() }` | return `{ stop() }` |
 
 `skip()` is optional. A game with turns adds `turns: true` to its line in `games/index.js`; the host then
@@ -155,6 +206,11 @@ Messages are JSON and must stay under 16 KB each. Put rules that can be tested w
 `rules.js` beside the game and test them in `test/`. `kit/rules.js` has `shuffle` and `rankBy` (scores to a
 ranking), and `kit/pieces.js` has `rosterRow` (a row of the player list on the TV) and `countdown`.
 
+Most of a new game is already in the kit. A board game starts from `tvTable` in `kit/board.js` (the board,
+a status line and the player list). An action game starts from `rounds` in `kit/stage.js` (the canvas, the
+3-2-1 count, rounds and points) with `gamepad` or `buttonpad` from `kit/gamepad.js` on the phone. A card game
+uses `kit/cards.js`. The smallest examples to copy are `games/tap-sprint` and `games/four-row`.
+
 ## Where things are
 
 ```
@@ -162,12 +218,16 @@ index.html   landing page        tv.html   the board        play.html   the cont
 kit/net.js     links between phones and TV (PeerJS)
 kit/room.js    seats, host, who plays, tally, input checks (pure logic, tested)
 kit/tv.js      the board page    kit/phone.js   the controller page
-kit/pads.js    ready-made phone inputs: stick, button, hold button, drawing pad
+kit/pads.js    ready-made phone inputs: stick, touchpad, button, hold button, drawing pad
+kit/gamepad.js a stick with a button (or buttons alone), with the left or right switch and the sideways layout
+kit/board.js   the TV layout of a board game, and boards made of squares
+kit/stage.js   the TV canvas of an action game: the loop, rounds and points
+kit/cards.js   playing cards    kit/die.js   a die
 kit/pieces.js  player pieces and small page builders    kit/rules.js   helpers for games' rules
 kit/sound.js   sound effects made in code
 kit/ui.css     the look: felt table, cream card stock, one vermilion accent
 games/         one folder per game, listed in games/index.js
-test/          rule tests for node --test, the many-phones page and the accessibility check
+test/          rule tests for node --test, the many-phones page, the whole-table page and the accessibility check
 vendor/, fonts/   PeerJS, a QR generator and two typefaces, copied in (see vendor/README.md)
 ```
 

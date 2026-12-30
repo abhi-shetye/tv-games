@@ -94,13 +94,12 @@
       for (const g of games) {
         const li = document.createElement('li');
         const range = g.min === g.max ? `${g.min} players` : g.counts ? `${g.counts.join(' or ')} players` : `${g.min} to ${g.max} players`;
-        li.append(el('h4', g.name), el('p', g.blurb), el('p', range, 'tag'));
+        li.append(el('h3', g.name), el('p', g.blurb), el('p', range, 'tag'));
         list.append(li);
       }
       const group = document.createElement('details');
       group.className = 'box-kind';
-      group.open = kind === KINDS[0][0];
-      group.append(el('summary', `${label} games (${games.length})`), list);
+      group.append(el('summary', `${label.replace(/s$/, '')} games (${games.length})`), list);
       box.append(group);
     }
   </script>

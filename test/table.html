@@ -24,6 +24,7 @@
     //   quick   passed on to tv.html: games play short
     //   again   when the results are up, the host starts the same game again (a soak test)
     //   keep    keep the room this browser saved (without it every load opens a new, empty room)
+    //   pw, ph  the size of every phone in px (default 360 by 640); pw=640&ph=360 is a phone held sideways
     // The TV's requestAnimationFrame is driven from a timer here, so an action game also runs in a hidden tab.
     // From the console: table.state() says where the game stands, and table.errors lists what went wrong.
     // The files are fetched again first, so the page never tests a copy the browser kept from before an edit.
@@ -143,6 +144,7 @@
         if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ name: NAMES[i - 1] }));
         const frame = document.createElement('iframe');
         frame.title = NAMES[i - 1];
+        frame.style.cssText = `width:${Number(q.get('pw')) || 360}px;height:${Number(q.get('ph')) || 640}px`;
         frame.addEventListener('load', () => watch(frame.contentWindow, NAMES[i - 1]));
         frame.src = `../play.html?as=p${i}#${code}`;
         document.getElementById('phones').append(frame);
@@ -171,7 +173,15 @@
       return Object.fromEntries(Object.entries(out).filter(([, fails]) => fails.length).map(([who, fails]) => [who, brief(fails)]));
     }
 
-    window.table = { tv, phones, errors, state, done, poke, audit };
+    // One line for a sweep over many games: play for a moment, check, then wait for the results.
+    async function check(minTarget = 48, wait = 22000) {
+      for (let k = 0; k < 60 && phase() !== 'playing'; k++) await new Promise((r) => setTimeout(r, 250));
+      await new Promise((r) => setTimeout(r, 2500));
+      const mid = state(), fails = await audit(minTarget), end = await done(wait);
+      return { game: game?.id, played: mid.phase, tvFits: mid.tvFits, sideways: mid.phones.filter((p) => p.sideways).length, fails, end: end.phase, endFits: end.tvFits, errors: end.errors };
+    }
+
+    window.table = { tv, phones, errors, state, done, poke, audit, check };
   </script>
 </body>
 </html>

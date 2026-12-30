@@ -1,4 +1,5 @@
 // Tambola on a phone: your ticket. Tap a number when the TV calls it; claim a prize when your marks earn it.
+// The ticket's blank squares are left out here: three rows of five numbers, each big enough for a thumb.
 import { h, patch } from '../../kit/pieces.js';
 import { PRIZES } from './rules.js';
 
@@ -14,8 +15,8 @@ export default function start(ctx) {
     const last = v.called[v.called.length - 1];
     say.textContent = v.over ? v.note : last == null ? 'The first number is coming. Watch the TV.' : `Number ${last}.`;
     tip.textContent = oops || (v.can.length ? 'You can claim a prize. Be quick!' : `${v.called.length ? `Before it: ${v.called.slice(-6, -1).reverse().join(', ') || 'none'}. ` : ''}Marked ${v.marks.length} of 15. You have ${v.points} ${v.points === 1 ? 'point' : 'points'}.`);
-    patch(ticket, JSON.stringify([v.ticket, v.marks, v.over]), () => v.ticket.map((n) => (n === 0 ? h('span', { 'aria-hidden': 'true' })
-      : h('button', {
+    patch(ticket, JSON.stringify([v.ticket, v.marks, v.over]), () => v.ticket.filter((n) => n !== 0).map((n) => (
+      h('button', {
         type: 'button', 'data-f': `n${n}`, 'aria-pressed': String(v.marks.includes(n)), disabled: v.over, text: String(n),
         onclick: () => {
           if (v.marks.includes(n)) return;
