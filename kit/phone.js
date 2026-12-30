@@ -14,6 +14,15 @@ let code = cleanCode(location.hash);
 let session = null, view = null, bye = null, shown = '', fresh = false;
 let game = null, gameKey = '', gameFn = null;
 
+// Android 17 and later keep a browser off the local network until it holds "Nearby devices", and nothing asks
+// for it. The user agent always says Android 10, so the real version comes from client hints (Chromium only).
+let android = 0; // 0: not Android, or a browser that does not say; 1: Android, version unknown
+navigator.userAgentData?.getHighEntropyValues(['platformVersion']).then((ua) => {
+  if (ua.platform !== 'Android') return;
+  android = parseInt(ua.platformVersion, 10) || 1;
+  if (shown === 'wait') render();
+}).catch(() => { /* no hints: the general advice still shows */ });
+
 // ---------- who this phone is ----------
 
 function loadMe() {
@@ -104,7 +113,13 @@ function waitLines() {
     case 'open': return ['Connected. Waiting for the TV to answer.'];
     case 'missing': return [`No board is open with code ${code}. Check the code on the TV.`];
     case 'offline': return ['This phone cannot reach the join service.', 'Check that the phone is online.', 'Turn off any ad blocker or VPN.'];
-    case 'blocked': return ['The TV is there, but this phone cannot get through to it.', 'Use the same Wi-Fi as the TV, not mobile data or a guest network.', 'Turn off any VPN.', 'On an iPhone, open this page in Safari.'];
+    case 'blocked': return [
+      'The TV is there, but this phone cannot get through to it.',
+      android >= 17 && 'Let the browser reach your Wi-Fi: open the phone\'s Settings, then Apps, Chrome (or the browser this page is in), Permissions, Nearby devices, and choose Allow.',
+      'Use the same Wi-Fi as the TV, not mobile data or a guest network.',
+      'Turn off any VPN.',
+      !android && 'On an iPhone, open this page in Safari.',
+    ].filter(Boolean);
     case 'unsupported': return ['This browser cannot link to the TV. Open this page in Chrome, or in Safari on an iPhone.'];
     default: return ['Looking for the TV.'];
   }
@@ -167,7 +182,7 @@ const SCREENS = {
       h('p', {}, h('button', { class: 'btn quiet', type: 'button', text: 'Use another code', onclick: leave })),
     ],
     update() {
-      patch($('wait-msg'), String(session?.state), () => {
+      patch($('wait-msg'), `${session?.state} ${android}`, () => {
         const [what, ...checks] = waitLines();
         return [
           h('p', { class: 'lead-text', text: what }),

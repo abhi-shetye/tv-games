@@ -35,7 +35,7 @@ The phone says which step failed. It keeps trying, so it joins by itself once th
 |---|---|---|
 | No board is open with code ... | No TV has that code. | Check the code on the TV. A TV left closed for 6 hours gets a new code. |
 | This phone cannot reach the join service. | The phone did not get an answer from the PeerJS broker. | Check that the phone is online. Turn off any ad blocker or VPN. |
-| The TV is there, but this phone cannot get through to it. | The phone found the TV but no direct link opens. | Use the same Wi-Fi as the TV, not mobile data or a guest network. Turn off any VPN. On an iPhone use Safari; other browsers need "Local Network" allowed in Settings. |
+| The TV is there, but this phone cannot get through to it. | The phone found the TV but no direct link opens. | On Android 17 or later, allow "Nearby devices" for the browser (Settings, Apps, Chrome, Permissions): without it Android keeps the browser off the local network and nothing asks for it. Use the same Wi-Fi as the TV, not mobile data or a guest network. Turn off any VPN. On an iPhone use Safari; other browsers need "Local Network" allowed in Settings. |
 | This browser cannot link to the TV. | The browser has no WebRTC. | Open the page in Chrome, or in Safari on an iPhone. |
 
 If every phone fails at the third step, the router keeps Wi-Fi devices apart (often called "client
