@@ -23,6 +23,7 @@
     //   monkey  every so many ms, each phone presses something at random that its game screen lets it press
     //   quick   passed on to tv.html: games play short
     //   again   when the results are up, the host starts the same game again (a soak test)
+    //   keep    keep the room this browser saved (without it every load opens a new, empty room)
     // The TV's requestAnimationFrame is driven from a timer here, so an action game also runs in a hidden tab.
     // From the console: table.state() says where the game stands, and table.errors lists what went wrong.
     // The files are fetched again first, so the page never tests a copy the browser kept from before an edit.
@@ -38,6 +39,7 @@
     const game = GAMES.find((g) => g.id === q.get('game'));
     const monkey = Number(q.get('monkey')) || 0;
     const errors = [];
+    if (!q.has('keep')) localStorage.removeItem('tvg.room');
     const tv = document.getElementById('tv');
     const phones = [];
     let started = 0;
@@ -159,7 +161,16 @@
       }, 250);
     });
 
-    window.table = { tv, phones, errors, state, done, poke };
+    // The accessibility check of test/audit.js on the TV and on every phone: only what fails.
+    async function audit() {
+      const A = await import('./audit.js');
+      const out = { TV: A.audit(tvDoc()).fails };
+      for (const f of phones) out[f.title] = A.audit(f.contentDocument).fails;
+      const brief = (fails) => [...new Set(fails)].map((f) => { const n = fails.filter((o) => o === f).length; return n > 1 ? `${n} x ${f}` : f; });
+      return Object.fromEntries(Object.entries(out).filter(([, fails]) => fails.length).map(([who, fails]) => [who, brief(fails)]));
+    }
+
+    window.table = { tv, phones, errors, state, done, poke, audit };
   </script>
 </body>
 </html>

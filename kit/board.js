@@ -24,8 +24,8 @@ export function grid(rows, cols, label, { cls = '', tv = false } = {}) {
     patch(el, String(++n), () => Array.from({ length: rows * cols }, (_, i) => {
       const r = Math.floor(i / cols), c = i % cols;
       const s = square(r, c) || {};
-      const props = { class: s.cls || null, 'aria-label': s.label, 'data-f': `sq${r}-${c}` };
-      return s.tap ? h('button', { ...props, type: 'button', onclick: s.tap }, s.kids)
+      const props = { class: s.cls || null, 'aria-label': s.label };
+      return s.tap ? h('button', { ...props, type: 'button', 'data-f': `sq${r}-${c}`, onclick: s.tap }, s.kids) // data-f keeps the focus across a repaint
         : h('span', { ...props, role: s.label && !tv ? 'img' : null }, s.kids);
     }));
   }

@@ -1,14 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { shuffle, rankBy } from '../kit/rules.js';
-import { GAMES } from '../games/index.js';
+import { GAMES, KINDS } from '../games/index.js';
 import * as Q from '../games/quiz/rules.js';
 import * as B from '../games/bluff/rules.js';
 import * as L from '../games/ludo/rules.js';
 import * as D from '../games/draw-guess/rules.js';
 import * as C from '../games/chalk-circuit/rules.js';
 import { TRACKS } from '../games/chalk-circuit/tracks.js';
+import * as TTT from '../games/tic-tac-toe/rules.js';
+import * as FR from '../games/four-row/rules.js';
+import * as SL from '../games/snakes-ladders/rules.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -20,7 +23,8 @@ test('kit: shuffle keeps every item, rankBy groups ties best first', () => {
 
 test('game list: ids are unique and the player counts make sense', () => {
   assert.equal(new Set(GAMES.map((g) => g.id)).size, GAMES.length);
-  for (const g of GAMES) assert.ok(g.name && g.blurb && g.min >= 1 && g.max >= g.min && g.max <= 16, g.id);
+  for (const g of GAMES) assert.ok(g.name && g.blurb && g.min >= 1 && g.max >= g.min && g.max <= 16 && KINDS.some(([kind]) => kind === g.kind), g.id);
+  for (const g of GAMES) for (const side of ['tv', 'phone']) assert.ok(existsSync(new URL(`../games/${g.id}/${side}.js`, import.meta.url)), `${g.id}/${side}.js`);
 });
 
 // ---------- Quiz ----------
@@ -383,4 +387,53 @@ test('chalk circuit: twelve cars race a whole cup, the leader starts each later 
   assert.ok(count('pick') > 0 && count('use') > 0 && count('bump') > 0);
   assert.equal(cup.cars.reduce((sum, car) => sum + car.pts, 0), 3 * (12 * 13) / 2);
   assert.deepEqual(C.cupRanking(cup).flat().sort(), [...ids].sort());
+});
+
+// ---------- Tic Tac Toe, Four in a Row, Snakes and Ladders ----------
+
+test('tic tac toe: a line wins the round, the opener alternates, and three round wins end a best of five', () => {
+  const m = TTT.newMatch(5);
+  assert.equal(TTT.play(m, 1, 0), null, 'not your turn');
+  for (const [who, i] of [[0, 0], [1, 3], [0, 1], [1, 4]]) assert.deepEqual(TTT.play(m, who, i), {});
+  assert.equal(TTT.play(m, 0, 1), null, 'taken');
+  assert.deepEqual(TTT.play(m, 0, 2), { line: [0, 1, 2] });
+  assert.deepEqual(m.wins, [1, 0]);
+  assert.equal(TTT.matchOver(m), false);
+  TTT.nextRound(m);
+  assert.equal(m.turn, 1, 'the other player opens round 2');
+  for (const [who, i] of [[1, 0], [0, 1], [1, 2], [0, 4], [1, 3], [0, 5], [1, 7], [0, 6]]) assert.deepEqual(TTT.play(m, who, i), {});
+  assert.deepEqual(TTT.play(m, 1, 8), { draw: true });
+  m.wins = [3, 0];
+  assert.equal(TTT.matchOver(m), true);
+});
+
+test('four in a row: pieces stack, a slanted four wins, and a full column is refused', () => {
+  const s = FR.newGame();
+  // Player 0 builds a slant from the bottom left: columns 0, 1, 2, 3 at heights 1, 2, 3, 4.
+  for (const col of [0, 1, 1, 2, 2, 3, 2, 3, 3, 6]) assert.ok(FR.drop(s, s.turn, col), `column ${col}`);
+  assert.equal(s.over, false);
+  assert.deepEqual(FR.drop(s, 0, 3), { r: 2, c: 3 });
+  assert.equal(s.winner, 0);
+  assert.equal(s.line.length, 4);
+  assert.equal(FR.drop(s, 1, 0), null, 'the game is over');
+  const t = FR.newGame();
+  for (let k = 0; k < 6; k++) FR.drop(t, t.turn, 4);
+  assert.equal(FR.drop(t, t.turn, 4), null, 'full column');
+  assert.equal(FR.height(t, 4), 6);
+});
+
+test('snakes and ladders: the board is sound, jumps apply, a six rolls again and passing the end wins', () => {
+  const starts = [...SL.LADDERS, ...SL.SNAKES].map(([from]) => from), ends = [...SL.LADDERS, ...SL.SNAKES].map(([, to]) => to);
+  assert.equal(new Set(starts).size, starts.length);
+  assert.ok(starts.every((n) => n > 1 && n < SL.LAST && !ends.includes(n)), 'no chains, nothing on the first or last square');
+  assert.ok(SL.LADDERS.every(([a, b]) => b > a) && SL.SNAKES.every(([a, b]) => b < a));
+  assert.deepEqual([SL.spot(1), SL.spot(10), SL.spot(11), SL.spot(100)], [[0, 9], [9, 9], [9, 8], [0, 0]]);
+  const s = SL.newGame(2);
+  assert.deepEqual(SL.move(s, 2), { who: 0, from: 1, landed: 3, to: 22, jump: 'ladder', again: false });
+  assert.equal(s.turn, 1);
+  assert.equal(SL.move(s, 6).again, true);
+  assert.equal(s.turn, 1, 'a six keeps the turn');
+  s.at[1] = 97;
+  assert.equal(SL.move(s, 5).to, 100);
+  assert.equal(s.winner, 1);
 });

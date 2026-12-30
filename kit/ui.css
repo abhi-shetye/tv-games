@@ -387,6 +387,7 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 /* On the TV: the board, and a column beside it for the status line, the players and a hint. */
 .bg { display: grid; gap: var(--s4); }
 .bg-board { position: relative; width: min(78vh, 100%); margin: 0 auto; }
+.bg-side { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s3); }
 .bg-side:empty { display: none; }
 @media (min-width: 900px) {
   .bg { grid-template-columns: min(78vh, 58%) minmax(0, 1fr); gap: var(--s5); align-items: start; }
@@ -396,7 +397,7 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 /* A board of squares: cream and tan card stock with ink lines, in every scheme, on the TV and on the phones.
    On a phone a square you may tap is a button. .can = you may move here (a dot), .pick = a piece you may pick up
    (a ring), .sel = the piece you picked, .last = the last move. None of them is told by colour alone. */
-.gb { --focus: #a82d17; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: .0625rem; width: 100%; aspect-ratio: var(--cols) / var(--rows); padding: .1875rem; border-radius: .375rem; background: #7d7050; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gb { --focus: #a82d17; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); gap: .0625rem; width: 100%; aspect-ratio: var(--cols) / var(--rows); padding: .1875rem; border-radius: .375rem; background: #7d7050; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :root.tv .gb { box-shadow: 0 .375rem 0 rgba(14, 36, 28, .5); }
 .gb > * { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; margin: 0; padding: 9%; border: 0; border-radius: 0; background: #fbf7ea; color: #1c1a16; font: 400 1.5rem/1 var(--display); overflow: hidden; }
 .gb > .dark { background: #d9cdaa; }
@@ -527,3 +528,21 @@ button.card[aria-pressed="true"] { transform: translateY(-.625rem); box-shadow: 
   .ludo { grid-template-columns: min(78vh, 58%) minmax(0, 1fr); gap: var(--s5); align-items: start; }
   .ludo-board { width: 100%; }
 }
+
+/* ---------- Tic Tac Toe, Four in a Row, Snakes and Ladders ---------- */
+
+.ttt.gb > *, .ttt .gb > * { font-size: 4rem; }
+:root.tv .ttt .gb > * { font-size: 9rem; }
+
+/* Four in a Row on a phone: each column is one button, as wide as the screen allows. */
+.fr-cols { --focus: #a82d17; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .0625rem; width: calc(100% + 2rem); max-width: 30rem; margin: var(--s3) 0 0 50%; padding: .1875rem; background: #7d7050; transform: translateX(-50%); }
+.fr-col { display: grid; gap: .0625rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: #7d7050; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.fr-col:disabled { cursor: default; }
+.fr-col:focus-visible { outline-offset: -.25rem; z-index: 1; }
+.fr-col > span { display: grid; place-items: center; aspect-ratio: 1; padding: 9%; background: #fbf7ea; color: #1c1a16; }
+.fr-col > span.last { box-shadow: inset 0 0 0 .1875rem #a82d17; }
+.fr-col:not(:disabled) > span:first-child:empty::after { content: "\25BE"; font-size: 1.5rem; line-height: 1; } /* you may drop a piece here */
+.fr-col .token { width: 100%; height: 100%; }
+
+.sl .gb > * { place-items: start; padding: 5%; color: #4a463d; font: 700 1rem/1 var(--body); }
+.sl-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

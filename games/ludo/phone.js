@@ -1,7 +1,7 @@
 // Ludo on a phone: roll the die, and pick a piece when more than one can move.
 import { h, patch } from '../../kit/pieces.js';
 import { HOME } from './rules.js';
-import { die } from './die.js';
+import { die } from '../../kit/die.js';
 
 const where = (step) => (step < 0 ? 'In the yard' : step === HOME ? 'Home' : step > 50 ? `In the home column, ${HOME - step} to go` : `${HOME - step} steps from home`);
 

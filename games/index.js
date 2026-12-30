@@ -8,6 +8,9 @@ export const GAMES = [
   { id: 'quiz', kind: 'party', name: 'Quiz', min: 2, max: 16, blurb: 'Ten questions, four answers, fifteen seconds each. Right and fast scores most.' },
   { id: 'bluff', kind: 'cards', name: 'Bluff', min: 3, max: 8, turns: true, blurb: 'Play cards face down and say what they are. Lie well, and call out the liars.' },
   { id: 'ludo', kind: 'board', name: 'Ludo', min: 2, max: 4, turns: true, blurb: 'Roll a six to set out, send rivals back to their yard and bring all four pieces home.' },
+  { id: 'snakes-ladders', kind: 'board', name: 'Snakes and Ladders', min: 2, max: 6, turns: true, blurb: 'Roll and move. Ladders lift you, snakes drop you. All luck, so anyone can win.' },
+  { id: 'tic-tac-toe', kind: 'board', name: 'Tic Tac Toe', min: 2, max: 2, turns: true, blurb: 'Three in a row wins a round. A quick match, the best of five.' },
+  { id: 'four-row', kind: 'board', name: 'Four in a Row', min: 2, max: 2, turns: true, blurb: 'Drop pieces into the rack. The first to line up four wins.' },
   { id: 'chalk-circuit', kind: 'action', name: 'Chalk Circuit', min: 2, max: 12, blurb: 'Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet.' },
   { id: 'draw-guess', kind: 'party', name: 'Draw & Guess', min: 3, max: 16, turns: true, blurb: 'One player draws a secret word on their phone. Everyone else races to guess it.' },
 ];

@@ -3,7 +3,7 @@
 import { h, token, tokenInfo, rosterRow } from '../../kit/pieces.js';
 import { rankBy } from '../../kit/rules.js';
 import * as L from './rules.js';
-import { die } from './die.js';
+import { die } from '../../kit/die.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const CREAM = '#f6efdd', INK = '#1c1a16', PRINT = '#b3a47c', EMPTY = '#e6dcc0';
