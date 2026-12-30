@@ -91,7 +91,7 @@
       const win = frame.contentWindow, root = frame.contentDocument?.getElementById('game-root');
       if (!root) return;
       const live = [...root.querySelectorAll('button, .stick, .slide, canvas.ink, input[type="range"]')]
-        .filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length);
+        .filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length && (el.checkVisibility?.() ?? true)); // checkVisibility: not inside a closed <details>
       const el = live[Math.floor(Math.random() * live.length)];
       if (!el) return;
       const box = el.getBoundingClientRect();
@@ -162,10 +162,11 @@
     });
 
     // The accessibility check of test/audit.js on the TV and on every phone: only what fails.
-    async function audit() {
+    // minTarget: 48 by default. A board of 8 columns cannot reach it on a 360 px phone (45 px squares at best).
+    async function audit(minTarget = 48) {
       const A = await import('./audit.js');
-      const out = { TV: A.audit(tvDoc()).fails };
-      for (const f of phones) out[f.title] = A.audit(f.contentDocument).fails;
+      const out = { TV: A.audit(tvDoc(), { minTarget }).fails };
+      for (const f of phones) out[f.title] = A.audit(f.contentDocument, { minTarget }).fails;
       const brief = (fails) => [...new Set(fails)].map((f) => { const n = fails.filter((o) => o === f).length; return n > 1 ? `${n} x ${f}` : f; });
       return Object.fromEntries(Object.entries(out).filter(([, fails]) => fails.length).map(([who, fails]) => [who, brief(fails)]));
     }

@@ -412,6 +412,7 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 :root:not(.tv) .gb.bleed { width: calc(100% + 2rem); max-width: 30rem; margin-left: 50%; transform: translateX(-50%); border-radius: 0; }
 .game-root > .gb, .game-root > .board-acts { margin-top: var(--s3); }
 .board-acts { display: grid; gap: var(--s2); }
+.board-acts.two { grid-template-columns: 1fr 1fr; }
 
 /* ---------- Quiz ---------- */
 
@@ -570,3 +571,31 @@ button.card.back:disabled { cursor: default; }
 :root.tv .mm-grid { gap: .6rem; max-width: calc(var(--cols) * 5.6rem); margin: 0 auto; }
 :root.tv .card.back.num { font-size: 1.75rem; }
 @media (min-width: 900px) { .bg.mm { grid-template-columns: minmax(0, 1fr) 20rem; } }
+
+/* ---------- Checkers, Chess, Sea Battle ---------- */
+
+/* A target square that holds a piece gets a ring round the piece, not a dot on top of it. */
+.gb > .can:not(:empty)::after { width: 88%; height: 88%; background: none; border: .1875rem solid #1c1a16; }
+.gb > .sel.last, .gb > .pick.last { box-shadow: inset 0 0 0 .1875rem #1c1a16; }
+
+/* A king: a small crown badge on the corner of the piece. */
+.ck-crown { position: absolute; top: 4%; right: 4%; width: 42%; height: 42%; border-radius: 50%; background: #fbf7ea; box-shadow: inset 0 0 0 .125rem #1c1a16; }
+.ck-crown::after { content: ""; position: absolute; inset: 26% 20% 24%; background: #1c1a16; clip-path: polygon(0 100%, 0 12%, 27% 55%, 50% 0, 73% 55%, 100% 12%, 100% 100%); }
+
+/* Chess pieces: the solid chess signs, cream with an ink edge or plain ink. */
+.cp { font: 400 min(9.4vw, 2.8rem)/1 "Segoe UI Symbol", "Noto Sans Symbols 2", "Noto Sans Symbols", "Apple Symbols", "DejaVu Sans", sans-serif; }
+.cp.w { color: #fffdf6; text-shadow: .05em 0 #1c1a16, -.05em 0 #1c1a16, 0 .05em #1c1a16, 0 -.05em #1c1a16, .035em .035em #1c1a16, -.035em .035em #1c1a16, .035em -.035em #1c1a16, -.035em -.035em #1c1a16; }
+.cp.b { color: #1c1a16; }
+:root.tv .cp { font-size: 7.2vh; }
+.gb > :has(> .cp) { padding: 0; }
+.chess .gb > .dark, .gb.bleed > .dark:has(> .cp) { background: #cdbd91; }
+
+/* Sea Battle: a ring is a miss, a cross is a hit, an ink block is a ship, a dark square with a cross is sunk. */
+.gb > .miss::after { content: ""; position: absolute; width: 30%; height: 30%; border: .15rem solid #4a463d; border-radius: 50%; }
+.gb > .hit, .gb > .sunk { background-image: linear-gradient(45deg, transparent 44%, #a82d17 44%, #a82d17 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #a82d17 44%, #a82d17 56%, transparent 56%); background-size: 60% 60%; background-position: center; background-repeat: no-repeat; }
+.gb > .ship { background-image: linear-gradient(#4a463d, #4a463d); background-size: 76% 76%; background-position: center; background-repeat: no-repeat; }
+.gb > .sunk { background-color: #1c1a16; background-image: linear-gradient(45deg, transparent 44%, #fbf7ea 44%, #fbf7ea 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, #fbf7ea 44%, #fbf7ea 56%, transparent 56%); }
+.sb-seas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); }
+.sb-seas figure { margin: 0; }
+.sb-seas figcaption { margin-bottom: var(--s2); font: 400 1.25rem/1.2 var(--display); }
+@media (min-width: 900px) { .bg.sb { grid-template-columns: minmax(0, 1fr) 19rem; } }

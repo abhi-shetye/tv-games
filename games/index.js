@@ -14,6 +14,9 @@ export const GAMES = [
   { id: 'reversi', kind: 'board', name: 'Reversi', min: 2, max: 2, turns: true, blurb: 'Trap the other player\'s pieces between yours and they turn into yours. Most pieces wins.' },
   { id: 'dots-boxes', kind: 'board', name: 'Dots and Boxes', min: 2, max: 4, turns: true, blurb: 'Draw one line a turn. Close a box to score and draw again.' },
   { id: 'memory', kind: 'cards', name: 'Memory Match', min: 2, max: 6, turns: true, blurb: 'Turn over two cards a turn. Find a pair, keep it and go again.' },
+  { id: 'checkers', kind: 'board', name: 'Checkers', min: 2, max: 2, turns: true, blurb: 'Jump over pieces to take them. A capture must be taken, and the far row makes a king.' },
+  { id: 'chess', kind: 'board', name: 'Chess', min: 2, max: 2, blurb: 'The whole game, with five minutes each on the clock so it cannot stall the party.' },
+  { id: 'sea-battle', kind: 'board', name: 'Sea Battle', min: 2, max: 2, turns: true, blurb: 'Hide your fleet on your phone, then take turns to shoot. A hit shoots again.' },
   { id: 'chalk-circuit', kind: 'action', name: 'Chalk Circuit', min: 2, max: 12, blurb: 'Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet.' },
   { id: 'draw-guess', kind: 'party', name: 'Draw & Guess', min: 3, max: 16, turns: true, blurb: 'One player draws a secret word on their phone. Everyone else races to guess it.' },
 ];

@@ -15,6 +15,9 @@ import * as SL from '../games/snakes-ladders/rules.js';
 import * as RV from '../games/reversi/rules.js';
 import * as DB from '../games/dots-boxes/rules.js';
 import * as MM from '../games/memory/rules.js';
+import * as CK from '../games/checkers/rules.js';
+import * as CH from '../games/chess/rules.js';
+import * as SB from '../games/sea-battle/rules.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -501,4 +504,142 @@ test('memory match: every face is there twice and no two pairs look alike; a pai
   assert.deepEqual(MM.flip(s, 1, twin), { second: true, match: true });
   assert.equal(s.turn, 1, 'a pair keeps the turn');
   assert.deepEqual(s.score, [0, 1, 0]);
+});
+
+// ---------- Checkers, Chess, Sea Battle ----------
+
+test('checkers: a capture must be taken, a run of jumps goes on, and the far row makes a king', () => {
+  const s = CK.newGame();
+  assert.deepEqual(CK.count(s), [12, 12]);
+  assert.equal(CK.moves(s).length, 4, 'four pieces of the front row can move');
+  assert.equal(CK.move(s, 0, 40, 32), null, 'only on a slant');
+  // An empty board with one piece of player 0 and two of player 1 lined up for a double jump.
+  s.cells.fill(null);
+  s.cells[56] = { who: 0, king: false }; // a1
+  s.cells[49] = { who: 1, king: false }; // b2
+  s.cells[35] = { who: 1, king: false }; // d4
+  s.cells[14] = { who: 1, king: false }; // g7, far away
+  assert.deepEqual(CK.moves(s), [[56, [{ to: 42, over: 49 }]]], 'the jump is the only move');
+  assert.deepEqual(CK.move(s, 0, 56, 42), { captured: true, crowned: false, again: true });
+  assert.equal(s.turn, 0, 'the same player jumps on');
+  assert.deepEqual(CK.moves(s), [[42, [{ to: 28, over: 35 }]]]);
+  assert.deepEqual(CK.move(s, 0, 42, 28), { captured: true, crowned: false, again: false });
+  assert.equal(s.turn, 1);
+  assert.deepEqual(CK.count(s), [1, 1]);
+  // A piece one step from the far row is crowned there.
+  s.cells.fill(null);
+  s.cells[9] = { who: 0, king: false };
+  s.cells[20] = { who: 1, king: false };
+  s.turn = 0;
+  assert.equal(CK.move(s, 0, 9, 0).crowned, true);
+  assert.equal(s.cells[0].king, true);
+  // Random play always ends: a winner, or a draw after too many quiet turns.
+  const g = CK.newGame(), rnd = seeded(11);
+  for (let guard = 0; !g.over && guard < 2000; guard++) {
+    const all = CK.moves(g).flatMap(([from, m]) => m.map((x) => [from, x.to]));
+    const [from, to] = all[Math.floor(rnd() * all.length)];
+    assert.ok(CK.move(g, g.turn, from, to));
+  }
+  assert.equal(g.over, true);
+});
+
+// A chess position from the usual one-line notation (FEN), for the tests.
+function chessFrom(fen) {
+  const [rows, turn, castle, ep] = fen.split(' ');
+  const s = CH.newGame();
+  s.cells = rows.split('/').flatMap((row) => [...row].flatMap((ch) => (/\d/.test(ch) ? Array(Number(ch)).fill(null) : [(ch === ch.toUpperCase() ? 'w' : 'b') + ch.toLowerCase()])));
+  s.turn = turn === 'w' ? 0 : 1;
+  s.castle = { wk: castle.includes('K'), wq: castle.includes('Q'), bk: castle.includes('k'), bq: castle.includes('q') };
+  s.ep = ep && ep !== '-' ? (8 - Number(ep[1])) * 8 + 'abcdefgh'.indexOf(ep[0]) : null;
+  return s;
+}
+const sq = (name) => (8 - Number(name[1])) * 8 + 'abcdefgh'.indexOf(name[0]);
+// The number of games of `depth` moves from a position: the standard check of a chess move generator.
+function perft(s, depth) {
+  if (!depth) return 1;
+  let n = 0;
+  for (const [from, list] of CH.legal(s)) for (const m of list) { const next = structuredClone(s); CH.move(next, next.turn, from, m.to); n += perft(next, depth - 1); }
+  return n;
+}
+
+test('chess: the move generator counts the known numbers of games', () => {
+  assert.equal(perft(CH.newGame(), 1), 20);
+  assert.equal(perft(CH.newGame(), 2), 400);
+  assert.equal(perft(CH.newGame(), 3), 8902);
+  // A middle game rich in castling, pins and taking in passing.
+  const busy = 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -';
+  assert.equal(perft(chessFrom(busy), 1), 48);
+  assert.equal(perft(chessFrom(busy), 2), 2039);
+  // An end game with checks and taking in passing.
+  const ending = '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -';
+  assert.equal(perft(chessFrom(ending), 1), 14);
+  assert.equal(perft(chessFrom(ending), 2), 191);
+  assert.equal(perft(chessFrom(ending), 3), 2812);
+});
+
+test('chess: mate, stalemate, castling, taking in passing, promotion and the clock', () => {
+  const s = CH.newGame();
+  assert.equal(CH.move(s, 0, sq('e2'), sq('e5')), null, 'a pawn cannot go three squares');
+  assert.equal(CH.move(s, 1, sq('e7'), sq('e5')), null, 'not your turn');
+  for (const [who, a, b] of [[0, 'f2', 'f3'], [1, 'e7', 'e5'], [0, 'g2', 'g4']]) assert.ok(CH.move(s, who, sq(a), sq(b)));
+  assert.equal(CH.move(s, 1, sq('d8'), sq('h4')).check, true);
+  assert.deepEqual(s.result, { winner: 1, why: 'mate' });
+
+  const stuck = chessFrom('7k/5Q2/6K1/8/8/8/8/8 b - -');
+  CH.settle(stuck);
+  assert.deepEqual(stuck.result, { winner: null, why: 'stalemate' });
+
+  const castle = chessFrom('r3k2r/8/8/8/8/8/8/R3K2R w KQkq -');
+  assert.equal(CH.move(castle, 0, sq('e1'), sq('g1')).castle, 'k');
+  assert.equal(castle.cells[sq('f1')], 'wr');
+  assert.equal(CH.move(castle, 1, sq('e8'), sq('c8')).castle, 'q');
+  assert.equal(castle.cells[sq('d8')], 'br');
+
+  const pass = chessFrom('4k3/8/8/8/4p3/8/3P4/4K3 w - -');
+  CH.move(pass, 0, sq('d2'), sq('d4'));
+  assert.equal(CH.move(pass, 1, sq('e4'), sq('d3')).captured, 'p');
+  assert.equal(pass.cells[sq('d4')], null, 'the pawn that was passed is gone');
+
+  const queen = chessFrom('8/P6k/8/8/8/8/8/K7 w - -');
+  assert.equal(CH.move(queen, 0, sq('a7'), sq('a8')).promo, true);
+  assert.equal(queen.cells[sq('a8')], 'wq');
+
+  const late = chessFrom('4k3/8/8/8/8/8/8/R3K3 w - -');
+  CH.flag(late, 0);
+  assert.deepEqual(late.result, { winner: null, why: 'time' }, 'a lone king cannot win on time');
+  const late2 = chessFrom('4k3/8/8/8/8/8/8/R3K3 w - -');
+  CH.flag(late2, 1);
+  assert.deepEqual(late2.result, { winner: 0, why: 'time' });
+});
+
+test('sea battle: fleets fit and never overlap, a hit shoots again, and sinking the last ship wins', () => {
+  const rnd = seeded(9);
+  for (let k = 0; k < 50; k++) {
+    const squares = SB.layout(rnd).flat();
+    assert.equal(squares.length, 11);
+    assert.equal(new Set(squares).size, 11, 'no two ships share a square');
+    assert.ok(squares.every((x) => x >= 0 && x < 64));
+  }
+  const s = SB.newGame(rnd);
+  assert.equal(SB.fire(s, 0, 0), null, 'no shooting before both are ready');
+  assert.equal(SB.reshuffle(s, 0, rnd), true);
+  SB.setReady(s, 0);
+  assert.equal(SB.reshuffle(s, 0, rnd), false, 'a ready fleet stays where it is');
+  SB.setReady(s, 1);
+  assert.equal(s.phase, 'play');
+  const target = s.ships[1].flat(), water = [...Array(64).keys()].find((x) => !target.includes(x));
+  assert.deepEqual(SB.fire(s, 0, target[0]), { hit: true, sunk: 0 });
+  assert.equal(SB.fire(s, 0, target[0]), null, 'not the same square twice');
+  assert.equal(s.turn, 0, 'a hit shoots again');
+  assert.deepEqual(SB.fire(s, 0, water), { hit: false, sunk: 0 });
+  assert.equal(s.turn, 1);
+  assert.ok(!SB.sea(s, 1, false).includes('ship'), 'the other sea never shows a ship that is not hit');
+  assert.equal(SB.sea(s, 1, true).filter((m) => m === 'ship').length, 10);
+  SB.pass(s);
+  let res;
+  for (const x of target.slice(1)) res = SB.fire(s, 0, x);
+  assert.equal(res.sunk, 2);
+  assert.equal(s.over, true);
+  assert.equal(s.winner, 0);
+  assert.equal(SB.afloat(s, 1), 0);
 });

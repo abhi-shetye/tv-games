@@ -34,3 +34,27 @@ export function grid(rows, cols, label, { cls = '', tv = false } = {}) {
 
 // "b4" for row 5, column 1 of an 8 x 8 board, counted from the bottom left as on a chess board.
 export const square = (r, c, rows = 8) => `${'abcdefghij'[c]}${rows - r}`;
+
+// A phone's 8 x 8 board for games where you pick up a piece and then tap where it goes (Checkers, Chess).
+// paint(v): v.moves = [[from, [to, ...]], ...], the moves you may make now (empty when it is not your turn);
+// v.piece(i) = { kids, name } or null; v.flip shows the board from the far side; v.last = squares to mark.
+export function moveBoard(label, onMove) {
+  const board = grid(8, 8, label, { cls: 'bleed' });
+  let sel = null, cur = null;
+  function paint(v) {
+    cur = v;
+    const from = new Map(v.moves);
+    if (!from.has(sel)) sel = from.size === 1 ? v.moves[0][0] : null; // only one piece can move: it is picked up for you
+    board.paint((r, c) => {
+      const i = v.flip ? 63 - (r * 8 + c) : r * 8 + c;
+      const p = v.piece(i), mine = from.has(i), target = sel != null && from.get(sel).includes(i);
+      return {
+        cls: [(r + c) % 2 ? 'dark' : '', i === sel ? 'sel' : mine ? 'pick' : '', target ? 'can' : '', v.last?.includes(i) ? 'last' : ''].join(' ').trim() || null,
+        kids: p?.kids,
+        label: `${square(Math.floor(i / 8), i % 8)}: ${p?.name ?? 'empty'}${target ? '. You can move here' : i === sel ? '. Picked up' : mine ? '. Can move' : ''}`,
+        tap: target ? () => { const f = sel; sel = null; onMove(f, i); } : mine ? () => { sel = sel === i ? null : i; paint(cur); } : null,
+      };
+    });
+  }
+  return { el: board.el, paint };
+}

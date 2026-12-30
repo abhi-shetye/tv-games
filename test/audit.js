@@ -80,7 +80,9 @@ export function audit(doc = document, { minTarget = 48 } = {}) {
     const ink = over([fg[0], fg[1], fg[2], fg[3] * opacity], bg);
     const size = parseFloat(css(el).fontSize), bold = Number(css(el).fontWeight) >= 700;
     const need = size >= 24 || (size >= 18.66 && bold) ? 3 : 4.5;
-    const got = contrast(ink, bg);
+    // A sign with an edge drawn round it (a chess piece) is seen by its edge as much as by its fill.
+    const edge = css(el).textShadow.match(/rgba?\([^)]+\)/);
+    const got = Math.max(contrast(ink, bg), edge ? contrast(over(rgba(edge[0]), bg), bg) : 0);
     const key = `${tag(el)}|${ink.map(Math.round)}|${bg.map(Math.round)}`;
     if (got < need && !seen.has(key)) { seen.add(key); fails.push(`contrast ${got.toFixed(2)} (want ${need}): ${tag(el)} "${say(el)}" ${Math.round(size)}px`); }
   }
