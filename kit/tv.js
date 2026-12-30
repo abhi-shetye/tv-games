@@ -2,9 +2,10 @@
 /* global qrcode */
 import { hostRoom, makeCode, cleanCode, VERSION, freshen } from './net.js';
 import * as R from './room.js';
-import { h, token, places } from './pieces.js';
+import { h, token, places, patch } from './pieces.js';
 import { sound } from './sound.js';
 import { GAMES, KINDS } from '../games/index.js';
+import { thumb } from '../games/thumbs.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'tvg.room';
@@ -12,7 +13,7 @@ const dir = new URL('.', location.href);
 const address = (dir.host + dir.pathname).replace(/\/$/, '');
 const links = new Map(); // seat id -> link to that phone
 
-let room, online = false, game = null, inputFn = null, starting = false, drawn = '', drawnCode = '', newer = 0;
+let room, online = false, game = null, inputFn = null, starting = false, drawn = '', drawnCode = '', newer = 0, bay = 0;
 
 // ---------- the room ----------
 
@@ -129,6 +130,7 @@ function hostCmd(msg) {
     case 'sit': if (target) { target.sitOut = !!msg.on; pushRoom(); } break;
     case 'remove': if (target && room.phase !== 'playing') dropSeat(target.id, 'removed'); break;
     case 'mute': room.muted = !!msg.on; sound.muted = room.muted; pushRoom(); break;
+    case 'shelf': showBay(BAYS.findIndex(([, kinds]) => kinds.includes(msg.kind)), true); break; // the TV shows the kind the host is looking at
   }
 }
 
@@ -258,7 +260,7 @@ const seatRow = (place, s, n, sign = '') => h('li', {},
   h('span', { class: 'tag' }, n == null ? '' : [`${sign}${n}`, h('span', { class: 'unit', text: n === 1 ? ' point' : ' points' })]));
 
 function render() {
-  const key = JSON.stringify([online, sound.on, R.view(room, null)]);
+  const key = JSON.stringify([online, sound.on, bay, R.view(room, null)]);
   if (key === drawn) return;
   drawn = key;
   const host = R.seatOf(room, room.hostId);
@@ -282,33 +284,87 @@ function renderLobby(host) {
     $('addr').textContent = address;
     $('code').textContent = room.code;
   }
-  // More than 6 at the table: seats become small chips. fitLobby() takes the player counts off the shelf when room is short.
+  // More than 6 at the table: seats become small chips. fitLobby() then makes the lids on the shelf as big as the room left.
   const n = room.seats.length;
   $('lobby').className = 'tv-lobby' + (n > 6 ? ' chips' : '');
   $('count').textContent = n ? `${n} of ${R.MAX_SEATS}` : '';
   $('seats').replaceChildren(...room.seats.map((s) => h('li', { class: s.away ? 'away' : null },
     token(s.token, s.name),
     h('span', { class: 'name', text: s.name }),
-    h('span', { class: 'tag', text: [s.id === room.hostId && 'Host', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ') }),
-    h('span', { class: 'lag', 'data-lag': s.id, text: lagText(s) }))));
+    h('span', { class: 'sub' }, // one line under the name, so a seat is short and the shelf below has the room
+      h('span', { class: 'tag', text: [s.id === room.hostId && 'Host', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ') }),
+      h('span', { class: 'lag', 'data-lag': s.id, text: lagText(s) })))));
   $('status').textContent = host
     ? `${host.name} is the host and picks the game on their phone.`
     : 'Nobody yet. The first phone to join is the host.';
-  // One shelf for each kind of game, the boxes standing on it spine out. The host's phone has the whole list.
-  $('shelf').replaceChildren(...KINDS.map(([kind, label]) => h('li', {},
-    h('h3', { class: 'tag', text: label }),
-    h('ul', { class: 'spines' }, GAMES.filter((g) => g.kind === kind).map((g) => h('li', {},
+  // The shelf: the lids of one bay, each with the game's picture, its name and its players. A game the table is
+  // too small for is dull and says how many it needs. The plank under the lids is the row of tabs that turns the bay.
+  const here = room.seats.filter((s) => !s.away && !s.sitOut).length;
+  patch($('bays'), String(bay), () => BAYS.map(([label, kinds], i) => h('button', {
+    type: 'button', role: 'tab', id: `bay-${i}`, 'data-f': `bay-${i}`, 'aria-selected': String(i === bay), 'aria-controls': 'bay',
+    tabindex: i === bay ? '0' : '-1', onclick: () => showBay(i, true),
+  }, label, h('span', { class: 'n', text: ` ${inKind(kinds)} games` }))));
+  $('bay').setAttribute('aria-labelledby', `bay-${bay}`);
+  patch($('lids'), JSON.stringify([bay, here]), () => BAYS[bay][1].flatMap((kind) => GAMES.filter((g) => g.kind === kind)).map((g) => {
+    const short = here >= 2 && here < g.min; // with nobody in yet, nothing is marked
+    const range = g.min === g.max ? `${g.min}` : g.counts ? g.counts.join(' or ') : `${g.min}\u2013${g.max}`;
+    return h('li', { class: short ? 'short' : null }, thumb(g),
       h('span', { class: 'name', text: g.name }),
-      h('span', { class: 'n', text: g.min === g.max ? ` ${g.min}` : ` ${g.min} to ${g.max}` })))))));
+      h('span', { class: 'n', text: short ? `Needs ${g.min} players` : `${range} players` }));
+  }));
   fitLobby();
 }
 
-// The boxes lose their player counts with more than 8 at the table, or sooner when the lobby would not fit the TV screen.
+// The shelf shows one bay at a time, so a lid can be big. A kind with fewer than four games (Party has two) shares
+// the smallest bay, so the bays stay about as full as each other. The bays turn by themselves until someone picks
+// one, here or on the host's phone; they never turn for a viewer who asked for less motion.
+const inKind = (kinds) => GAMES.filter((g) => kinds.includes(g.kind)).length;
+const BAYS = KINDS.filter(([kind]) => inKind([kind]) >= 4).map(([kind, label]) => [label, [kind]]);
+for (const [kind, label] of KINDS.filter(([k]) => inKind([k]) < 4)) {
+  const small = BAYS.reduce((a, b) => (inKind(b[1]) < inKind(a[1]) ? b : a), BAYS[0]);
+  if (!small) BAYS.push([label, [kind]]);
+  else { small[0] += ` and ${label.toLowerCase()}`; small[1].push(kind); }
+}
+let turning = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function showBay(i, byHand) {
+  if (!BAYS[i]) return;
+  if (byHand) turning = false;
+  bay = i;
+  render();
+}
+setInterval(() => { // not while the keyboard is on the tabs: the bay under a reader's hand stays
+  if (turning && room?.phase === 'lobby' && !$('bays').contains(document.activeElement)) showBay((bay + 1) % BAYS.length);
+}, 10000);
+// Left, Right, Home and End move between the bays, as the ARIA tabs pattern asks.
+$('bays').addEventListener('keydown', (e) => {
+  const to = { ArrowRight: bay + 1, ArrowLeft: bay - 1, Home: 0, End: BAYS.length - 1 }[e.key];
+  if (to == null) return;
+  e.preventDefault();
+  showBay((to + BAYS.length) % BAYS.length, true);
+  $(`bay-${bay}`)?.focus();
+});
+
+// The lids are as big as the screen allows: two rows of them, the plank under them and a little air must end at
+// the bottom edge. A lid is as wide as its column. Its picture is 16 wide and 10 high, or lower when the height is
+// what runs out: the picture then stands in the middle of a wider strip of felt. A narrow page scrolls, so there
+// the CSS lays the lids out.
 function fitLobby() {
-  const lobby = $('lobby');
-  if (!room || lobby.hidden) return;
-  lobby.classList.toggle('tight', room.seats.length > 8);
-  if (matchMedia('(min-width: 900px)').matches && document.documentElement.scrollHeight > innerHeight) lobby.classList.add('tight');
+  const lids = $('lids');
+  if (!room || $('lobby').hidden) return;
+  if (!matchMedia('(min-width: 900px)').matches) { lids.removeAttribute('style'); $('lobby').style.minHeight = ''; return; }
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const cols = Math.max(4, Math.ceil(lids.children.length / 2)), rows = Math.ceil(lids.children.length / cols);
+  // First the lids with no picture at all, so nothing is too tall while the room is measured.
+  lids.style.setProperty('--cols', cols);
+  lids.style.setProperty('--th', '0px');
+  lids.style.setProperty('--lw', `${(lids.firstElementChild?.clientWidth ?? 0) / rem}rem`); // sets the size of the names
+  const end = innerHeight - 1.75 * rem; // 1.75rem: the plank's shadow and the air under it
+  // The lobby is as tall as the screen, so the plank and the join sheet end at the same place whichever bay shows.
+  $('lobby').style.minHeight = `${end - $('lobby').getBoundingClientRect().top - scrollY}px`;
+  const top = document.querySelector('.table').getBoundingClientRect().bottom + scrollY + parseFloat(getComputedStyle($('lobby')).rowGap);
+  const wide = lids.querySelector('.thumb')?.clientWidth ?? 0;
+  const spare = end - top - $('shelf').offsetHeight; // the height the rows of pictures can share
+  lids.style.setProperty('--th', `${Math.max(2.5, Math.min(wide * 0.625, spare / rows) / rem).toFixed(3)}rem`);
 }
 addEventListener('resize', fitLobby);
 document.fonts?.ready.then(fitLobby); // the real typefaces set the real heights
@@ -330,7 +386,11 @@ function renderResults(host) {
 
 // ---------- start ----------
 
-$('sound').addEventListener('click', () => sound.unlock().then(() => { sound.play('join'); render(); }));
+// Any click or key press on the TV turns the sound on, so a remote does not have to reach the button. The button
+// stays as the visible way to do it.
+const soundOn = () => { if (!sound.on) sound.unlock().then(() => { sound.play('join'); render(); }); };
+addEventListener('click', soundOn);
+addEventListener('keydown', soundOn);
 setInterval(() => { if (R.sweep(room, Date.now())) pushRoom(); }, 1000);
 const saved = loadSaved();
 open(saved ? saved.code : makeCode(), saved ? 6 : 0, saved);

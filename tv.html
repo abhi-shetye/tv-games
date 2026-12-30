@@ -36,8 +36,11 @@
         <p class="status" id="status" role="status"></p>
       </section>
       <section class="shelf-wrap" aria-labelledby="shelf-h">
-        <h2 id="shelf-h">On the shelf</h2>
-        <ul class="shelf" id="shelf"></ul>
+        <h2 id="shelf-h" class="vh">On the shelf</h2>
+        <div class="shelf" id="shelf">
+          <div class="plank" id="bays" role="tablist" aria-label="Kinds of game"></div>
+          <div id="bay" role="tabpanel"><ul class="lids" id="lids"></ul></div>
+        </div>
       </section>
     </div>
     <div id="game" class="tv-game" hidden></div>

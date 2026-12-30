@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { shuffle, rankBy } from '../kit/rules.js';
 import { GAMES, KINDS } from '../games/index.js';
+import { picture, hasPicture } from '../games/thumbs.js';
 import * as Q from '../games/quiz/rules.js';
 import * as B from '../games/bluff/rules.js';
 import * as L from '../games/ludo/rules.js';
@@ -42,6 +43,14 @@ test('game list: ids are unique and the player counts make sense', () => {
   assert.equal(new Set(GAMES.map((g) => g.id)).size, GAMES.length);
   for (const g of GAMES) assert.ok(g.name && g.blurb && g.min >= 1 && g.max >= g.min && g.max <= 16 && KINDS.some(([kind]) => kind === g.kind), g.id);
   for (const g of GAMES) for (const side of ['tv', 'phone']) assert.ok(existsSync(new URL(`../games/${g.id}/${side}.js`, import.meta.url)), `${g.id}/${side}.js`);
+});
+
+test('game list: every game has its picture', () => {
+  for (const g of GAMES) {
+    assert.ok(hasPicture(g.id), `${g.id} has no picture in games/thumbs.js`);
+    assert.doesNotMatch(picture(g), /NaN|undefined|null/, g.id);
+  }
+  assert.match(picture({ id: 'not-a-game', name: 'Zebra' }), />Z</); // a game without a picture shows its initial
 });
 
 // ---------- Quiz ----------

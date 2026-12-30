@@ -178,6 +178,8 @@ A game is one folder plus one line.
 3. Add one line to `games/index.js`:
    `{ id: 'your-game', kind: 'board', name: 'Your Game', min: 2, max: 8, blurb: 'One line about it.' },`
    (`kind` is the shelf: `board`, `cards`, `action` or `party`)
+4. Draw its picture in `games/thumbs.js`, under the same id. Without one, the game's lid shows its initial and
+   `npm test` fails.
 
 What a game gets:
 

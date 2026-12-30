@@ -120,7 +120,10 @@ input.code { min-height: 4rem; font-family: var(--display); font-size: 1.75rem; 
 .steps li::before { content: counter(step); font-family: var(--display); font-size: 1.375rem; line-height: 1.2; color: var(--accent); }
 .box-list li { padding: var(--s3) 0; border-bottom: .0625rem solid var(--hair); }
 .box-list li > * + * { margin-top: var(--s1); }
-.box-kind > summary { display: flex; align-items: center; min-height: 3rem; border-bottom: .125rem solid var(--line); font-family: var(--display); font-size: 1.125rem; cursor: pointer; }
+.box-kind > summary { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; border-bottom: .125rem solid var(--line); font-family: var(--display); font-size: 1.125rem; cursor: pointer; list-style: none; }
+.box-kind > summary::-webkit-details-marker { display: none; }
+.box-kind > summary::after { content: "\25BE"; font-family: var(--body); color: var(--soft); } /* it opens: say so */
+.box-kind[open] > summary::after { content: "\25B4"; }
 .box-kind + .box-kind { margin-top: var(--s2); }
 .foot { border-top: .0625rem solid var(--hair); margin-top: var(--s6); padding-top: var(--s4); }
 .foot > * + * { margin-top: var(--s2); }
@@ -160,19 +163,41 @@ input.code { min-height: 4rem; font-family: var(--display); font-size: 1.75rem; 
 .tabs [role="tab"] .n { font-weight: 400; }
 .tabs [role="tab"][aria-selected="true"] { background: var(--lead); color: var(--on-lead); text-decoration: underline; text-underline-offset: .25em; }
 [role="tabpanel"] { margin-top: var(--s3); }
-.pick-list { display: grid; gap: var(--s3); }
-.pick-list .btn { flex-direction: column; align-items: flex-start; text-align: left; padding: var(--s3) var(--s4); gap: var(--s1); }
-.pick-list .btn .sub { font-weight: 400; font-size: .9375rem; }
-.pick-list .why { margin-top: var(--s1); font-size: .9375rem; color: var(--soft); }
+/* A game's picture (games/thumbs.js), 16 wide and 10 high. It is decoration: the name stands beside it. */
+.thumb { display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: .375rem; background: #1b4735; }
+.thumb svg { display: block; width: 100%; height: 100%; }
+/* A game is a box lid with its caption: the picture, the name and players, what it is, then the host's Play
+   button. The host and the guests see the same lids; only the button differs. */
+.pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--s4) var(--s3); }
+.pick-list li { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.pick-list .thumb { box-shadow: 0 .25rem 0 #0e241c; } /* the side of the lid */
+.pick-list .what { flex: 1; } /* so the Play buttons of a row line up */
+.pick-list .what > * + * { margin-top: var(--s1); }
+.pick-list .why, .pick-list .note { font-size: .9375rem; }
+.pick-list .why { color: var(--soft); }
+.pick-list .note { font-weight: 700; }
+.pick-list .btn { width: 100%; }
 
-.me-line { display: flex; align-items: center; gap: var(--s3); }
+/* Who you are: one row at the top of the lobby, which opens to change the name or the piece. */
+.me { border-top: .0625rem solid var(--hair); border-bottom: .0625rem solid var(--hair); }
+.me[open] { padding-bottom: var(--s4); }
+.me > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 4rem; cursor: pointer; list-style: none; }
+.me > summary::-webkit-details-marker { display: none; }
+.me > summary ~ * { max-width: 34rem; margin-top: var(--s3); }
+.me-line { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
 .me-line .name { font-size: 1.1875rem; font-weight: 700; overflow-wrap: anywhere; }
+.me .change { flex: none; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.me .change::after { content: "\25BE"; display: inline-block; margin-left: var(--s1); color: var(--soft); font-weight: 400; }
+.me[open] .change::after { content: "\25B4"; }
+.inline-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); align-items: end; }
+/* A link-like line that opens more (Chess: give up; City Deeds: your deeds). */
 details.more > summary { min-height: 3rem; display: flex; align-items: center; cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
 details.more > * + * { margin-top: var(--s3); }
-.inline-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); align-items: end; }
 
-.pieces { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr)); gap: var(--s2); border: 0; padding: 0; }
-.pieces legend { padding: 0; margin-bottom: var(--s2); }
+/* 4 in a row, or 8 where there is room: the eight discs and the eight tiles each keep their own rows. */
+.pieces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); border: 0; padding: 0; }
+@media (min-width: 34rem) { .pieces { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.pieces legend { padding: 0; margin-bottom: var(--s2); font-weight: 700; }
 .pieces label { position: relative; display: grid; place-items: center; min-height: 3.5rem; border-radius: .5rem; cursor: pointer; }
 .pieces input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .pieces input:checked + .token { outline: .1875rem solid var(--text); outline-offset: .1875rem; border-radius: 50%; }
@@ -189,6 +214,8 @@ details.more > * + * { margin-top: var(--s3); }
 .host-menu > summary { min-height: 3rem; display: inline-flex; align-items: center; padding: 0 var(--s3); border-radius: .5rem; box-shadow: inset 0 0 0 .125rem var(--line); font-weight: 700; cursor: pointer; list-style: none; }
 .host-menu > summary::-webkit-details-marker { display: none; }
 .host-menu .menu { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) 0; }
+/* In a game the menu opens over the pads: it must not push them down from under the player's thumbs. */
+.game-top .host-menu .menu { position: absolute; right: 0; top: calc(100% + var(--s2)); z-index: 5; flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: max-content; max-width: calc(100vw - 2rem); padding: var(--s3); border: .125rem solid var(--line); border-radius: .5rem; background: var(--panel); box-shadow: 0 .25rem 0 rgba(0, 0, 0, .25); }
 
 body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the height the page spends around a game's pads */
 .game-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; min-height: 3rem; }
@@ -198,7 +225,7 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 /* Bumper Arena on the phone: the line that says where you stand, the stick and the dash side by side, and the
    switch that puts the stick under the other thumb (.flip: stick on the right). */
 .arena-say, .game-say { min-height: 3rem; font-size: 1.1875rem; font-weight: 700; }
-.arena-pads { display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "say say" "stick dash" "side side"; gap: var(--s3); height: min(100vh - var(--chrome, 12.75rem), 30rem); height: min(100dvh - var(--chrome, 12.75rem), 30rem); min-height: 18rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.arena-pads { display: grid; grid-template-columns: 3fr 2fr; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "say say" "stick dash" "side side"; gap: var(--s3); height: min(100vh - var(--chrome, 12.75rem), 40rem); height: min(100dvh - var(--chrome, 12.75rem), 40rem); min-height: 18rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .arena-pads.flip { grid-template-columns: 2fr 3fr; grid-template-areas: "say say" "dash stick" "side side"; }
 .arena-pads .arena-say { grid-area: say; }
 .arena-pads .stick { grid-area: stick; }
@@ -215,7 +242,7 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 
 /* Chalk Circuit on the phone: who you are and how you stand, the steering (two buttons or a stick), then the
    item button and the switch between the two ways to steer. */
-.race-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 6.25rem minmax(0, 1fr) auto; grid-template-areas: "me me me me me me" "left left left right right right" "use use use use mode mode"; gap: var(--s3); height: min(100vh - var(--chrome, 12.75rem), 32rem); height: min(100dvh - var(--chrome, 12.75rem), 32rem); min-height: 18rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.race-pads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 6.25rem minmax(0, 1fr) auto; grid-template-areas: "me me me me me me" "left left left right right right" "use use use use mode mode"; gap: var(--s3); height: min(100vh - var(--chrome, 12.75rem), 40rem); height: min(100dvh - var(--chrome, 12.75rem), 40rem); min-height: 18rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .race-me { grid-area: me; display: flex; align-items: center; gap: var(--s3); min-height: 0; overflow: hidden; }
 .race-me .token { flex: none; width: 3rem; height: 3rem; }
 .race-me .game-say { min-height: 0; font-size: 1.0625rem; line-height: 1.4; }
@@ -277,28 +304,39 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .tv-seats .token { width: 4.5rem; height: 4.5rem; }
 .tv-seats .name { font-size: 1.1875rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .tv-seats .tag { min-height: 1.4em; }
+.tv-seats .sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--s2); min-height: 1.25rem; line-height: 1.25rem; } /* one fixed line: the shelf below must not move when a lag time arrives */
+.tv-seats .sub .tag { min-height: 0; }
+.tv-seats .sub .tag:empty { display: none; }
 .tv-seats li.away .token { opacity: .4; }
-.tv-seats .lag { font-size: .8125rem; color: var(--soft); min-height: 1.2em; }
+.tv-seats .lag { font-size: .8125rem; color: var(--soft); }
 /* A full table: each seat is a small chip, piece on the left, name and notes beside it. */
-.tv-lobby.chips .tv-seats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
-.tv-lobby.chips .tv-seats li { grid-template-columns: 3rem auto minmax(0, 1fr); grid-template-areas: "piece name name" "piece tag lag"; justify-items: start; align-content: center; column-gap: 0; row-gap: 0; text-align: left; }
+.tv-lobby.chips .tv-seats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2) var(--s3); }
+.tv-lobby.chips .tv-seats li { grid-template-columns: 3rem minmax(0, 1fr); grid-template-areas: "piece name" "piece sub"; justify-items: start; align-content: center; column-gap: 0; row-gap: 0; text-align: left; }
 .tv-lobby.chips .tv-seats .token { grid-area: piece; width: 2.5rem; height: 2.5rem; align-self: center; }
 .tv-lobby.chips .tv-seats .name { grid-area: name; font-size: 1.0625rem; }
-.tv-lobby.chips .tv-seats .tag { grid-area: tag; min-height: 0; }
-.tv-lobby.chips .tv-seats .tag:not(:empty) { margin-right: var(--s2); }
-.tv-lobby.chips .tv-seats .lag { grid-area: lag; }
+.tv-lobby.chips .tv-seats .sub { grid-area: sub; justify-content: flex-start; }
 .status { font-size: 1.1875rem; }
 
-/* The shelves: one plank for each kind of game, its boxes standing on it spine out. */
-.shelf { display: grid; gap: var(--s2); }
-.shelf > li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: end; gap: var(--s2); border-bottom: .3125rem solid #b89468; }
-.shelf > li > h3 { padding-bottom: var(--s2); font-family: var(--body); }
-.spines { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .1875rem; }
-.spines li { padding: var(--s1) var(--s2); border-radius: .1875rem .1875rem 0 0; background: var(--cream); color: var(--ink); font-size: .9375rem; line-height: 1.3; }
-.spines .name { font-weight: 700; }
-.spines .n { color: #4a463d; font-size: .8125rem; }
-.tv-lobby.tight .spines .n { display: none; }
-.tv-lobby.tight .shelf { gap: var(--s1); } /* 16 seats and four shelves on one 720p screen */
+/* The shelf: one bay of it at a time. A game is a box lid: its picture in a cream frame, with its name and its
+   players printed under it. The plank the lids stand on is the row of tabs that turns the bay. On a wide screen
+   kit/tv.js sets --cols, --lw (the width of a lid) and --th (the height of its picture) so that two rows of lids
+   end at the bottom edge. */
+.tv-main .shelf-wrap > .shelf { display: flex; flex-direction: column-reverse; gap: var(--s2); margin-top: 0; } /* the plank is first in the page and lowest on the screen */
+.plank { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s3); }
+.plank [role="tab"] { position: relative; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: space-between; gap: var(--s1) var(--s2); min-height: 3rem; padding: var(--s1) var(--s2); border: 0; border-radius: .125rem; background: #b89468; color: #1c1a16; font: 400 .9375rem/1.1 var(--body); letter-spacing: .08em; text-align: left; text-transform: uppercase; box-shadow: 0 .25rem 0 rgba(14, 36, 28, .5); cursor: pointer; }
+.plank [role="tab"] .n { font-size: .8125rem; letter-spacing: .04em; }
+.plank [role="tab"][aria-selected="true"] { background: var(--cream); font-weight: 700; text-decoration: underline; text-underline-offset: .25em; } /* filled and underlined, not only coloured */
+.lids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2) var(--s3); }
+@media (min-width: 600px) { .lids { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lids li { display: flex; flex-direction: column; min-width: 0; padding: .25rem; border-radius: .375rem; background: var(--cream); color: var(--ink); box-shadow: 0 .25rem 0 rgba(14, 36, 28, .5); }
+.lids .thumb { height: var(--th, auto); border-radius: .1875rem; }
+.lids .name { padding: var(--s1) var(--s1) 0; font-size: clamp(1rem, calc(var(--lw, 10rem) * .12), 1.25rem); font-weight: 700; line-height: 1.15; }
+.lids .n { padding: 0 var(--s1) .125rem; color: #4a463d; font-size: .8125rem; line-height: 1.35; }
+/* A game the table is too small for: a duller lid that says how many players it needs. */
+.lids li.short { background: #d9cdaa; }
+.lids li.short .thumb { opacity: .5; }
+.lids li.short .name { font-weight: 400; }
+.lids li.short .n { color: #1c1a16; font-weight: 700; }
 
 .tv-results { display: grid; gap: var(--s5); max-width: 70rem; margin: 0 auto; }
 .tv-results .ranking li, .tv-results .tally li { border-color: var(--hair); grid-template-columns: 4rem 3.5rem minmax(0, 1fr) auto; font-size: 1.1875rem; }
@@ -327,10 +365,12 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 @media (min-width: 900px) {
   .tv-head { padding: var(--s3) var(--s5) 0; }
   .tv-main { padding: var(--s4) var(--s5) var(--s5); }
-  .tv-lobby { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); grid-template-areas: "join table" "join shelf"; align-items: start; }
-  .tv-lobby .join { grid-area: join; }
+  /* The table's row is as tall as the table; the shelf has the rest, so its top never depends on its own height. */
+  .tv-lobby { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "join table" "join shelf"; align-items: start; row-gap: var(--s4); margin-bottom: calc(var(--s4) - var(--s5)); } /* the lobby runs closer to the bottom edge than a game does: the shelf needs the height */
+  .tv-lobby .join { grid-area: join; align-self: stretch; } /* the sheet ends where the shelf ends */
   .tv-lobby .table { grid-area: table; }
-  .tv-lobby .shelf-wrap { grid-area: shelf; }
+  .tv-lobby .shelf-wrap { grid-area: shelf; align-self: end; } /* the plank ends where the sheet ends; spare height is air under the table */
+  .lids { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); }
   .tv-results { grid-template-columns: 1fr 1fr; align-items: start; }
   .tv-results .status { grid-column: 1 / -1; }
   /* The island fills the screen height; the round wins stand in a column beside it, so 8 players never push it down. */

@@ -29,7 +29,7 @@
     // From the console: table.state() says where the game stands, and table.errors lists what went wrong.
     // The files are fetched again first, so the page never tests a copy the browser kept from before an edit.
     const fresh = (urls) => Promise.allSettled(urls.map((u) => fetch(u, { cache: 'reload' })));
-    await fresh(['../tv.html', '../play.html', '../games/index.js', '../kit/ui.css',
+    await fresh(['../tv.html', '../play.html', '../games/index.js', '../games/thumbs.js', '../kit/ui.css',
       ...['net', 'room', 'tv', 'phone', 'pads', 'pieces', 'rules', 'sound', 'cards', 'board', 'stage', 'gamepad'].map((f) => `../kit/${f}.js`)]);
     const { GAMES } = await import('../games/index.js');
     await fresh(GAMES.flatMap((g) => ['tv', 'phone', 'rules'].map((f) => `../games/${g.id}/${f}.js`)));

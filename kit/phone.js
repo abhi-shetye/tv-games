@@ -3,6 +3,7 @@ import { joinRoom, cleanCode, VERSION, freshen } from './net.js';
 import { h, token, tokenInfo, patch, places } from './pieces.js';
 import * as pads from './pads.js';
 import { GAMES, KINDS } from '../games/index.js';
+import { thumb } from '../games/thumbs.js';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -104,9 +105,14 @@ function tabKeys(e) {
   const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: KINDS.length - 1 }[e.key];
   if (to == null) return;
   e.preventDefault();
-  shelf = KINDS[(to + KINDS.length) % KINDS.length][0];
-  render();
+  setShelf(KINDS[(to + KINDS.length) % KINDS.length][0]);
   $(`tab-${shelf}`)?.focus();
+}
+// The TV's shelf turns to the kind the host is looking at, so the whole table sees those games.
+function setShelf(kind) {
+  shelf = kind;
+  if (view?.host === view?.you) cmd('shelf', { kind });
+  render();
 }
 const points = (n) => `${n} ${n === 1 ? 'point' : 'points'}`;
 
@@ -124,6 +130,8 @@ function showConn() {
   const lag = session?.rtt != null ? `, ${session.rtt} ms` : '';
   el.textContent = !session ? '' : s === 'open' ? `Room ${code}${lag}` : CONN[s] ?? 'Connecting';
   el.className = 'conn' + (session && s !== 'open' ? ' bad' : '');
+  // In a room the wordmark is not a link: a stray tap on it would leave the game.
+  if (session) $('home').removeAttribute('href'); else $('home').setAttribute('href', './');
 }
 
 // The wait screen, by the link's state: what is wrong first, then what to check on this phone.
@@ -160,8 +168,9 @@ function muteButton() {
 const SCREENS = {
   join: {
     build() {
-      const codeIn = h('input', { id: 'code', class: 'code', maxlength: '4', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', value: code ?? '', 'aria-describedby': 'code-hint' });
-      const nameIn = h('input', { id: 'name', maxlength: '16', autocomplete: 'nickname', value: me.name });
+      const codeIn = h('input', { id: 'code', class: 'code', maxlength: '4', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', value: code ?? '', 'aria-describedby': 'code-hint' });
+      // The code came with the link (the QR code): the name is the one thing left to type, so the cursor starts there.
+      const nameIn = h('input', { id: 'name', maxlength: '16', autocomplete: 'nickname', enterkeyhint: 'go', value: me.name, 'data-first': !!code });
       const err = h('p', { class: 'error', role: 'alert' });
       const form = h('form', {
         class: 'stack', novalidate: true,
@@ -227,23 +236,21 @@ const SCREENS = {
       return [
         h('h1', { tabindex: '-1', text: `Room ${code}` }),
         h('p', { class: 'lead-text', id: 'l-lead' }),
+        // Who you are comes first, in one row that opens: a new guest wants their name and piece right, not the 28 games.
+        h('details', { class: 'me', 'data-k': 'me' },
+          h('summary', {}, h('span', { id: 'r-me', class: 'me-line' }), h('span', { class: 'change', text: 'Change' })),
+          h('form', {
+            class: 'inline-form',
+            onsubmit(e) {
+              e.preventDefault();
+              const n = [...nameIn.value.trim()].slice(0, 16).join('');
+              if (!n) return nameIn.focus();
+              session?.send({ t: 'me', name: n });
+              e.target.closest('details').open = false;
+            },
+          }, h('div', { class: 'field' }, h('label', { for: 'rename', text: 'Your name' }), nameIn), h('button', { class: 'btn', type: 'submit', text: 'Save' })),
+          h('div', { id: 'r-pieces' })),
         h('div', { class: 'two-col gap stack' }, h('section', { id: 'r-games', class: 'stack' }), h('section', { id: 'r-seats', class: 'stack' })),
-        h('section', { class: 'stack' },
-          h('h2', { class: 'rule', text: 'You' }),
-          h('div', { id: 'r-me' }),
-          h('details', { class: 'more', 'data-k': 'name' },
-            h('summary', { text: 'Change name' }),
-            h('form', {
-              class: 'inline-form',
-              onsubmit(e) {
-                e.preventDefault();
-                const n = [...nameIn.value.trim()].slice(0, 16).join('');
-                if (!n) return nameIn.focus();
-                session?.send({ t: 'me', name: n });
-                e.target.closest('details').open = false;
-              },
-            }, h('div', { class: 'field' }, h('label', { for: 'rename', text: 'Your name' }), nameIn), h('button', { class: 'btn', type: 'submit', text: 'Save' }))),
-          h('details', { class: 'more', 'data-k': 'piece' }, h('summary', { text: 'Change piece' }), h('div', { id: 'r-pieces' }))),
         h('p', {}, h('button', { class: 'btn quiet', type: 'button', text: 'Leave the room', onclick: leave })),
       ];
     },
@@ -251,25 +258,31 @@ const SCREENS = {
       const amHost = view.host === view.you;
       const mine = seat(view.you);
       const here = view.seats.filter((s) => !s.away && !s.sitOut).length;
-      $('l-lead').textContent = amHost ? 'You are the host. Pick a game when everyone is in.' : `You are in. ${seat(view.host)?.name ?? 'The host'} picks the game.`;
+      // The host is told once, up here, when the table is too small for any game: not under each of the 28 games.
+      $('l-lead').textContent = !amHost ? `You are in. ${seat(view.host)?.name ?? 'The host'} picks the game.`
+        : here < 2 ? 'You are the host. A game needs 2 players or more, so wait for the others to join.'
+        : `You are the host. ${here} players are in. Pick a game when everyone is here.`;
 
       patch($('r-games'), JSON.stringify([amHost, here, view.muted, shelf]), () => [
         h('h2', { class: 'rule', text: amHost ? 'Pick a game' : 'On the shelf' }),
         h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Kinds of game', onkeydown: tabKeys }, KINDS.map(([kind, label]) => h('button', {
           type: 'button', role: 'tab', id: `tab-${kind}`, 'data-f': `tab-${kind}`, 'aria-selected': String(kind === shelf), 'aria-controls': 'shelf-panel',
-          tabindex: kind === shelf ? '0' : '-1', onclick: () => { shelf = kind; render(); },
+          tabindex: kind === shelf ? '0' : '-1', onclick: () => setShelf(kind),
         }, label, h('span', { class: 'n', text: ` ${GAMES.filter((g) => g.kind === kind).length}` })))),
         h('div', { id: 'shelf-panel', role: 'tabpanel', 'aria-labelledby': `tab-${shelf}` }, h('ul', { class: 'pick-list' }, GAMES.filter((g) => g.kind === shelf).map((g) => {
           const short = here < g.min;
           const seats = g.counts ? Math.max(0, ...g.counts.filter((c) => c <= here)) : g.max;
           const range = g.min === g.max ? `${g.min} players` : g.counts ? `${g.counts.join(' or ')} players` : `${g.min} to ${g.max} players`;
-          const why = short ? `Needs ${g.min} players. ${here} ${here === 1 ? 'is' : 'are'} here.`
-            : here > seats ? `${seats} play at a time. Whoever has waited longest plays next.` : g.blurb;
-          return h('li', {},
-            amHost
-              ? h('button', { class: 'btn wide', type: 'button', disabled: short, 'data-f': `pick-${g.id}`, onclick: () => cmd('start', { game: g.id }) }, h('span', { text: g.name }), h('span', { class: 'sub', text: range }))
-              : [h('h3', { text: g.name }), h('p', { class: 'fine', text: range })],
-            h('p', { class: 'why', text: why }));
+          // What the game is always shows. A note is added only when this table changes something about it.
+          const note = short ? (here < 2 && g.min === 2 ? '' : `Needs ${g.min} players. ${here} ${here === 1 ? 'is' : 'are'} here.`)
+            : here > seats ? `${seats} play at a time. Whoever has waited longest plays next.` : '';
+          return h('li', {}, thumb(g),
+            h('div', { class: 'what' },
+              h('h3', { text: g.name }),
+              h('p', { class: 'fine', text: range }),
+              h('p', { class: 'why', text: g.blurb }),
+              note && h('p', { class: 'note', text: note })),
+            amHost && h('button', { class: 'btn', type: 'button', disabled: short, 'data-f': `pick-${g.id}`, 'aria-label': `Play ${g.name}`, text: 'Play', onclick: () => cmd('start', { game: g.id }) }));
         }))),
         amHost && h('p', {}, muteButton()),
       ]);
@@ -290,11 +303,11 @@ const SCREENS = {
         })),
       ]);
 
-      patch($('r-me'), JSON.stringify(mine), () => h('p', { class: 'me-line' }, token(mine.token, mine.name), h('span', { class: 'name', text: mine.name }), h('span', { class: 'tag', text: points(mine.points) })));
+      patch($('r-me'), JSON.stringify(mine), () => [token(mine.token, mine.name), h('span', { class: 'name', text: mine.name }), h('span', { class: 'tag', text: points(mine.points) })]);
 
       const taken = view.seats.filter((s) => s.id !== view.you).map((s) => s.token);
       patch($('r-pieces'), JSON.stringify([mine.token, mine.name, taken]), () => h('fieldset', { class: 'pieces' },
-        h('legend', { class: 'vh', text: 'Your piece' }),
+        h('legend', { text: 'Your piece' }),
         Array.from({ length: 16 }, (_, n) => h('label', {},
           h('input', { type: 'radio', name: 'piece', value: String(n), 'data-f': `piece-${n}`, checked: mine.token === n, disabled: taken.includes(n), 'aria-label': tokenInfo(n).label + (taken.includes(n) ? ', taken' : ''), onchange: () => session?.send({ t: 'me', token: n }) }),
           token(n, mine.name)))));
@@ -361,7 +374,7 @@ function render() {
     shown = kind;
     main.className = 'page stack' + (kind === 'lobby' ? ' wide' : '');
     main.replaceChildren(...SCREENS[kind].build());
-    main.querySelector('h1')?.focus();
+    (main.querySelector('[data-first]') ?? main.querySelector('h1'))?.focus();
   }
   SCREENS[kind].update?.();
 }
@@ -414,6 +427,9 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('hashchange', () => {
   const c = cleanCode(location.hash);
   if (c && c !== code) location.reload();
+});
+document.addEventListener('click', (e) => { // a tap outside the open host menu closes it
+  for (const menu of document.querySelectorAll('.host-menu[open]')) if (!menu.contains(e.target)) menu.open = false;
 });
 document.addEventListener('keydown', (e) => { // Esc closes the open menu the focus is in and goes back to its button
   const open = e.key === 'Escape' && e.target.closest?.('details[open]');
