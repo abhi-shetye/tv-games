@@ -17,3 +17,28 @@ export function rankBy(scores) {
   return [...new Set(pairs.map(([, n]) => n))].sort((a, b) => b - a)
     .map((n) => pairs.filter(([, s]) => s === n).map(([id]) => id));
 }
+
+// Points for one round among n players: everyone in the best group gets n, the next group n less the players
+// ahead of it, and so on down. order: groups of ids, best first. totals: a Map of id -> points, added to.
+export function addPoints(totals, order) {
+  const n = order.flat().length;
+  let ahead = 0;
+  for (const group of order) {
+    for (const id of group) totals.set(id, (totals.get(id) ?? 0) + n - ahead);
+    ahead += group.length;
+  }
+  return totals;
+}
+
+// ---------- playing cards ----------
+
+// A card is a number from 0 to 51: rank = card % 13 (0 is the Ace), suit = floor(card / 13). 52 and 53 are jokers.
+export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+export const SUITS = ['spades', 'hearts', 'diamonds', 'clubs'];
+export const RANK_NAMES = ['Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King'];
+
+export const rankOf = (card) => card % 13;
+export const suitOf = (card) => Math.floor(card / 13);
+export const isJoker = (card) => card >= 52;
+export const cardName = (card) => (isJoker(card) ? 'Joker' : `${RANK_NAMES[rankOf(card)]} of ${SUITS[suitOf(card)]}`);
+export const deck = (jokers = 0) => Array.from({ length: 52 + jokers }, (_, card) => card);

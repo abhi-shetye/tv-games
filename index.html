@@ -54,7 +54,7 @@
       </section>
       <section aria-labelledby="box-h" class="stack">
         <h2 id="box-h" class="rule">In the box</h2>
-        <ul class="box-list" id="games"></ul>
+        <div id="games"></div>
         <noscript><p>Turn on JavaScript to see the games.</p></noscript>
       </section>
     </div>
@@ -73,7 +73,7 @@
 
   <script type="module">
     import { cleanCode } from './kit/net.js';
-    import { GAMES } from './games/index.js';
+    import { GAMES, KINDS } from './games/index.js';
 
     document.getElementById('join').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -85,18 +85,23 @@
       input.focus();
     });
 
-    const list = document.getElementById('games');
-    for (const g of GAMES) {
-      const li = document.createElement('li');
-      const name = document.createElement('h3');
-      const blurb = document.createElement('p');
-      const range = document.createElement('p');
-      name.textContent = g.name;
-      blurb.textContent = g.blurb;
-      range.textContent = `${g.min} to ${g.max} players`;
-      range.className = 'tag';
-      li.append(name, blurb, range);
-      list.append(li);
+    // One group for each kind of game: its heading, then the games with what they are and how many play.
+    const el = (tag, text, cls) => { const node = document.createElement(tag); node.textContent = text; if (cls) node.className = cls; return node; };
+    const box = document.getElementById('games');
+    for (const [kind, label] of KINDS) {
+      const games = GAMES.filter((g) => g.kind === kind);
+      const list = el('ul', '', 'box-list');
+      for (const g of games) {
+        const li = document.createElement('li');
+        const range = g.min === g.max ? `${g.min} players` : g.counts ? `${g.counts.join(' or ')} players` : `${g.min} to ${g.max} players`;
+        li.append(el('h4', g.name), el('p', g.blurb), el('p', range, 'tag'));
+        list.append(li);
+      }
+      const group = document.createElement('details');
+      group.className = 'box-kind';
+      group.open = kind === KINDS[0][0];
+      group.append(el('summary', `${label} games (${games.length})`), list);
+      box.append(group);
     }
   </script>
 </body>

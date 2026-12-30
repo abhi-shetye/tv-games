@@ -1,7 +1,7 @@
 // Bluff on the TV: the pile, the last claim and how many cards everyone holds. Hands stay on the phones.
 import { h, token } from '../../kit/pieces.js';
 import * as B from './rules.js';
-import { face, back } from './cards.js';
+import { face, back } from '../../kit/cards.js';
 
 const WAIT_MS = 2500; // after a play, the others get at least this long to call before the next player may play
 const OUT_MS = 8000; // time to call a player's final cards before they win

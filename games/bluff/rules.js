@@ -5,16 +5,9 @@
 // (Aces, then Twos, ... Kings, then Aces again). Anyone else may call bluff before the next play.
 // If the cards were not what was claimed, the player takes the whole pile; if they were, the caller does.
 // The first player whose last cards survive wins.
-import { shuffle, rankBy } from '../../kit/rules.js';
+import { shuffle, rankBy, RANKS, SUITS, RANK_NAMES as NAMES, rankOf, suitOf, cardName } from '../../kit/rules.js';
 
-// A card is a number from 0 to 51: rank = card % 13 (0 is the Ace), suit = floor(card / 13).
-export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-export const SUITS = ['spades', 'hearts', 'diamonds', 'clubs'];
-const NAMES = ['Ace', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King'];
-
-export const rankOf = (card) => card % 13;
-export const suitOf = (card) => Math.floor(card / 13);
-export const cardName = (card) => `${NAMES[rankOf(card)]} of ${SUITS[suitOf(card)]}`;
+export { RANKS, SUITS, rankOf, suitOf, cardName }; // the cards themselves are the kit's
 export const rankName = (rank, n = 2) => NAMES[rank] + (n === 1 ? '' : rank === 5 ? 'es' : 's'); // Queen, Queens, Sixes
 const inOrder = (a, b) => rankOf(a) - rankOf(b) || a - b;
 

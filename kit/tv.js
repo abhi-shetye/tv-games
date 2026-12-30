@@ -2,9 +2,9 @@
 /* global qrcode */
 import { hostRoom, makeCode, cleanCode, VERSION, freshen } from './net.js';
 import * as R from './room.js';
-import { h, token, tokenInfo, places } from './pieces.js';
+import { h, token, places } from './pieces.js';
 import { sound } from './sound.js';
-import { GAMES } from '../games/index.js';
+import { GAMES, KINDS } from '../games/index.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'tvg.room';
@@ -166,6 +166,7 @@ async function startGame(gameId) {
   try {
     const mod = await import(`../games/${info.id}/tv.js`);
     Object.assign(room, { phase: 'playing', gameId: info.id, run: room.run + 1, playing: ids, results: null });
+    R.seated(room, ids);
     $('game').replaceChildren();
     render();
     game = mod.default({
@@ -281,8 +282,7 @@ function renderLobby(host) {
     $('addr').textContent = address;
     $('code').textContent = room.code;
   }
-  // More than 6 at the table: seats become small chips. fitLobby() takes the blurbs off the lids when room is short.
-  // ponytail: the lobby fits one 16:9 screen with 16 seats and one row of six lids. Page the shelf beyond that.
+  // More than 6 at the table: seats become small chips. fitLobby() takes the player counts off the shelf when room is short.
   const n = room.seats.length;
   $('lobby').className = 'tv-lobby' + (n > 6 ? ' chips' : '');
   $('count').textContent = n ? `${n} of ${R.MAX_SEATS}` : '';
@@ -294,15 +294,16 @@ function renderLobby(host) {
   $('status').textContent = host
     ? `${host.name} is the host and picks the game on their phone.`
     : 'Nobody yet. The first phone to join is the host.';
-  const here = R.pickPlayers(room, { max: R.MAX_SEATS }).length;
-  $('shelf').replaceChildren(...GAMES.map((g, i) => h('li', { class: 'lid', style: `--tint:${tokenInfo(i).hex}` },
-    h('h3', { text: g.name }),
-    h('p', { text: g.blurb }),
-    h('p', { class: 'tag', text: `${g.min} to ${g.max} players${here < g.min ? `, needs ${g.min - here} more` : ''}` }))));
+  // One shelf for each kind of game, the boxes standing on it spine out. The host's phone has the whole list.
+  $('shelf').replaceChildren(...KINDS.map(([kind, label]) => h('li', {},
+    h('h3', { class: 'tag', text: label }),
+    h('ul', { class: 'spines' }, GAMES.filter((g) => g.kind === kind).map((g) => h('li', {},
+      h('span', { class: 'name', text: g.name }),
+      h('span', { class: 'n', text: g.min === g.max ? ` ${g.min}` : ` ${g.min} to ${g.max}` })))))));
   fitLobby();
 }
 
-// The lids lose their blurbs with more than 8 at the table, or sooner when the lobby would not fit the TV screen.
+// The boxes lose their player counts with more than 8 at the table, or sooner when the lobby would not fit the TV screen.
 function fitLobby() {
   const lobby = $('lobby');
   if (!room || lobby.hidden) return;

@@ -1,7 +1,7 @@
 // Bluff on a phone: your hand, a button to play the cards you picked and a button to call bluff.
 import { h, patch } from '../../kit/pieces.js';
 import { rankName } from './rules.js';
-import { face } from './cards.js';
+import { face } from '../../kit/cards.js';
 
 export default function start(ctx) {
   const me = ctx.me.id;

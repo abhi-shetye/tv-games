@@ -183,3 +183,19 @@ test('a phone that cannot join says which step failed', (t) => {
   assert.equal(s.state, 'unsupported');
   s.leave();
 });
+
+test('pickPlayers: a two-player game works its way round the room, and counts seats only allowed numbers', () => {
+  const room = R.createRoom('BCDF');
+  for (let n = 1; n <= 3; n++) R.join(room, hello(n), 0);
+  const pairs = [];
+  for (let run = 1; run <= 6; run++) {
+    const ids = R.pickPlayers(room, { max: 2 });
+    room.run = run;
+    R.seated(room, ids);
+    pairs.push(ids.join(''));
+  }
+  assert.deepEqual(pairs, ['p1p2', 'p1p3', 'p2p3', 'p1p2', 'p1p3', 'p2p3']); // everyone meets everyone
+  assert.equal(R.pickPlayers(room, { max: 4, counts: [2, 4] }).length, 2); // three are here: two play
+  R.join(room, hello(4), 0);
+  assert.equal(R.pickPlayers(room, { max: 4, counts: [2, 4] }).length, 4);
+});

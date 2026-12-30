@@ -37,7 +37,7 @@ export function restore(room, saved, now) {
     if (room.seats.some((o) => o.id === s.id || o.secret === s.secret || o.token === s.token)) continue;
     room.seats.push({
       id: s.id, secret: s.secret, name: cleanName(s.name) || 'Player', token: s.token,
-      points: Number.isInteger(s.points) ? s.points : 0, sitOut: !!s.sitOut,
+      points: Number.isInteger(s.points) ? s.points : 0, sitOut: !!s.sitOut, last: 0, played: 0,
       away: true, seen: now - AWAY_MS - 1, rtt: null, tick: 0, n: 0,
     });
   }
@@ -61,7 +61,7 @@ export function join(room, hello, now) {
   const isNew = !seat;
   if (isNew) {
     if (room.seats.length >= MAX_SEATS) return { error: 'full' };
-    seat = { id: `p${room.nextId++}`, secret: hello.secret, name: '', token: freePiece(room, hello.token), points: 0, sitOut: false, away: false, seen: now, rtt: null, tick: 0, n: 0 };
+    seat = { id: `p${room.nextId++}`, secret: hello.secret, name: '', token: freePiece(room, hello.token), points: 0, sitOut: false, last: 0, played: 0, away: false, seen: now, rtt: null, tick: 0, n: 0 };
     room.seats.push(seat);
   }
   seat.name = cleanName(hello.name) || seat.name || `Player ${seat.id.slice(1)}`;
@@ -112,9 +112,18 @@ export function remove(room, id) {
   return true;
 }
 
-// Who plays the next game: the earliest joiners who are here and not sitting out, up to the game's maximum.
+// Who plays the next game, in seat order. When more are here than the game seats, those who have waited
+// longest go first, then those who have played least: a two-player game works its way round the room.
 export function pickPlayers(room, game) {
-  return room.seats.filter((s) => !s.away && !s.sitOut).slice(0, game.max).map((s) => s.id);
+  const here = room.seats.filter((s) => !s.away && !s.sitOut);
+  const n = game.counts ? Math.max(0, ...game.counts.filter((c) => c <= here.length)) : Math.min(game.max, here.length);
+  const picked = new Set([...here].sort((a, b) => a.last - b.last || a.played - b.played).slice(0, n));
+  return here.filter((s) => picked.has(s)).map((s) => s.id);
+}
+
+// These seats start game number room.run: note it, for the next pickPlayers.
+export function seated(room, ids) {
+  for (const id of ids) { const s = seatOf(room, id); if (s) { s.last = room.run; s.played++; } }
 }
 
 // ranking: groups of seat ids, best first, e.g. [['p1'], ['p2', 'p3']]. The top three groups score 3, 2, 1.

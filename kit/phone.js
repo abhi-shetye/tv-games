@@ -2,7 +2,7 @@
 import { joinRoom, cleanCode, VERSION, freshen } from './net.js';
 import { h, token, tokenInfo, patch, places } from './pieces.js';
 import * as pads from './pads.js';
-import { GAMES } from '../games/index.js';
+import { GAMES, KINDS } from '../games/index.js';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -96,6 +96,18 @@ function leave() {
 const seat = (id) => view?.seats.find((s) => s.id === id);
 const cmd = (name, extra) => session?.send({ t: 'host', cmd: name, ...extra });
 const gameInfo = () => GAMES.find((g) => g.id === view?.game);
+let shelf = KINDS[0][0]; // the kind of game the lobby's list shows
+
+// The shelf's tabs: Left, Right, Home and End move between them, as the ARIA tabs pattern asks.
+function tabKeys(e) {
+  const i = KINDS.findIndex(([kind]) => kind === shelf);
+  const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: KINDS.length - 1 }[e.key];
+  if (to == null) return;
+  e.preventDefault();
+  shelf = KINDS[(to + KINDS.length) % KINDS.length][0];
+  render();
+  $(`tab-${shelf}`)?.focus();
+}
 const points = (n) => `${n} ${n === 1 ? 'point' : 'points'}`;
 
 let lock = null;
@@ -241,19 +253,24 @@ const SCREENS = {
       const here = view.seats.filter((s) => !s.away && !s.sitOut).length;
       $('l-lead').textContent = amHost ? 'You are the host. Pick a game when everyone is in.' : `You are in. ${seat(view.host)?.name ?? 'The host'} picks the game.`;
 
-      patch($('r-games'), JSON.stringify([amHost, here, view.muted]), () => [
+      patch($('r-games'), JSON.stringify([amHost, here, view.muted, shelf]), () => [
         h('h2', { class: 'rule', text: amHost ? 'Pick a game' : 'On the shelf' }),
-        h('ul', { class: 'pick-list' }, GAMES.map((g) => {
+        h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Kinds of game', onkeydown: tabKeys }, KINDS.map(([kind, label]) => h('button', {
+          type: 'button', role: 'tab', id: `tab-${kind}`, 'data-f': `tab-${kind}`, 'aria-selected': String(kind === shelf), 'aria-controls': 'shelf-panel',
+          tabindex: kind === shelf ? '0' : '-1', onclick: () => { shelf = kind; render(); },
+        }, label, h('span', { class: 'n', text: ` ${GAMES.filter((g) => g.kind === kind).length}` })))),
+        h('div', { id: 'shelf-panel', role: 'tabpanel', 'aria-labelledby': `tab-${shelf}` }, h('ul', { class: 'pick-list' }, GAMES.filter((g) => g.kind === shelf).map((g) => {
           const short = here < g.min;
-          const range = `${g.min} to ${g.max} players`;
+          const seats = g.counts ? Math.max(0, ...g.counts.filter((c) => c <= here)) : g.max;
+          const range = g.min === g.max ? `${g.min} players` : g.counts ? `${g.counts.join(' or ')} players` : `${g.min} to ${g.max} players`;
           const why = short ? `Needs ${g.min} players. ${here} ${here === 1 ? 'is' : 'are'} here.`
-            : here > g.max ? `The first ${g.max} at the table play. Sit someone out to change who.` : g.blurb;
+            : here > seats ? `${seats} play at a time. Whoever has waited longest plays next.` : g.blurb;
           return h('li', {},
             amHost
               ? h('button', { class: 'btn wide', type: 'button', disabled: short, 'data-f': `pick-${g.id}`, onclick: () => cmd('start', { game: g.id }) }, h('span', { text: g.name }), h('span', { class: 'sub', text: range }))
               : [h('h3', { text: g.name }), h('p', { class: 'fine', text: range })],
             h('p', { class: 'why', text: why }));
-        })),
+        }))),
         amHost && h('p', {}, muteButton()),
       ]);
 

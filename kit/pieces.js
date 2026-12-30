@@ -71,6 +71,9 @@ export function patch(el, key, build) {
   if (focus) el.querySelector(`[data-f="${CSS.escape(focus)}"]`)?.focus();
 }
 
+// tv.html?quick makes games play short (fewer rounds, shorter clocks). test/table.html uses it.
+export const QUICK = typeof location !== 'undefined' && new URLSearchParams(location.search).has('quick');
+
 export const places = (i) => ['1st', '2nd', '3rd'][i] ?? `${i + 1}th`;
 
 // One row of a game's player list on the TV (<ol class="roster">): piece, name, a short tag and a number.

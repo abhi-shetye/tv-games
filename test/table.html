@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TV Games: a whole table on one page (test)</title>
+  <style>
+    body { margin: 0; padding: 4px; background: #1c1a16; color: #f6efdd; font: 14px/1.4 system-ui, sans-serif; }
+    #tv { display: block; width: 1280px; height: 720px; border: 0; }
+    #phones { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    #phones iframe { width: 360px; height: 640px; border: 0; }
+  </style>
+</head>
+<body>
+  <p id="log" role="status">Opening the TV.</p>
+  <iframe id="tv" title="TV"></iframe>
+  <div id="phones"></div>
+  <script type="module">
+    // A test page: the TV and its phones on one page, so a whole game can be played and looked at in one tab.
+    //   test/table.html?n=4&game=ludo&monkey=400&quick
+    //   n       how many phones (1 to 16, default 4)
+    //   game    the host picks this game as soon as everyone is in
+    //   monkey  every so many ms, each phone presses something at random that its game screen lets it press
+    //   quick   passed on to tv.html: games play short
+    //   again   when the results are up, the host starts the same game again (a soak test)
+    // The TV's requestAnimationFrame is driven from a timer here, so an action game also runs in a hidden tab.
+    // From the console: table.state() says where the game stands, and table.errors lists what went wrong.
+    // The files are fetched again first, so the page never tests a copy the browser kept from before an edit.
+    const fresh = (urls) => Promise.allSettled(urls.map((u) => fetch(u, { cache: 'reload' })));
+    await fresh(['../tv.html', '../play.html', '../games/index.js', '../kit/ui.css',
+      ...['net', 'room', 'tv', 'phone', 'pads', 'pieces', 'rules', 'sound', 'cards', 'board', 'stage', 'gamepad'].map((f) => `../kit/${f}.js`)]);
+    const { GAMES } = await import('../games/index.js');
+    await fresh(GAMES.flatMap((g) => ['tv', 'phone', 'rules'].map((f) => `../games/${g.id}/${f}.js`)));
+
+    const NAMES = ['Asha', 'Ben', 'Chitra', 'Dev', 'Esha', 'Farid', 'Gita', 'Hari', 'Indu', 'Jay', 'Kiran', 'Leela', 'Maximilian-Josef', 'Nita', 'Omar', 'Priya'];
+    const q = new URLSearchParams(location.search);
+    const n = Math.min(NAMES.length, Math.max(1, Number(q.get('n')) || 4));
+    const game = GAMES.find((g) => g.id === q.get('game'));
+    const monkey = Number(q.get('monkey')) || 0;
+    const errors = [];
+    const tv = document.getElementById('tv');
+    const phones = [];
+    let started = 0;
+
+    function watch(win, who) {
+      win.addEventListener('error', (e) => errors.push(`${who}: ${e.message} (${String(e.filename).split('/').slice(-2).join('/')}:${e.lineno})`));
+      win.addEventListener('unhandledrejection', (e) => errors.push(`${who}: ${e.reason?.message ?? e.reason}`));
+      const real = win.console.error;
+      win.console.error = (...args) => { errors.push(`${who}: ${args.map((a) => a?.stack ?? String(a)).join(' ')}`); real.apply(win.console, args); };
+    }
+
+    tv.addEventListener('load', () => {
+      const win = tv.contentWindow;
+      watch(win, 'TV');
+      let waiting = [], clock = win.performance.now(), then = performance.now();
+      win.requestAnimationFrame = (cb) => { waiting.push(cb); return waiting.length; };
+      win.cancelAnimationFrame = () => { waiting = []; };
+      setInterval(() => {
+        const now = performance.now();
+        let owed = Math.min(2000, now - then);
+        then = now;
+        for (; owed > 0; owed -= 1000 / 60) {
+          clock += 1000 / 60;
+          for (const cb of waiting.splice(0)) cb(clock);
+        }
+      }, 30);
+    });
+    tv.src = `../tv.html${q.has('quick') ? '?quick' : ''}`;
+
+    const tvDoc = () => tv.contentDocument;
+    const phase = () => (!tvDoc()?.getElementById('lobby') ? 'loading' : !tvDoc().getElementById('lobby').hidden ? 'lobby' : !tvDoc().getElementById('game').hidden ? 'playing' : 'results');
+    const text = (el, max = 160) => (el?.innerText ?? '').replace(/\s*\n+\s*/g, ' | ').slice(0, max);
+
+    function state() {
+      const d = tvDoc(), root = d.documentElement;
+      return {
+        phase: phase(), started, errors: [...errors],
+        tv: text(d.getElementById(phase() === 'playing' ? 'game' : phase() === 'results' ? 'results' : 'status'), 400),
+        tvFits: root.scrollHeight <= tv.clientHeight && root.scrollWidth <= tv.clientWidth,
+        phones: phones.map((f) => ({
+          name: f.title, says: text(f.contentDocument.getElementById('main')),
+          sideways: f.contentDocument.documentElement.scrollWidth > f.clientWidth,
+        })),
+      };
+    }
+
+    // Press something at random on one phone's game screen. A hold button is pressed on one go and let go on another.
+    function poke(frame) {
+      const win = frame.contentWindow, root = frame.contentDocument?.getElementById('game-root');
+      if (!root) return;
+      const live = [...root.querySelectorAll('button, .stick, .slide, canvas.ink, input[type="range"]')]
+        .filter((el) => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length);
+      const el = live[Math.floor(Math.random() * live.length)];
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      const at = (fx, fy) => ({ clientX: box.left + box.width * fx, clientY: box.top + box.height * fy });
+      const fire = (type, pos = at(0.5, 0.5)) => el.dispatchEvent(new win.PointerEvent(type, { pointerId: 7, bubbles: true, cancelable: true, ...pos }));
+      if (el.matches('.stick')) {
+        fire('pointerdown');
+        fire('pointermove', { clientX: box.left + box.width / 2 + (Math.random() * 2 - 1) * 60, clientY: box.top + box.height / 2 + (Math.random() * 2 - 1) * 60 });
+        if (Math.random() < 0.2) fire('pointerup');
+      } else if (el.matches('.slide, canvas')) {
+        fire('pointerdown', at(Math.random(), Math.random()));
+        fire('pointermove', at(Math.random(), Math.random()));
+        fire('pointerup');
+      } else if (el.matches('input')) {
+        el.value = Number(el.min) + Math.random() * (Number(el.max) - Number(el.min));
+        el.dispatchEvent(new win.Event('input', { bubbles: true }));
+      } else if (el.matches('.hold')) {
+        fire(el.getAttribute('aria-pressed') === 'true' ? 'pointerup' : 'pointerdown');
+      } else {
+        fire('pointerdown');
+        fire('pointerup');
+        el.click();
+      }
+    }
+
+    // The host's phone: pick the game in the lobby, and with ?again once more when the results are up.
+    function host() {
+      for (const f of phones) {
+        const d = f.contentDocument;
+        if (!d) continue;
+        if (q.has('again')) d.querySelector('[data-f="again"]')?.click();
+        if (!game || started || phase() !== 'lobby') continue;
+        const tab = d.getElementById(`tab-${game.kind}`), pick = d.querySelector(`[data-f="pick-${game.id}"]`);
+        const allIn = phones.every((p) => p.contentDocument?.getElementById('r-seats')) && tvDoc().querySelectorAll('#seats li:not(.away)').length >= n;
+        if (!tab || !allIn) continue;
+        if (!pick) tab.click();
+        else if (!pick.disabled) pick.click();
+      }
+      if (phase() === 'playing') started ||= Date.now();
+    }
+
+    const log = document.getElementById('log');
+    const ready = setInterval(() => {
+      const code = tvDoc()?.getElementById('code')?.textContent ?? '';
+      if (!/^[A-Z]{4}$/.test(code)) return;
+      clearInterval(ready);
+      for (let i = 1; i <= n; i++) {
+        const key = `tvg.mep${i}`;
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ name: NAMES[i - 1] }));
+        const frame = document.createElement('iframe');
+        frame.title = NAMES[i - 1];
+        frame.addEventListener('load', () => watch(frame.contentWindow, NAMES[i - 1]));
+        frame.src = `../play.html?as=p${i}#${code}`;
+        document.getElementById('phones').append(frame);
+        phones.push(frame);
+      }
+      setInterval(host, 500);
+      if (monkey) setInterval(() => { if (phase() === 'playing') phones.forEach(poke); }, monkey);
+      setInterval(() => { log.textContent = `Room ${code}: ${phase()}. ${errors.length} errors.`; }, 1000);
+    }, 300);
+
+    // Wait for the results (or for ms to pass), then say where things stand.
+    const done = (ms = 20000) => new Promise((resolve) => {
+      const until = Date.now() + ms;
+      const timer = setInterval(() => {
+        if ((started && phase() === 'results') || Date.now() > until) { clearInterval(timer); resolve(state()); }
+      }, 250);
+    });
+
+    window.table = { tv, phones, errors, state, done, poke };
+  </script>
+</body>
+</html>
