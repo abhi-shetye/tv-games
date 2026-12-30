@@ -233,10 +233,11 @@ function showLag(seat) {
   if (el) el.textContent = lagText(seat);
 }
 
-const points = (n) => `${n} ${n === 1 ? 'point' : 'points'}`;
-const seatRow = (place, s, right) => h('li', {},
+// "3 points" as two parts, so a crowded results screen can show the number alone (the word stays for screen readers).
+const seatRow = (place, s, n, sign = '') => h('li', {},
   h('span', { class: 'place', text: place }), token(s.token, s.name),
-  h('span', { class: 'name', text: s.name }), h('span', { class: 'tag', text: right }));
+  h('span', { class: 'name', text: s.name }),
+  h('span', { class: 'tag' }, n == null ? '' : [`${sign}${n}`, h('span', { class: 'unit', text: n === 1 ? ' point' : ' points' })]));
 
 function render() {
   const key = JSON.stringify([online, sound.on, R.view(room, null)]);
@@ -263,7 +264,11 @@ function renderLobby(host) {
     $('addr').textContent = address;
     $('code').textContent = room.code;
   }
-  $('count').textContent = room.seats.length ? `${room.seats.length} of ${R.MAX_SEATS}` : '';
+  // More than 6 at the table: seats become small chips. More than 8: the lids lose their blurbs too.
+  // ponytail: the lobby fits one 16:9 screen with 16 seats and one row of lids (about 7 games). Page the shelf beyond that.
+  const n = room.seats.length;
+  $('lobby').className = 'tv-lobby' + (n > 8 ? ' chips tight' : n > 6 ? ' chips' : '');
+  $('count').textContent = n ? `${n} of ${R.MAX_SEATS}` : '';
   $('seats').replaceChildren(...room.seats.map((s) => h('li', { class: s.away ? 'away' : null },
     token(s.token, s.name),
     h('span', { class: 'name', text: s.name }),
@@ -283,13 +288,14 @@ function renderResults(host) {
   const info = GAMES.find((g) => g.id === room.gameId);
   const ranked = (room.results || []).flatMap((group, i) => group.map((id) => [i, R.seatOf(room, id)])).filter(([, s]) => s);
   const tally = [...room.seats].sort((a, b) => b.points - a.points);
+  $('results').className = 'tv-results' + (tally.length > 8 ? ' many' : '');
   $('results').replaceChildren(
     h('section', {},
       h('h2', { text: `${info ? info.name : 'Game'}: results` }),
-      h('ol', { class: 'ranking' }, ranked.map(([i, s]) => seatRow(places(i), s, i < 3 ? `+${points(3 - i)}` : '')))),
+      h('ol', { class: 'ranking' }, ranked.map(([i, s]) => seatRow(places(i), s, i < 3 ? 3 - i : null, '+')))),
     h('section', {},
       h('h2', { text: "Tonight's tally" }),
-      h('ol', { class: 'tally' }, tally.map((s) => seatRow(String(1 + tally.filter((o) => o.points > s.points).length), s, points(s.points))))),
+      h('ol', { class: 'tally' }, tally.map((s) => seatRow(String(1 + tally.filter((o) => o.points > s.points).length), s, s.points)))),
     h('p', { class: 'status', role: 'status', text: host ? `${host.name} picks what is next.` : '' }));
 }
 

@@ -53,7 +53,7 @@ export default function start(ctx) {
       : say.textContent;
     const rows = [...P].sort((a, b) => scores.get(b.id) - scores.get(a.id));
     list.replaceChildren(...rows.map((p) => rosterRow(p, { now: p === d && phase !== 'show', tag: p === d ? 'Drawing' : got.has(p.id) ? 'Got it' : '', pts: scores.get(p.id) })));
-    feedEl.replaceChildren(...feed.slice(-6).map((f) => h('li', { class: f.ok ? 'ok' : null }, h('strong', { text: byId.get(f.id).name }), ` ${f.text}`)));
+    feedEl.replaceChildren(...feed.slice(P.length > 8 ? -3 : -6).map((f) => h('li', { class: f.ok ? 'ok' : null }, h('strong', { text: byId.get(f.id).name }), ` ${f.text}`)));
     clock.set(deadline ? deadline - Date.now() : 0);
     for (const p of P) ctx.send(p.id, viewOf(p.id));
   }

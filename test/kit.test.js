@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCode, cleanCode } from '../kit/net.js';
 import * as R from '../kit/room.js';
+import { contrast } from './audit.js';
 
 const hello = (n, extra = {}) => ({ secret: `secret-phone-${n}`, name: `P${n}`, ...extra });
 
@@ -136,4 +137,10 @@ test('award and remove: 3, 2, 1 for the top three groups; removing the host pass
   assert.equal(R.remove(room, 'p1'), true);
   assert.equal(room.hostId, 'p2');
   assert.equal(R.remove(room, 'p1'), false);
+});
+
+test('audit: the contrast sum matches known pairs', () => {
+  assert.equal(contrast([0, 0, 0], [255, 255, 255]), 21);
+  assert.equal(contrast([246, 239, 221], [35, 92, 69]).toFixed(2), '6.81'); // cream text on the lightest felt
+  assert.ok(contrast([85, 85, 85], [35, 32, 28]) < 4.5); // a grey that is too dim on the dark scheme
 });

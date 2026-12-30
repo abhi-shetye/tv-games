@@ -39,6 +39,25 @@ Add `?as=anna`, `?as=ben` and so on to `play.html` so each tab is a different pl
 
 Run the tests with `node --test`.
 
+To fill a room without sixteen phones, open `http://localhost:8123/test/phones.html?n=16#BCDF` (use the code
+on the board). It puts 16 controllers on one page, each a different player who joins by themselves.
+
+To check a screen for accessibility, run this in the browser console of any page of the site:
+`(await import('/test/audit.js')).audit()`. It lists missing names, small touch targets, low contrast,
+heading jumps and sideways scroll. It does not replace a run with the keyboard or a screen reader.
+
+## Accessibility
+
+- Text contrast is at least 4.5:1 in the light scheme, the dark scheme and on the board. Borders, focus rings
+  and player pieces are at least 3:1. Every piece also carries the player's initial, and every state has a
+  word beside its colour.
+- Everything on a phone works with the keyboard: Tab, Enter and Space, arrow keys on the steering pad, Esc to
+  close a menu. Touch targets are at least 48 px. Pages hold at 320 px wide with no sideways scroll.
+- A line of text beside every canvas and board says what is happening, for screen readers.
+- Animations stop when the device asks for reduced motion.
+- Known limits: drawing needs a pointer or a finger, the quiz and drawing clocks cannot be extended, and the
+  board is made to be watched, so a player who cannot see the TV misses the island, the board and the drawing.
+
 ## Add a game
 
 A game is one folder plus one line.
@@ -88,6 +107,7 @@ kit/pieces.js  player pieces and small page builders    kit/rules.js   helpers f
 kit/sound.js   sound effects made in code
 kit/ui.css     the look: felt table, cream card stock, one vermilion accent
 games/         one folder per game, listed in games/index.js
+test/          rule tests for node --test, the many-phones page and the accessibility check
 vendor/, fonts/   PeerJS, a QR generator and two typefaces, copied in (see vendor/README.md)
 ```
 

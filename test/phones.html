@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TV Games: many phones on one page (test)</title>
+  <style>
+    body { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: .25rem; background: #1c1a16; }
+    iframe { width: 100%; height: 40rem; border: 0; }
+  </style>
+</head>
+<body>
+  <script>
+    // A test page: test/phones.html?n=16#BCDF opens 16 controllers for room BCDF on one page.
+    // Each is its own player, kept apart by play.html's ?as= switch, and joins by itself.
+    const NAMES = ['Asha', 'Ben', 'Chitra', 'Dev', 'Esha', 'Farid', 'Gita', 'Hari', 'Indu', 'Jay', 'Kiran', 'Leela', 'Maximilian-Josef', 'Nita', 'Omar', 'Priya'];
+    const n = Math.min(NAMES.length, Math.max(1, Number(new URLSearchParams(location.search).get('n')) || 4));
+    for (let i = 1; i <= n; i++) {
+      const key = `tvg.mep${i}`;
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ name: NAMES[i - 1] }));
+      const frame = document.createElement('iframe');
+      frame.title = NAMES[i - 1];
+      frame.src = `../play.html?as=p${i}${location.hash}`;
+      document.body.append(frame);
+    }
+  </script>
+</body>
+</html>

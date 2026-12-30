@@ -20,7 +20,7 @@ export default function start(ctx) {
   }));
   const byId = new Map(discs.map((d) => [d.id, d]));
 
-  const hud = h('ul', { class: 'arena-hud' });
+  const hud = h('ul', { class: 'arena-hud', 'aria-label': 'Rounds won' });
   const say = h('p', { class: 'arena-say status', role: 'status' });
   const canvas = h('canvas', { role: 'img', 'aria-label': 'The arena. The line above it says what is happening.' });
   ctx.root.append(h('div', { class: 'arena' }, hud, say, canvas));

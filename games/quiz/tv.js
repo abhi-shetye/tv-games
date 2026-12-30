@@ -20,7 +20,7 @@ export default function start(ctx) {
   const opts = h('ol', { class: 'quiz-opts' });
   const say = h('p', { class: 'status', role: 'status' });
   const board = h('ol', { class: 'roster' + (P.length > 8 ? ' many' : '') });
-  ctx.root.append(h('div', { class: 'quiz' },
+  ctx.root.append(h('div', { class: 'quiz' + (P.length > 8 ? ' many' : '') },
     h('section', {}, h('div', { class: 'game-head' }, count, clock.el), ask, opts, say),
     h('section', {}, h('h2', { text: 'Scores' }), board)));
 

@@ -122,8 +122,13 @@ const SCREENS = {
           e.preventDefault();
           const c = cleanCode(codeIn.value);
           const n = nameIn.value.trim();
-          if (!c) { err.textContent = 'Room codes are four letters, like BCDF. Check the code on the TV.'; codeIn.focus(); return; }
-          if (!n) { err.textContent = 'Type a name so the others know who you are.'; nameIn.focus(); return; }
+          const fail = (input, text) => { // say what to fix, mark the field for screen readers and go to it
+            err.textContent = text;
+            for (const i of [codeIn, nameIn]) i.setAttribute('aria-invalid', String(i === input));
+            input.focus();
+          };
+          if (!c) return fail(codeIn, 'Room codes are four letters, like BCDF. Check the code on the TV.');
+          if (!n) return fail(nameIn, 'Type a name so the others know who you are.');
           me.name = [...n].slice(0, 16).join('');
           code = c;
           history.replaceState(null, '', `${location.pathname}${location.search}#${c}`);
@@ -351,6 +356,12 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('hashchange', () => {
   const c = cleanCode(location.hash);
   if (c && c !== code) location.reload();
+});
+document.addEventListener('keydown', (e) => { // Esc closes the open menu the focus is in and goes back to its button
+  const open = e.key === 'Escape' && e.target.closest?.('details[open]');
+  if (!open) return;
+  open.open = false;
+  open.querySelector('summary').focus();
 });
 setInterval(showConn, 2000);
 

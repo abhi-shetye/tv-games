@@ -21,7 +21,8 @@
     </div>
   </header>
 
-  <main id="main" class="page wide stack">
+  <div class="page wide stack">
+  <main id="main" class="stack">
     <div class="ways">
       <section aria-labelledby="tv-h">
         <h2 id="tv-h">On the TV</h2>
@@ -58,11 +59,17 @@
       </section>
     </div>
 
+  </main>
+
     <footer class="foot">
       <p class="fine">What is stored: your name stays on your phone. The TV's browser keeps tonight's seats and scores for up to six hours, so a reload does not lose them. There are no accounts and no tracking. To connect a phone to the TV, both contact the public PeerJS broker once, which sees their internet addresses. After that, game data goes straight between the phone and the TV.</p>
-      <p class="fine"><a href="https://github.com/abhi-shetye/tv-games">Source code on GitHub</a>, open source under the <a href="LICENSE">MIT licence</a>. Last updated 30 December 2026.</p>
+      <p class="fine">Open source. Last updated 30 December 2026.</p>
+      <ul class="foot-links">
+        <li><a href="https://github.com/abhi-shetye/tv-games">Source code on GitHub</a></li>
+        <li><a href="LICENSE">MIT licence</a></li>
+      </ul>
     </footer>
-  </main>
+  </div>
 
   <script type="module">
     import { cleanCode } from './kit/net.js';
@@ -74,6 +81,7 @@
       const code = cleanCode(input.value);
       if (code) { location.href = `play.html#${code}`; return; }
       document.getElementById('join-error').textContent = 'Room codes are four letters, like BCDF. Check the code on the TV.';
+      input.setAttribute('aria-invalid', 'true');
       input.focus();
     });
 
