@@ -128,7 +128,7 @@ export function createCup(ids, defs, rnd = Math.random) {
   const cup = {
     tracks: Array.from({ length: RACES }, (_, r) => buildTrack(picks[r % picks.length])),
     race: 0, phase: 'grid', clock: 0, t: 0, closing: null, marbles: [], dice: [], events: [], rnd,
-    cars: ids.map((id) => ({ id, away: false, k: 0, pts: 0, got: 0, place: 0 })),
+    cars: ids.map((id) => ({ id, away: false, turn: 0, brake: false, pts: 0, got: 0, place: 0 })),
   };
   lineUp(cup, shuffle(ids, rnd));
   return cup;
@@ -143,7 +143,7 @@ function lineUp(cup, order) {
   order.forEach((id, k) => {
     const car = cup.cars.find((c) => c.id === id);
     Object.assign(car, gridSlot(track, k), {
-      speed: 0, steer: 0, dir: 0, kx: 0, ky: 0, along: 0, lap: 0, item: null, spring: 0, cork: 0, magnet: 0, skid: 0,
+      speed: 0, steer: 0, kx: 0, ky: 0, along: 0, lap: 0, item: null, spring: 0, cork: 0, magnet: 0, skid: 0,
       spin: 0, lost: 0, wrongFor: 0, wrong: false, off: false, done: null, got: 0, place: k + 1,
     });
   });
@@ -159,8 +159,8 @@ export const lapOf = (cup, car) => Math.min(LAPS, Math.max(1, Math.floor(car.tot
 export const racePoints = (cars, place) => cars - place + 1; // with 8 cars: 8 for the winner, 1 for the last
 export const cupRanking = (cup) => rankBy(cup.cars.map((c) => [c.id, c.pts]));
 
-// One step of the whole game. Before calling it, set each car's `k` (1 = left held, 2 = right held, 3 = both)
-// and `away`. What happened lands in cup.events for the TV to turn into sound, buzz and words.
+// One step of the whole game. Before calling it, set each car's `turn` (-1 is full left, 1 full right, anything
+// between steers gently), `brake` and `away`. What happened lands in cup.events for the TV to turn into sound, buzz and words.
 export function stepCup(cup, dt = STEP) {
   const T = TUNE;
   cup.clock += dt;
@@ -226,18 +226,16 @@ export function stepCup(cup, dt = STEP) {
 function stepCar(cup, track, car, dt) {
   const T = TUNE, driving = car.done == null && !car.away;
   for (const f of ['spring', 'cork', 'magnet', 'skid']) car[f] = Math.max(0, car[f] - dt);
-  const k = driving && car.skid <= 0 ? car.k : 0;
-  // One side held steers. Both held brakes, and the car keeps turning the way it was already turning.
-  if (k === 1) car.dir = -1; else if (k === 2) car.dir = 1; else if (k === 0) car.dir = 0;
-  car.steer += (car.dir - car.steer) * Math.min(1, T.ease * dt);
+  const hands = driving && car.skid <= 0, braking = hands && car.brake; // a skidding car does not answer
+  car.steer += ((hands ? car.turn : 0) - car.steer) * Math.min(1, T.ease * dt);
 
   let top = driving ? T.top : 0;
   if (car.off) top *= T.off;
-  if (k === 3) top *= T.slow; else if (Math.abs(car.steer) > 0.5) top *= T.corner;
+  if (braking) top *= T.slow; else if (Math.abs(car.steer) > 0.5) top *= T.corner;
   if (car.spring > 0) top *= T.springX;
   if (car.magnet > 0) top *= T.magnetX;
   if (car.skid > 0) top *= T.skidX;
-  const rate = car.speed < top ? T.acc * (car.spring > 0 ? 2 : 1) : k === 3 ? T.brake : T.drag;
+  const rate = car.speed < top ? T.acc * (car.spring > 0 ? 2 : 1) : braking ? T.brake : T.drag;
   car.speed += Math.max(-rate * dt, Math.min(rate * dt, top - car.speed));
 
   if (driving && car.magnet > 0) { // the Magnet leans the car toward the one ahead
@@ -302,12 +300,12 @@ function bump(cup) {
   }
 }
 
-// A simple driver, for the test that runs a whole cup without phones: what a phone would hold (1, 2, 3 or 0)
-// to follow the centre line.
+// A simple driver, for the test that runs a whole cup without phones: the { turn, brake } a player with the two
+// buttons would give to follow the centre line.
 export function autoSteer(track, car, look = 9) {
   const j = (car.i + look) % track.n;
   const d = turnTo(Math.atan2(track.ys[j] - car.y, track.xs[j] - car.x) - car.a);
-  if (Math.abs(d) < 0.06) return 0;
-  const side = d > 0 ? 2 : 1;
-  return Math.abs(d) > 1 && car.dir === (d > 0 ? 1 : -1) ? 3 : side;
+  if (Math.abs(d) < 0.06) return { turn: 0, brake: false };
+  const turn = d > 0 ? 1 : -1;
+  return { turn, brake: Math.abs(d) > 1 && Math.sign(car.turn) === turn };
 }

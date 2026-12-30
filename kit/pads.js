@@ -4,12 +4,13 @@ import { h } from './pieces.js';
 const SEND_MS = 33; // at most 30 stick messages a second
 
 // A floating stick: touch anywhere in the zone and drag to steer. Arrow keys and WASD work too.
-// onMove(x, y) gets values from -1 to 1 (y grows downward). `knob` is an optional element to show as the thumb.
-export function stick(onMove, knob) {
+// onMove(x, y) gets values from -1 to 1 (y grows downward). `knob` is an optional element to show as the thumb,
+// `hint` the few words printed in the zone.
+export function stick(onMove, knob, hint = 'Drag to steer') {
   const TRAVEL = 56; // px of drag for full tilt
   const thumb = h('div', { class: 'knob' }, knob);
   const el = h('div', { class: 'stick', tabindex: '0', role: 'group', 'aria-label': 'Steering pad. Drag to move, or use the arrow keys.' },
-    thumb, h('span', { class: 'hint', text: 'Drag to steer' }));
+    thumb, h('span', { class: 'hint', text: hint }));
   let pointer = null, ox = 0, oy = 0, x = 0, y = 0, sentAt = 0, timer = null;
   const keys = new Set();
 
@@ -31,7 +32,7 @@ export function stick(onMove, knob) {
   function down(e) {
     if (pointer !== null) return;
     pointer = e.pointerId;
-    el.setPointerCapture?.(pointer);
+    try { el.setPointerCapture(pointer); } catch { /* the stick still works while the thumb stays in the zone */ }
     ox = e.clientX; oy = e.clientY;
     e.preventDefault();
   }
@@ -67,6 +68,7 @@ export function stick(onMove, knob) {
   el.addEventListener('pointermove', move);
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', up); // the zone was hidden under the thumb: let go, or it stays stuck
   el.addEventListener('keydown', keydown);
   el.addEventListener('keyup', keyup);
   el.addEventListener('blur', blur);
@@ -200,8 +202,7 @@ export function hold(label, onChange, cls = '') {
   }
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (finger !== null) return;
-    finger = e.pointerId;
+    finger = e.pointerId; // the newest finger counts, so a press whose end was never heard cannot leave it stuck
     try { el.setPointerCapture(finger); } catch { /* it still works while the finger stays on the button */ }
     update();
   });

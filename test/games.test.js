@@ -243,7 +243,7 @@ test('draw & guess: pen points from a phone are checked and kept inside the pape
 function drive(cup, seconds, until, each) {
   const seen = [];
   for (let step = 0; step < seconds * 60; step++) {
-    for (const car of cup.cars) car.k = C.autoSteer(cup.tracks[cup.race], car);
+    for (const car of cup.cars) Object.assign(car, C.autoSteer(cup.tracks[cup.race], car));
     each?.(cup);
     C.stepCup(cup);
     seen.push(...cup.events.splice(0));
@@ -285,12 +285,28 @@ test('chalk circuit: a driven car counts three laps, and a car dropped across th
   const car = cut.cars[0], t = cut.tracks[0], from = car.i;
   while (cut.phase !== 'race') C.stepCup(cut);
   const before = car.total, far = (car.i + (t.n >> 1)) % t.n;
-  Object.assign(car, { x: t.xs[far], y: t.ys[far], k: 0 }); // as if it had driven straight across the middle
+  Object.assign(car, { x: t.xs[far], y: t.ys[far] }); // as if it had driven straight across the middle
   const events = [];
   for (let step = 0; step < 60 * 2.5; step++) { C.stepCup(cut); events.push(...cut.events.splice(0)); }
   assert.ok(car.total - before < 50, 'half a lap was counted for a short cut');
   assert.ok(events.some((e) => e.e === 'back'), 'the car was not put back');
   assert.ok(Math.abs(car.i - from) < 10 && Math.hypot(car.x - t.xs[car.i], car.y - t.ys[car.i]) < 30);
+});
+
+test('chalk circuit: a stick held half way turns the car less than full lock, and the brake slows it', () => {
+  const after = (turn, brake) => {
+    const cup = C.createCup(['a'], [TRACKS[0]], seeded()), car = cup.cars[0];
+    while (cup.phase !== 'race') C.stepCup(cup);
+    for (let step = 0; step < 60; step++) C.stepCup(cup); // a second straight ahead, to get up to speed
+    const from = car.a;
+    for (let step = 0; step < 30; step++) { Object.assign(car, { turn, brake }); C.stepCup(cup); }
+    return { turned: car.a - from, speed: car.speed };
+  };
+  const full = after(1, false), half = after(0.5, false), left = after(-1, false), slow = after(0, true);
+  assert.ok(full.turned > 1 && half.turned > 0.4 * full.turned && half.turned < 0.6 * full.turned, `full ${full.turned}, half ${half.turned}`);
+  assert.ok(Math.abs(left.turned + full.turned) < 1e-9, 'left is not the mirror of right');
+  assert.ok(half.speed > full.speed, 'a gentle turn should cost no speed');
+  assert.ok(slow.speed < 0.5 * half.speed && slow.turned === 0);
 });
 
 test('chalk circuit: a car whose phone is away rolls to a stop, and drives on when it is back', () => {

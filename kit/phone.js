@@ -1,5 +1,5 @@
 // The controller page on a phone: join a room, sit in the lobby, run the host menu, show the game's pad.
-import { joinRoom, cleanCode } from './net.js';
+import { joinRoom, cleanCode, VERSION, freshen } from './net.js';
 import { h, token, tokenInfo, patch, places } from './pieces.js';
 import * as pads from './pads.js';
 import { GAMES } from '../games/index.js';
@@ -47,7 +47,7 @@ function start() {
     state: render,
     open() {
       fresh = true;
-      session.send({ t: 'hello', secret: me.secret, name: me.name, token: me.token });
+      session.send({ t: 'hello', secret: me.secret, name: me.name, token: me.token, v: VERSION });
       wake();
     },
     message(msg) {
@@ -62,10 +62,17 @@ function start() {
       } else if (msg.t === 'game') {
         try { gameFn?.(msg.d); } catch (err) { console.error(err); }
       } else if (msg.t === 'bye') {
-        bye = String(msg.why);
         session.leave();
         session = null;
         view = null;
+        if (msg.why === 'old' && msg.v > VERSION) { // the TV runs a newer copy of the site: get it and come back
+          shown = '';
+          main.replaceChildren(h('h1', { tabindex: '-1', text: 'One moment' }),
+            h('p', { class: 'lead-text', role: 'status', text: 'The TV runs a newer copy of TV Games. This phone is getting it now.' }));
+          freshen().then((going) => { if (!going) { bye = 'old'; render(); } }); // not going: that was just tried
+          return;
+        }
+        bye = String(msg.why);
         render();
       }
     },
@@ -195,8 +202,9 @@ const SCREENS = {
 
   bye: {
     build: () => [
-      h('h1', { tabindex: '-1', text: bye === 'full' ? 'The room is full' : bye === 'removed' ? 'Removed from the room' : 'Could not join' }),
-      h('p', { class: 'lead-text', text: bye === 'full' ? 'A room holds 16 players. Ask the host to remove a seat that is no longer used.' : bye === 'removed' ? 'The host removed you from the room.' : 'This phone could not join. Reload the page and try again.' }),
+      h('h1', { tabindex: '-1', text: bye === 'full' ? 'The room is full' : bye === 'removed' ? 'Removed from the room' : bye === 'old' ? 'This phone has an old copy' : 'Could not join' }),
+      h('p', { class: 'lead-text', text: bye === 'full' ? 'A room holds 16 players. Ask the host to remove a seat that is no longer used.' : bye === 'removed' ? 'The host removed you from the room.'
+        : bye === 'old' ? 'The TV runs a newer copy of TV Games than this phone. Close this tab, then scan the code on the TV again.' : 'This phone could not join. Reload the page and try again.' }),
       h('p', {}, h('button', { class: 'btn', type: 'button', text: 'Join again', onclick: start })),
     ],
   },

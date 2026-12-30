@@ -10,6 +10,25 @@ export const DEAD_MS = 6000;
 // ponytail: one ordered channel for everything; add an unordered one for stick input if lag spikes show.
 const CHANNEL = { reliable: true, serialization: 'json' };
 
+// Raise this by one with every push that changes what the TV or a phone runs. A page left open, or one the
+// browser kept a copy of, still runs the old files: a phone like that showed an empty screen for a game it did
+// not know. The TV and each phone tell each other this number, and the older page calls freshen().
+export const VERSION = 2;
+
+// Fetch every file this page loaded again, past the browser's copies, then reload. False when that was tried in
+// the last 10 minutes, so two pages can never keep reloading each other.
+export async function freshen() {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('tvg.fresh')) < 600e3) return false;
+    sessionStorage.setItem('tvg.fresh', String(Date.now()));
+  } catch { return false; } // nowhere to note the try: do not risk a loop
+  const mine = new Set([location.href.split('#')[0], ...performance.getEntriesByType('resource').map((r) => r.name)]);
+  const fetched = Promise.allSettled([...mine].filter((u) => u.startsWith(`${location.origin}/`)).map((u) => fetch(u, { cache: 'reload' })));
+  await Promise.race([fetched, new Promise((done) => setTimeout(done, 5000))]); // a slow network does not hold the page
+  location.reload();
+  return true;
+}
+
 export function makeCode(rnd = Math.random) {
   return Array.from({ length: 4 }, () => LETTERS[Math.floor(rnd() * LETTERS.length)]).join('');
 }

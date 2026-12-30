@@ -30,9 +30,14 @@ position of the right option, counted from 0. `node --test` checks both files.
 
 ### Chalk Circuit: steering, items, tracks
 
-The car drives itself. Hold the left half of the phone to steer left, the right half to steer right, and
-both to brake. A phone held sideways gets one zone at each end of the screen. Drive over a die to get an
-item, and use it with the button:
+The car drives itself. There are two ways to steer, and the "Steer with" button on the phone switches
+between them. The phone remembers the choice; it is kept on the phone and sent nowhere.
+
+- **Buttons:** hold Left or Right to steer, and both to brake.
+- **Stick:** drag sideways to steer and pull down to brake. A short drag turns gently, a long one turns hard.
+
+A phone held sideways gets the steering at the ends of the screen. Drive over a die to get an item, and use
+it with the button:
 
 | Item | What it does |
 |---|---|
@@ -59,9 +64,21 @@ The phone says which step failed. It keeps trying, so it joins by itself once th
 | This phone cannot reach the join service. | The phone did not get an answer from the PeerJS broker. | Check that the phone is online. Turn off any ad blocker or VPN. |
 | The TV is there, but this phone cannot get through to it. | The phone found the TV but no direct link opens. | On Android 17 or later, allow "Nearby devices" for the browser (Settings, Apps, Chrome, Permissions): without it Android keeps the browser off the local network and nothing asks for it. Use the same Wi-Fi as the TV, not mobile data or a guest network. Turn off any VPN. On an iPhone use Safari; other browsers need "Local Network" allowed in Settings. |
 | This browser cannot link to the TV. | The browser has no WebRTC. | Open the page in Chrome, or in Safari on an iPhone. |
+| This phone has an old copy. | The TV runs a newer copy of the site, and fetching it again did not help. | Close the tab and scan the code on the TV again. |
+| Could not join. Reload the page and try again. | The phone still runs a copy of the site from before 30 December 2026. | Reload the page on that phone. |
 
 If every phone fails at the third step, the router keeps Wi-Fi devices apart (often called "client
 isolation" or "AP isolation"). Turn that off in the router's settings.
+
+## After an update
+
+A page that was left open, or that the browser kept a copy of, still runs the old files. A phone like that
+once showed an empty screen for a game it did not know, while the host's phone had the controls. So the TV
+and each phone now tell each other a version number when the phone joins. The older page fetches the site
+again and reloads by itself; a TV waits until no game is on, and keeps its room code.
+
+If you publish a change yourself: raise `VERSION` in `kit/net.js` by one with every push that changes what
+the TV or a phone runs. Without that the pages cannot tell old from new.
 
 ## Run it on your computer
 

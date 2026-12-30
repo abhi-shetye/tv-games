@@ -66,7 +66,8 @@ export default function start(ctx) {
   ctx.onInput((id, msg) => {
     const car = byId.get(id);
     if (!car || !msg || typeof msg !== 'object') return;
-    if (msg.k === 0 || msg.k === 1 || msg.k === 2 || msg.k === 3) car.k = msg.k;
+    if (Number.isFinite(msg.x)) car.turn = Math.max(-1, Math.min(1, msg.x));
+    if (msg.b === 0 || msg.b === 1) car.brake = msg.b === 1;
     if (msg.use === 1) useItem(cup, id); // the rules check that this car is racing and holds an item
   });
 
@@ -75,8 +76,8 @@ export default function start(ctx) {
   function step() {
     for (const car of cup.cars) {
       car.away = !!car.p.away;
-      if (car.away) car.k = 0; // a phone that comes back says again what it holds
-      if (AUTO) car.k = autoSteer(track(), car);
+      if (car.away) Object.assign(car, { turn: 0, brake: false }); // a phone that comes back says again what it holds
+      if (AUTO) Object.assign(car, autoSteer(track(), car));
     }
     stepCup(cup, STEP);
     if (cup.phase === 'grid' && Math.floor(cup.clock) > counted) { counted = Math.floor(cup.clock); ctx.sound.play('tick'); }

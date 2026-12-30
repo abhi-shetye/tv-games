@@ -1,6 +1,6 @@
 // The board page on the TV: opens the room, seats the phones, shows the lobby, runs the game.
 /* global qrcode */
-import { hostRoom, makeCode, cleanCode } from './net.js';
+import { hostRoom, makeCode, cleanCode, VERSION, freshen } from './net.js';
 import * as R from './room.js';
 import { h, token, tokenInfo, places } from './pieces.js';
 import { sound } from './sound.js';
@@ -12,7 +12,7 @@ const dir = new URL('.', location.href);
 const address = (dir.host + dir.pathname).replace(/\/$/, '');
 const links = new Map(); // seat id -> link to that phone
 
-let room, online = false, game = null, inputFn = null, starting = false, drawn = '', drawnCode = '';
+let room, online = false, game = null, inputFn = null, starting = false, drawn = '', drawnCode = '', newer = 0;
 
 // ---------- the room ----------
 
@@ -53,6 +53,15 @@ function accept(link) {
     if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
     if (!seat) {
       if (msg.t !== 'hello') return;
+      // An older phone gets no seat. It fetches the new files and comes back; a phone from before this check
+      // shows "Reload the page and try again".
+      const v = Number.isInteger(msg.v) ? msg.v : 0;
+      if (v < VERSION) {
+        link.send({ t: 'bye', why: 'old', v: VERSION });
+        setTimeout(() => link.close(), 500);
+        return;
+      }
+      if (v > VERSION) { newer = v; update(); }
       const res = R.join(room, msg, now);
       if (res.error) {
         link.send({ t: 'bye', why: res.error });
@@ -121,6 +130,12 @@ function hostCmd(msg) {
     case 'remove': if (target && room.phase !== 'playing') dropSeat(target.id, 'removed'); break;
     case 'mute': room.muted = !!msg.on; sound.muted = room.muted; pushRoom(); break;
   }
+}
+
+// A phone runs a newer copy than this page: get it too, but never in the middle of a game.
+async function update() {
+  if (newer <= VERSION || room.phase === 'playing') return;
+  if (!await freshen()) $('say').textContent = 'This TV runs an older copy of TV Games than a phone. Close this page and open it again.';
 }
 
 function dropSeat(id, why) {
@@ -196,12 +211,14 @@ function finish(ranking) {
   room.results = groups;
   sound.play('win');
   pushRoom();
+  update();
 }
 
 function toLobby() {
   halt();
   Object.assign(room, { phase: 'lobby', gameId: null, playing: [], results: null });
   pushRoom();
+  update();
 }
 
 // ---------- drawing the page ----------
