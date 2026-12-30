@@ -677,3 +677,14 @@ button.card.back:disabled { cursor: default; }
 .tb-claims { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s3); }
 .tb-claims .btn { min-height: 3rem; padding: var(--s2); }
 .tb-claims .btn:last-child { grid-column: 1 / -1; }
+
+/* ---------- Action games played with buttons only (Tap Sprint, Flap Race) ---------- */
+
+.arena-pads.keys { grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: none; }
+.arena-pads.keys .arena-say { grid-area: auto; grid-column: 1 / -1; }
+.arena-pads.keys .dash { grid-area: auto; }
+@media (orientation: landscape) and (max-height: 32rem) {
+  .arena-pads.keys { grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: none; }
+}
+.arena-hud.many { gap: var(--s2) var(--s4); } /* 9 to 12 players still fit beside the canvas */
+.arena-hud.many .token { width: 1.75rem; height: 1.75rem; }

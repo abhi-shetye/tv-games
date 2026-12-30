@@ -1,6 +1,7 @@
 // What the action games share on the TV: a loop with a fixed step, a canvas that matches its box, and the
 // players' pieces drawn on a canvas.
-import { tokenInfo, initialOf } from './pieces.js';
+import { h, token, tokenInfo, initialOf } from './pieces.js';
+import { addPoints, rankBy } from './rules.js';
 
 export const STEP = 1 / 60;
 export const CREAM = '#f6efdd', INK = '#1c1a16', VERMILION = '#c8391f', PRINT = '#d9cdaa', WOOD = '#b89468', SHADOW = 'rgba(14, 36, 28, .5)';
@@ -60,4 +61,96 @@ export function drawToken(g, p, x, y, r, alpha = 1) {
   g.textBaseline = 'middle';
   g.fillText(initialOf(p.name), x, y + r * 0.05);
   g.restore();
+}
+
+// Sort things into groups, best first: things with the same key share a group. key(thing) is a number, smaller is better.
+export function groupsBy(list, key, id = (x) => x.id) {
+  const out = [];
+  let last = null;
+  for (const thing of [...list].sort((a, b) => key(a) - key(b))) {
+    if (out.length && key(thing) === last) out[out.length - 1].push(id(thing));
+    else out.push([id(thing)]);
+    last = key(thing);
+  }
+  return out;
+}
+
+// A game of rounds on the screen the action games share: the players with their points, a line that says what
+// is happening, and a canvas. Each round counts 3, 2, 1, then plays until the game says who came where; points
+// are n for the best of n players down to 1, and the totals rank the game.
+// game: { label, rounds, go, begin(round), step(seconds into the round) -> null or groups of ids best first,
+//         draw(g, w, h, phase), view(id) -> what that phone should know, out(id) -> dim this player in the list }
+// Returns { say, tell(id, extra), tellAll(), phase, sync(id), stop() }.
+export function rounds(ctx, game) {
+  const P = ctx.players;
+  const hud = h('ul', { class: `arena-hud${P.length > 8 ? ' many' : ''}`, 'aria-label': 'Points so far' });
+  const say = h('p', { class: 'arena-say status', role: 'status' });
+  const canvas = h('canvas', { role: 'img', 'aria-label': game.label });
+  ctx.root.append(h('div', { class: 'arena' }, hud, say, canvas));
+  const g = canvas.getContext('2d');
+  const totals = new Map(P.map((p) => [p.id, 0]));
+  let phase = 'count', clock = 0, round = 0, took = '';
+
+  const tell = (id, extra) => ctx.send(id, { phase, round, of: game.rounds, pts: totals.get(id), took, ...game.view?.(id), ...extra });
+  const tellAll = () => P.forEach((p) => tell(p.id));
+  const paintHud = () => hud.replaceChildren(...P.map((p) => h('li', { class: game.out?.(p.id) ? 'out' : null },
+    token(p.token, p.name), h('span', { class: 'name', text: p.name }), h('span', { class: 'wins', text: `${totals.get(p.id)} ${totals.get(p.id) === 1 ? 'pt' : 'pts'}` }))));
+
+  function begin() {
+    round++;
+    phase = 'count';
+    clock = 0;
+    game.begin(round);
+    say.textContent = `Round ${round} of ${game.rounds}. Get ready.`;
+    paintHud();
+    tellAll();
+  }
+
+  function finish(order) {
+    addPoints(totals, order);
+    const names = order[0].map((id) => P.find((p) => p.id === id)?.name ?? 'Someone');
+    took = names.join(' and ');
+    phase = 'pause';
+    clock = 0;
+    say.textContent = `${took} ${names.length > 1 ? 'share' : 'takes'} round ${round}.`;
+    ctx.sound.play('win');
+    paintHud();
+    tellAll();
+  }
+
+  const stop = loop(() => {
+    clock += STEP;
+    if (phase === 'count') {
+      if (clock < 3) return;
+      phase = 'play';
+      clock = 0;
+      say.textContent = game.go ?? `Round ${round}. Go!`;
+      ctx.sound.play('start');
+      tellAll();
+    } else if (phase === 'play') {
+      const order = game.step(clock);
+      if (order) finish(order);
+    } else if (phase === 'pause' && clock >= 3) {
+      if (round < game.rounds) begin();
+      else { phase = 'over'; ctx.end(rankBy([...totals])); }
+    }
+  }, () => {
+    const [w, hgt] = fit(canvas);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, w, hgt);
+    game.draw(g, w, hgt, phase);
+    if (phase !== 'count') return;
+    g.font = `${Math.min(w, hgt) * 0.32}px ${FONT}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = Math.max(3, hgt * 0.012);
+    g.strokeStyle = INK;
+    g.fillStyle = CREAM;
+    const n = String(3 - Math.floor(clock));
+    g.strokeText(n, w / 2, hgt / 2);
+    g.fillText(n, w / 2, hgt / 2);
+  });
+
+  begin();
+  return { say, tell, tellAll, paintHud, get phase() { return phase; }, sync: (id) => tell(id), stop };
 }

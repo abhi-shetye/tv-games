@@ -21,6 +21,10 @@ export const GAMES = [
   { id: 'checkers', kind: 'board', name: 'Checkers', min: 2, max: 2, turns: true, blurb: 'Jump over pieces to take them. A capture must be taken, and the far row makes a king.' },
   { id: 'chess', kind: 'board', name: 'Chess', min: 2, max: 2, blurb: 'The whole game, with five minutes each on the clock so it cannot stall the party.' },
   { id: 'sea-battle', kind: 'board', name: 'Sea Battle', min: 2, max: 2, turns: true, blurb: 'Hide your fleet on your phone, then take turns to shoot. A hit shoots again.' },
+  { id: 'tap-sprint', kind: 'action', name: 'Tap Sprint', min: 2, max: 12, blurb: 'A sprint down the track. Tap left, right, left, right as fast as you can.' },
+  { id: 'flap-race', kind: 'action', name: 'Flap Race', min: 2, max: 10, blurb: 'Tap to flap through the gaps in the towers. The last one in the air wins the round.' },
+  { id: 'snake-arena', kind: 'action', name: 'Snake Arena', min: 2, max: 10, blurb: 'Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round.' },
+  { id: 'light-trails', kind: 'action', name: 'Light Trails', min: 2, max: 8, blurb: 'Your line never goes away. Box the others in; touch a line and you are out.' },
   { id: 'chalk-circuit', kind: 'action', name: 'Chalk Circuit', min: 2, max: 12, blurb: 'Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet.' },
   { id: 'draw-guess', kind: 'party', name: 'Draw & Guess', min: 3, max: 16, turns: true, blurb: 'One player draws a secret word on their phone. Everyone else races to guess it.' },
 ];

@@ -66,7 +66,7 @@ export function audit(doc = document, { minTarget = 48 } = {}) {
   const walk = doc.createTreeWalker(doc.body, win.NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     const el = node.parentElement;
-    if (!node.data.trim() || !shown(el) || el.closest('svg, script, style, [disabled]')) continue;
+    if (!node.data.trim() || !shown(el) || el.closest('svg, script, style, [disabled], [aria-disabled="true"]')) continue;
     const r = el.getBoundingClientRect();
     if (r.width <= 1 || r.height <= 1) continue; // text kept for screen readers only
     const up = chain(el);

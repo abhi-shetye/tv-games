@@ -28,3 +28,18 @@ export function gamepad(ctx, { hint, button } = {}, onStick, onButton) {
 
   return { say, pad, button: act ? act.el : null, destroy() { steer.destroy(); act?.destroy(); } };
 }
+
+// The phone screen of a game played with one or two big buttons and nothing else: the line that says where you
+// stand, and the buttons side by side under it. onPress(i) gets the number of the button.
+export function buttonpad(ctx, labels, onPress) {
+  const say = h('p', { class: 'arena-say', role: 'status', text: 'Get ready.' });
+  const keys = labels.map((label, i) => ctx.pads.press(label, () => onPress(i), 'dash'));
+  const pad = h('div', { class: 'arena-pads keys', style: `--n:${labels.length}` }, say, keys.map((k) => k.el));
+  ctx.root.append(pad);
+  // off(true): the buttons do nothing just now (you are out, or home). They dim and say so to a screen reader.
+  const off = (on) => {
+    pad.classList.toggle('out', on);
+    keys.forEach((k) => (on ? k.el.setAttribute('aria-disabled', 'true') : k.el.removeAttribute('aria-disabled')));
+  };
+  return { say, pad, off, destroy() { keys.forEach((k) => k.destroy()); } };
+}

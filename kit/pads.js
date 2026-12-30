@@ -183,7 +183,7 @@ export function draw(onInk) {
 // A big button that fires on press (not on release), so it feels instant. Space and Enter work too.
 export function press(label, onPress, cls = '') {
   const el = h('button', { class: `btn ${cls}`.trim(), type: 'button', text: label });
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.focus(); onPress(); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.focus({ preventScroll: true }); onPress(); });
   el.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); onPress(); } });
   return { el, destroy() { el.remove(); } };
 }

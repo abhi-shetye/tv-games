@@ -22,6 +22,8 @@ import * as LC from '../games/last-card/rules.js';
 import * as RM from '../games/rummy/rules.js';
 import * as TP from '../games/teen-patti/rules.js';
 import * as TB from '../games/tambola/rules.js';
+import * as FL from '../games/flap-race/rules.js';
+import * as SN from '../games/snake-arena/rules.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -788,4 +790,95 @@ test('tambola: every ticket is a true ticket; marks need a called number; prizes
   assert.equal(TB.claim(s, 0, 'house'), true);
   assert.equal(s.over, true);
   assert.deepEqual(TB.scores(s), [7, 0]);
+});
+
+// ---------- Flap Race ----------
+
+test('flap race: gaps stay on the screen and in reach, and only a touch is a crash', () => {
+  const rnd = seeded(12);
+  let prev = 0.5;
+  for (let k = 0; k < 200; k++) {
+    const gap = FL.gapOf(k, rnd, prev);
+    assert.ok(gap.h >= 0.25 && gap.h <= 0.4);
+    assert.ok(gap.y - gap.h / 2 >= 0.119 && gap.y + gap.h / 2 <= 0.881, 'the whole gap is on the screen');
+    assert.ok(Math.abs(gap.y - prev) <= 0.3 + 1e-9, 'never further than a flyer can climb or drop between two towers');
+    prev = gap.y;
+  }
+  const gap = { y: 0.5, h: 0.3 };
+  assert.equal(FL.crashes(0.5, 0.5, 0.48, gap), false, 'through the middle of the gap');
+  assert.equal(FL.crashes(0.5, 0.36, 0.48, gap), true, 'the top edge of the gap');
+  assert.equal(FL.crashes(0.5, 0.2, 0.48, gap), true, 'inside the upper tower');
+  assert.equal(FL.crashes(0.2, 0.2, 0.48, gap), false, 'well before the tower');
+  assert.equal(FL.crashes(0.47, 0.2, 0.48, gap), true, 'flying into the face of the tower');
+  assert.equal(FL.crashes(0.47, 0.5, 0.48, gap), false, 'level with the gap, just before it');
+  assert.equal(FL.crashes(0.2, 0.98, 0.48, gap), true, 'the ground');
+});
+
+test('flap race: the course can be flown: a steady flyer gets through 40 towers', () => {
+  for (const seed of [1, 2, 3]) {
+    const rnd = seeded(seed), course = FL.newCourse(2, rnd), f = { x: 0.4, y: 0.5, vy: 0 }, dt = 1 / 60;
+    let t = 0;
+    while (course.made < 46) {
+      FL.advance(course, t, dt, rnd);
+      const next = course.towers.find((tower) => tower.x + FL.TOWER + FL.BODY > f.x); // the first tower not yet behind
+      if (f.y > next.gap.y + next.gap.h * 0.2) f.vy = -FL.FLAP; // flap whenever it sinks into the lower part of the gap
+      FL.fall(f, dt);
+      assert.equal(FL.hits(course, f), false, `seed ${seed}: crashed ${t.toFixed(1)} s in`);
+      t += dt;
+    }
+  }
+});
+
+// ---------- Snake Arena and Light Trails ----------
+
+test('snakes: a fair start, walls and bodies kill, seeds grow, and careful snakes play a round to the end', () => {
+  const rnd = seeded(21);
+  for (let n = 2; n <= 10; n++) for (let k = 0; k < 30; k++) {
+    const s = SN.newRound(n, 40, 22, { food: n }, rnd);
+    const cells = s.snakes.flatMap((snake) => snake.cells), all = [...cells, ...s.food].map(([x, y]) => `${x},${y}`);
+    assert.equal(new Set(all).size, all.length, `${n} snakes: nothing starts on top of anything`);
+    assert.ok(cells.every(([x, y]) => x >= 0 && y >= 0 && x < 40 && y < 22));
+    assert.deepEqual(SN.tick(s, rnd).died, [], 'nobody dies on the first move');
+  }
+  // one snake alone: it eats, grows by two, and dies on the wall
+  const s = SN.newRound(1, 12, 6, {}, () => 0), snake = s.snakes[0], [hx, hy] = [8, 3];
+  Object.assign(snake, { cells: [[8, 3], [9, 3], [10, 3]], dir: 3, want: 3 }); // heading left
+  s.food = [[hx - 1, hy]];
+  assert.deepEqual(SN.tick(s, () => 0.99).ate, [0]);
+  SN.tick(s); SN.tick(s);
+  assert.equal(snake.cells.length, 5);
+  assert.equal(SN.steer(s, 0, 1), true);
+  SN.tick(s);
+  assert.equal(snake.dir, 3, 'a snake cannot turn back on itself');
+  assert.equal(SN.steer(s, 0, 7), false);
+  for (let k = 0; k < 12 && snake.alive; k++) SN.tick(s);
+  assert.equal(snake.alive, false, 'the wall');
+  assert.deepEqual(snake.cells, [], 'a dead snake leaves the sheet');
+  // head to head: both die. In trails mode the lines stay.
+  const t = SN.newRound(2, 9, 5, { trails: true }, () => 0);
+  t.snakes[0].cells = [[3, 2]]; t.snakes[0].dir = t.snakes[0].want = 1;
+  t.snakes[1].cells = [[5, 2]]; t.snakes[1].dir = t.snakes[1].want = 3;
+  assert.deepEqual(SN.tick(t).died, [0, 1]);
+  assert.equal(t.snakes[0].cells.length, 1);
+  // bots that look one square ahead: the round ends, and no two living snakes ever share a square
+  for (const trails of [false, true]) {
+    const g = SN.newRound(6, 40, 22, { trails, food: 6 }, rnd);
+    let ticks = 0;
+    while (g.snakes.filter((x) => x.alive).length > 1 && ticks < 5000) {
+      const taken = new Set(g.snakes.flatMap((x) => x.cells).map(([x, y]) => `${x},${y}`));
+      g.snakes.forEach((x, who) => {
+        if (!x.alive) return;
+        const free = [0, 1, 2, 3].filter((d) => (d + 2) % 4 !== x.dir).filter((d) => {
+          const nx = x.cells[0][0] + SN.DIRS[d][0], ny = x.cells[0][1] + SN.DIRS[d][1];
+          return nx >= 0 && ny >= 0 && nx < 40 && ny < 22 && !taken.has(`${nx},${ny}`);
+        });
+        if (free.length && (!free.includes(x.dir) || rnd() < 0.1)) SN.steer(g, who, free[Math.floor(rnd() * free.length)]);
+      });
+      SN.tick(g, rnd);
+      ticks++;
+      const live = g.snakes.filter((x) => x.alive).flatMap((x) => x.cells).map(([x, y]) => `${x},${y}`);
+      assert.equal(new Set(live).size, live.length, 'living snakes never overlap');
+    }
+    assert.ok(ticks < 5000, `the ${trails ? 'trails' : 'snake'} round ends`);
+  }
 });
