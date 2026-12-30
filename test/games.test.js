@@ -21,6 +21,7 @@ import * as SB from '../games/sea-battle/rules.js';
 import * as LC from '../games/last-card/rules.js';
 import * as RM from '../games/rummy/rules.js';
 import * as TP from '../games/teen-patti/rules.js';
+import * as TB from '../games/tambola/rules.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -755,4 +756,36 @@ test('teen patti: the order of the hands, the bets, a show, and chips that alway
   assert.ok(m.round.winners);
   assert.equal(m.over, true);
   assert.equal(total(), 600 + m.loans.reduce((a, b) => a + b, 0) * TP.LOAN);
+});
+
+// ---------- Tambola ----------
+
+test('tambola: every ticket is a true ticket; marks need a called number; prizes go to the first right claim', () => {
+  const rnd = seeded(6);
+  for (let k = 0; k < 200; k++) {
+    const t = TB.ticket(rnd);
+    assert.equal(t.length, 27);
+    for (const r of [0, 1, 2]) assert.equal(t.slice(r * 9, r * 9 + 9).filter(Boolean).length, 5, 'five numbers in a row');
+    for (let c = 0; c < 9; c++) {
+      const col = [0, 1, 2].map((r) => t[r * 9 + c]).filter(Boolean);
+      assert.ok(col.length >= 1, 'no empty column');
+      assert.ok(col.every((n) => n >= (c === 0 ? 1 : c * 10) && n <= (c === 8 ? 90 : c * 10 + 9)), 'numbers sit in their own column');
+      assert.deepEqual(col, [...col].sort((a, b) => a - b), 'a column reads low to high');
+    }
+    assert.equal(new Set(t.filter(Boolean)).size, 15);
+  }
+  const s = TB.newGame(2, rnd), mine = s.tickets[0].filter(Boolean);
+  assert.equal(TB.mark(s, 0, mine[0]), false, 'not called yet');
+  const top = s.tickets[0].slice(0, 9).filter(Boolean), rest = mine.filter((n) => !top.includes(n));
+  s.bag = [...top, ...rest, ...s.bag.filter((n) => !mine.includes(n))].reverse(); // the bag gives its last number first: player 0's top row, then the rest of that ticket
+  for (const n of top) { assert.equal(TB.call(s), n); assert.equal(TB.mark(s, 0, n), true); }
+  assert.equal(TB.mark(s, 0, top[0]), false, 'already marked');
+  assert.deepEqual(TB.open(s, 0), ['five', 'top']);
+  assert.equal(TB.claim(s, 1, 'top'), false, 'player 1 has not earned it');
+  assert.equal(TB.claim(s, 0, 'top'), true);
+  assert.equal(TB.claim(s, 0, 'top'), false, 'a prize is won once');
+  for (const n of rest) { assert.equal(TB.call(s), n); assert.equal(TB.mark(s, 0, n), true); }
+  assert.equal(TB.claim(s, 0, 'house'), true);
+  assert.equal(s.over, true);
+  assert.deepEqual(TB.scores(s), [7, 0]);
 });

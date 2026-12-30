@@ -16,6 +16,7 @@ export const GAMES = [
   { id: 'last-card', kind: 'cards', name: 'Last Card', min: 2, max: 8, turns: true, blurb: 'Match the suit or the number to shed your cards. Skip, Flip, +2 and Wild cards stir it up.' },
   { id: 'rummy', kind: 'cards', name: 'Rummy', min: 2, max: 6, turns: true, blurb: 'Draw one, discard one. Be the first with every card in a set or a run.' },
   { id: 'teen-patti', kind: 'cards', name: 'Teen Patti', min: 3, max: 8, turns: true, blurb: 'Three cards each. Bet blind or look first, and bluff for the pot. Chips only, no money.' },
+  { id: 'tambola', kind: 'cards', name: 'Tambola', min: 2, max: 16, blurb: 'The TV calls numbers. Mark your ticket and be first to claim a line or the full house.' },
   { id: 'memory', kind: 'cards', name: 'Memory Match', min: 2, max: 6, turns: true, blurb: 'Turn over two cards a turn. Find a pair, keep it and go again.' },
   { id: 'checkers', kind: 'board', name: 'Checkers', min: 2, max: 2, turns: true, blurb: 'Jump over pieces to take them. A capture must be taken, and the far row makes a king.' },
   { id: 'chess', kind: 'board', name: 'Chess', min: 2, max: 2, blurb: 'The whole game, with five minutes each on the clock so it cannot stall the party.' },
