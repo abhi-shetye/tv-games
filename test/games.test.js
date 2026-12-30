@@ -12,6 +12,9 @@ import { TRACKS } from '../games/chalk-circuit/tracks.js';
 import * as TTT from '../games/tic-tac-toe/rules.js';
 import * as FR from '../games/four-row/rules.js';
 import * as SL from '../games/snakes-ladders/rules.js';
+import * as RV from '../games/reversi/rules.js';
+import * as DB from '../games/dots-boxes/rules.js';
+import * as MM from '../games/memory/rules.js';
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
@@ -436,4 +439,66 @@ test('snakes and ladders: the board is sound, jumps apply, a six rolls again and
   s.at[1] = 97;
   assert.equal(SL.move(s, 5).to, 100);
   assert.equal(s.winner, 1);
+});
+
+// ---------- Reversi, Dots and Boxes, Memory Match ----------
+
+test('reversi: a move must trap pieces, trapped pieces turn over, and random play ends with a full count', () => {
+  const s = RV.newGame();
+  assert.deepEqual(RV.moves(s.cells, 0).sort((a, b) => a - b), [19, 26, 37, 44]);
+  assert.equal(RV.play(s, 0, 0), null, 'traps nothing');
+  assert.equal(RV.play(s, 1, 19), null, 'not your turn');
+  assert.deepEqual(RV.play(s, 0, 19), { flipped: [27], passed: false });
+  assert.deepEqual(RV.count(s.cells), [4, 1]);
+  const rnd = seeded(7);
+  for (let guard = 0; !s.over && guard < 200; guard++) {
+    const can = RV.moves(s.cells, s.turn);
+    assert.ok(can.length, 'the player to move always has a move');
+    RV.play(s, s.turn, can[Math.floor(rnd() * can.length)]);
+  }
+  assert.equal(s.over, true);
+  assert.equal(RV.moves(s.cells, 0).length + RV.moves(s.cells, 1).length, 0);
+});
+
+test('dots and boxes: closing a box scores and keeps the turn, and one line can close two', () => {
+  const s = DB.newGame(2, 2);
+  assert.equal(s.left, 12);
+  assert.deepEqual(DB.draw(s, 0, 'h', 0), { made: 0 }); // top of box 0,0
+  assert.equal(DB.draw(s, 0, 'h', 2), null, 'not your turn');
+  assert.equal(DB.draw(s, 1, 'h', 0), null, 'already drawn');
+  DB.draw(s, 1, 'v', 0); // left of box 0,0
+  DB.draw(s, 0, 'h', 2); // bottom of box 0,0
+  DB.draw(s, 1, 'h', 1); // top of box 0,1
+  DB.draw(s, 0, 'v', 2); // right of box 0,1
+  DB.draw(s, 1, 'h', 3); // bottom of box 0,1
+  assert.deepEqual(DB.draw(s, 0, 'v', 1), { made: 2 }, 'the line between them closes both');
+  assert.deepEqual(s.score, [2, 0]);
+  assert.equal(s.turn, 0, 'closing a box keeps the turn');
+  const rnd = seeded(3);
+  while (!s.over) {
+    const free = [...s.h.map((o, i) => [o, 'h', i]), ...s.v.map((o, i) => [o, 'v', i])].filter(([o]) => o == null);
+    const [, kind, i] = free[Math.floor(rnd() * free.length)];
+    assert.ok(DB.draw(s, s.turn, kind, i));
+  }
+  assert.equal(s.score[0] + s.score[1], 4);
+});
+
+test('memory match: every face is there twice and no two pairs look alike; a pair keeps the turn', () => {
+  const s = MM.newGame(3, 18, seeded(5));
+  const tally = new Map();
+  for (const card of s.cards) tally.set(card, (tally.get(card) ?? 0) + 1);
+  assert.equal(tally.size, 18);
+  assert.ok([...tally.values()].every((n) => n === 2));
+  const [a, b] = [...tally.keys()].map((card) => s.cards.indexOf(card)); // the first place of two different faces
+  const twin = s.cards.lastIndexOf(s.cards[a]);
+  assert.deepEqual(MM.flip(s, 0, a), { second: false });
+  assert.equal(MM.flip(s, 0, a), null, 'already face up');
+  assert.deepEqual(MM.flip(s, 0, b), { second: true, match: false });
+  assert.equal(MM.flip(s, 0, twin), null, 'two are up: wait for them to turn back');
+  MM.turnBack(s);
+  assert.equal(s.turn, 1);
+  MM.flip(s, 1, a);
+  assert.deepEqual(MM.flip(s, 1, twin), { second: true, match: true });
+  assert.equal(s.turn, 1, 'a pair keeps the turn');
+  assert.deepEqual(s.score, [0, 1, 0]);
 });

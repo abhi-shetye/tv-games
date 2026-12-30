@@ -546,3 +546,27 @@ button.card[aria-pressed="true"] { transform: translateY(-.625rem); box-shadow: 
 
 .sl .gb > * { place-items: start; padding: 5%; color: #4a463d; font: 700 1rem/1 var(--body); }
 .sl-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---------- Dots and Boxes, Memory Match ---------- */
+
+/* The sheet is a picture; on a phone every free line has a button over it, a diamond that reaches to the middle
+   of the boxes on its two sides, so the buttons fill the sheet without overlapping. */
+.db { --focus: #a82d17; position: relative; width: 100%; max-width: 30rem; margin: 0 auto; aspect-ratio: 1; -webkit-user-select: none; user-select: none; }
+.game-root > .db { margin-top: var(--s3); }
+.db svg { display: block; width: 100%; height: 100%; }
+:root.tv .db { max-width: none; box-shadow: 0 .375rem 0 rgba(14, 36, 28, .5); border-radius: .375rem; }
+.db-edge { position: absolute; width: calc(100% / var(--u)); height: calc(100% / var(--u)); margin: 0; padding: 0; border: 0; background: transparent; transform: translate(-50%, -50%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.db-edge i { position: absolute; left: 18%; right: 18%; top: calc(50% - .1875rem); height: .375rem; border-radius: .1875rem; }
+.db-edge.v i { left: calc(50% - .1875rem); right: auto; top: 18%; bottom: 18%; width: .375rem; height: auto; }
+.db-edge:focus-visible { outline: none; } /* the line itself lights up: an outline would be cut off by the diamond */
+.db-edge:focus-visible i, .db-edge:active i { background: #a82d17; }
+
+.mm-grid { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: .25rem; }
+.mm-grid .card { width: 100%; height: auto; aspect-ratio: 13 / 18; }
+.card.back.num { color: #f6efdd; font-size: 1.125rem; }
+button.card.back:disabled { cursor: default; }
+:root:not(.tv) .mm-grid { width: calc(100% + 1.5rem); max-width: 30rem; margin: var(--s3) 0 0 50%; transform: translateX(-50%); }
+:root:not(.tv) .mm-grid .card { aspect-ratio: 10 / 11; } /* squat, so six rows fit a small phone without scrolling */
+:root.tv .mm-grid { gap: .6rem; max-width: calc(var(--cols) * 5.6rem); margin: 0 auto; }
+:root.tv .card.back.num { font-size: 1.75rem; }
+@media (min-width: 900px) { .bg.mm { grid-template-columns: minmax(0, 1fr) 20rem; } }
