@@ -12,6 +12,7 @@ import * as OM from '../games/old-maid/rules.js';
 import * as PR from '../games/president/rules.js';
 import * as SN from '../games/snap/rules.js';
 import * as HL from '../games/higher-lower/rules.js';
+import * as CA from '../games/chase-the-ace/rules.js';
 
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
@@ -521,4 +522,50 @@ test('higher or lower: the Ace is highest, a long shot pays more and the same ra
   for (let card = 0; card < 52; card++) assert.ok(HL.pays(card, 'higher') + HL.pays(card, 'lower') > 0);
   const cards = HL.cardsFor(12, seeded(5));
   assert.deepEqual([cards.length, new Set(cards).size], [13, 13], 'a first card and twelve to guess, no card twice');
+});
+
+// ---------- Chase the Ace ----------
+
+test('chase the ace: keep or swap in turn, a King blocks, the dealer swaps with the deck and the lowest card takes a strike', () => {
+  const s = CA.newGame(4, seeded(2));
+  assert.deepEqual([s.round, s.dealer, s.turn, new Set(s.cards).size, s.deck.length], [1, 0, 1, 4, 48]);
+  s.cards = cards('5h 9s Kd 2c');
+  s.deck = cards('7s As');
+  assert.equal(CA.act(s, 0, false), null, 'not the dealer yet');
+  for (const bad of BAD) assert.equal(CA.act(s, 1, bad), null);
+  assert.deepEqual(CA.act(s, 1, true), { did: 'blocked', with: 2, losers: null });
+  assert.deepEqual([s.cards, s.kings, s.turn], [cards('5h 9s Kd 2c'), [2], 2], 'the King is shown and nothing moves');
+  assert.deepEqual(CA.act(s, 2, false), { did: 'kept', with: null, losers: null });
+  assert.deepEqual(CA.act(s, 3, true), { did: 'swapped', with: 0, losers: null });
+  assert.deepEqual([s.cards, s.turn], [cards('2c 9s Kd 5h'), 0], 'the last player swaps with the dealer');
+  assert.equal(CA.next(s), false, 'the deal is not over');
+  assert.deepEqual(CA.act(s, 0, true), { did: 'swapped', with: null, losers: [0] });
+  assert.deepEqual([s.cards[0], s.strikes, s.swaps, s.keeps, s.shown, s.turn], [c('As'), [1, 0, 0, 0], [1, 0, 0, 1], [0, 1, 1, 0], true, null], 'the Ace is the lowest card');
+  assert.equal(CA.act(s, 1, false), null, 'the cards are turned');
+  assert.equal(CA.skip(s), null);
+  assert.equal(CA.next(s), true);
+  assert.deepEqual([s.round, s.dealer, s.turn, s.kings, s.shown, s.losers], [2, 1, 2, [], false, []], 'the deal passes on');
+  // Equal lowest cards take a strike each.
+  s.cards = cards('3h Qs 3d 8c');
+  for (const who of [2, 3, 0, 1]) assert.ok(CA.act(s, who, false));
+  assert.deepEqual([s.losers, s.strikes], [[0, 2], [2, 0, 1, 0]]);
+});
+
+test('chase the ace: whole games end after their deals, for every table', () => {
+  for (let n = 3; n <= 12; n++) {
+    const rnd = seeded(n * 31), s = CA.newGame(n, rnd);
+    let guard = 0;
+    while (!s.over || !s.shown) {
+      assert.ok(++guard < 500, 'the game ends');
+      if (s.shown) { assert.equal(CA.next(s), true); continue; }
+      const before = [...s.cards, ...s.deck].sort((a, b) => a - b);
+      assert.ok(guard % 5 ? CA.act(s, s.turn, rnd() < 0.5) : CA.skip(s).res);
+      // No card is made or lost: a swap with the deck leaves the old card out.
+      assert.ok([...s.cards, ...s.deck].every((card) => before.includes(card)) && new Set(s.cards).size === n);
+    }
+    assert.equal(s.round, CA.ROUNDS);
+    assert.equal(CA.next(s), false);
+    assert.ok(sum(s.strikes) >= CA.ROUNDS, `${n} players: a strike or more every deal`);
+    assert.deepEqual(s.swaps.map((x, i) => x + s.keeps[i] <= CA.ROUNDS), Array(n).fill(true));
+  }
 });

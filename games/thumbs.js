@@ -506,6 +506,10 @@ const PICTURES = {
   // The card to beat, the next card face down, and the two guesses between them.
   'higher-lower': () => card(42, 52, -4, 1.75, face('7', 'h')) + back(118, 52, 4, 1.75)
     + shape('M80 22l13 18h-26z', CREAM) + shape('M80 82l13-18h-26z', HOT),
+
+  // A King that stays, an Ace nobody wants, and the swap between them.
+  'chase-the-ace': () => card(40, 52, -6, 1.75, face('K', 'h')) + card(120, 52, 6, 1.75, face('A', 's'))
+    + line('M68 42h24l-7-6m7 6l-7 6', CREAM, 3) + line('M92 64h-24l7-6m-7 6l7 6', HOT, 3),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);

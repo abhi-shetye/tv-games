@@ -94,4 +94,5 @@ export const GAMES = [
   { id: 'president', kind: 'cards', name: 'President', min: 3, max: 8, turns: true, blurb: 'Beat the cards on the table with as many cards of a higher rank, or pass. The first to play every card is the President.' },
   { id: 'snap', kind: 'cards', name: 'Snap', min: 2, max: 16, blurb: 'Cards are turned onto a pile on the TV. When two in a row have the same rank, tap Snap first to take the pile.' },
   { id: 'higher-lower', kind: 'cards', name: 'Higher or Lower', min: 2, max: 16, blurb: 'A card is face up. Everyone guesses if the next one is higher or lower. A long shot wins more points.' },
+  { id: 'chase-the-ace', kind: 'cards', name: 'Chase the Ace', min: 3, max: 12, turns: true, blurb: 'One card each. Keep it, or swap it unseen with the next player. The lowest card takes a strike.' },
 ];

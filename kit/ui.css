@@ -1469,3 +1469,16 @@ button.man-sq:focus-visible { outline-offset: 0; }
 .hl-acts .btn { display: grid; place-content: center; gap: var(--s1); min-height: 6rem; font-size: 1.5rem; }
 .hl-acts .btn .n { font: 700 .9375rem/1.2 var(--body); letter-spacing: .02em; }
 .hl-acts .btn[aria-pressed="true"] { color: var(--text); box-shadow: inset 0 0 0 .1875rem var(--text); } /* your guess: a frame, and the line above says it */
+
+/* ---------- Chase the Ace ---------- */
+/* On the TV: Old Maid's seats with one card each, so the card can be big. .low = the lowest card, which takes the strike. */
+:root.tv .tp-table.ca .tp-seats .tp-seat .card { width: 5.5rem; height: 7.75rem; border-radius: .5rem; font-size: 2.25rem; }
+:root.tv .tp-table.ca .tp-seats .tp-seat .card .s { font-size: 2.5rem; }
+/* More than six play in two rows: smaller cards, and less air, so both rows and the two-line headline fit. */
+:root.tv .tp-table.ca .tp-seats:has(.tp-seat:nth-child(7)) .tp-seat .card { width: 4.5rem; height: 6.25rem; font-size: 1.875rem; }
+:root.tv .tp-table.ca .tp-seats:has(.tp-seat:nth-child(7)) .tp-seat .card .s { font-size: 2rem; }
+.tp-table.ca { gap: var(--s4); }
+.ca .tp-seats { align-items: start; }
+.ca .tp-seat .tag { min-height: 1.25em; } /* a seat with nothing to say is as tall as the others */
+.ca .tp-seat.low .card { outline: .25rem solid var(--accent); outline-offset: .1875rem; } /* the tag under it says "Lowest card" */
+.ca .tp-seat.low .tag { color: var(--text); }
