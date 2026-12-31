@@ -22,15 +22,17 @@ export function newRound(players, rnd = Math.random) {
   }
   return {
     cells, hidden, finds: new Map(), bombs: [], blasts: [], t: 0,
-    players: START.slice(0, players).map(([x, y]) => ({ x, y, px: x, py: y, to: null, want: -1, alive: true, max: 1, range: 2 })),
+    players: START.slice(0, players).map(([x, y]) => ({ x, y, px: x, py: y, to: null, want: -1, owed: -1, alive: true, max: 1, range: 2 })),
   };
 }
 
-// A phone says which way to walk: 0 to 3, or -1 to stand still.
+// A phone says which way to walk: 0 to 3, or -1 to stand still. A way that was asked for is owed one square, so
+// a quick flick (walk, then stand, before the next step) still moves the player.
 export function walk(s, who, d) {
   const p = s.players[who];
   if (!p || !Number.isInteger(d) || d < -1 || d > 3) return false;
   p.want = d;
+  if (d >= 0) p.owed = d;
   return true;
 }
 
@@ -67,8 +69,10 @@ export function step(s, dt) {
     let left = SPEED * dt;
     while (left > 0) {
       if (!p.to) {
-        if (p.want < 0) break;
-        const x = p.x + DIRS[p.want][0], y = p.y + DIRS[p.want][1];
+        const d = p.want >= 0 ? p.want : p.owed;
+        p.owed = -1;
+        if (d < 0) break;
+        const x = p.x + DIRS[d][0], y = p.y + DIRS[d][1];
         if (!inside(x, y) || s.cells[at(x, y)] !== FREE || s.bombs.some((b) => b.x === x && b.y === y)) break;
         p.to = [x, y];
       }

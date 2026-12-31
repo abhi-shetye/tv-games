@@ -4,7 +4,7 @@
 export const PUCK = 0.035, MALLET = 0.065; // radii
 export const GOAL = [0.31, 0.69]; // the goal mouth on both end boards, from y to y
 export const MAX_SPEED = 3.4; // of the puck, table heights a second
-const MALLET_SPEED = 5; // a mallet follows the finger this fast at most, so it cannot jump through the puck
+const MALLET_SPEED = 9; // a mallet follows the finger this fast at most. With the two half steps below it cannot jump through the puck
 const DRAG = 0.25, BOUNCE = 0.92;
 
 // Players sit in turn: 0 left, 1 right, 2 left, 3 right.
@@ -34,8 +34,15 @@ export function aim(s, who, x, y) {
 }
 
 // One step. Returns { goal: the side that scored or null, hit: a mallet met the puck, wall: it met a board }.
+// It is taken as two half steps, so a mallet can keep up with a fast finger and still never skip over the puck.
 export function step(s, dt) {
-  const p = s.puck, out = { goal: null, hit: false, wall: false };
+  const out = { goal: null, hit: false, wall: false };
+  for (let k = 0; k < 2 && out.goal == null; k++) half(s, dt / 2, out);
+  return out;
+}
+
+function half(s, dt, out) {
+  const p = s.puck;
   for (const m of s.mallets) {
     const dx = m.tx - m.x, dy = m.ty - m.y, far = Math.hypot(dx, dy), go = Math.min(far, MALLET_SPEED * dt);
     const mx = far ? (dx / far) * go : 0, my = far ? (dy / far) * go : 0;
@@ -66,5 +73,4 @@ export function step(s, dt) {
     if (!inMouth) { p.x = side ? 2 - PUCK : PUCK; p.vx = (side ? -1 : 1) * Math.abs(p.vx) * BOUNCE; out.wall = true; } // a mallet can pin it here; it still cannot leave the table
     else if (past > PUCK * 2) { s.score[1 - side]++; out.goal = 1 - side; serve(s, side); }
   }
-  return out;
 }

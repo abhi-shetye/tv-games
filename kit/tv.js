@@ -46,7 +46,7 @@ function open(code, retries, saved) {
 }
 
 function accept(link) {
-  let seat = null;
+  let seat = null, last = 0;
   const noHello = setTimeout(() => { if (!seat) link.close(); }, 10000);
 
   link.onmessage = (msg) => {
@@ -81,6 +81,10 @@ function accept(link) {
     if (links.get(seat.id) !== link) return; // replaced by a newer link, or the seat was removed
     if (!R.heard(seat, now)) return; // over the rate limit
     if (seat.away) { seat.away = false; pushRoom(); }
+    if (msg.n != null) { // the state of a stick: one that comes in after a newer one is dropped
+      if (!(msg.n > last)) return;
+      last = msg.n;
+    }
     handle(seat, msg);
   };
 

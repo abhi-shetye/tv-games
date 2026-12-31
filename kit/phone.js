@@ -398,7 +398,7 @@ async function mountGame() {
       me: { id: view.you, name: mine.name, token: mine.token },
       players: view.playing.map(seat).filter(Boolean).map(({ id, name, token: piece }) => ({ id, name, token: piece })),
       pads,
-      send(msg) { session?.send({ t: 'in', d: msg }); },
+      send(msg, newest) { session?.send({ t: 'in', d: msg }, newest); }, // newest: the state of a stick; see kit/net.js
       onMessage(fn) { gameFn = fn; },
       buzz(ms) { if (!view?.muted) navigator.vibrate?.(ms); },
     }) || {};

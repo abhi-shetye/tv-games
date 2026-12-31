@@ -1,11 +1,17 @@
 // Reusable phone inputs for games. Each returns { el, destroy() }.
 import { h } from './pieces.js';
 
-const SEND_MS = 33; // at most 30 stick messages a second
+const SEND_MS = 16; // at most 60 stick messages a second: one for every step of the game on the TV
+const DEAD = 0.12; // a stick this close to its middle is at rest, so a thumb that only lies there steers nothing
+
+// A short tick under the thumb, so a press is felt at once (Android; an iPhone has no such thing for a web page).
+const tick = () => { try { navigator.vibrate?.(8); } catch { /* not allowed: no tick */ } };
 
 // A floating stick: touch anywhere in the zone and drag to steer. Arrow keys and WASD work too.
 // onMove(x, y) gets values from -1 to 1 (y grows downward). `knob` is an optional element to show as the thumb,
 // `hint` the few words printed in the zone.
+// The middle follows a thumb that has gone past full tilt, so the way back is never longer than the stick: a
+// player who looks at the TV, not at the phone, turns round with one short move.
 export function stick(onMove, knob, hint = 'Drag to steer') {
   const TRAVEL = 56; // px of drag for full tilt
   const thumb = h('div', { class: 'knob' }, knob);
@@ -26,7 +32,8 @@ export function stick(onMove, knob, hint = 'Drag to steer') {
   }
   function flush() {
     sentAt = performance.now();
-    onMove(Math.round(x * 100) / 100, Math.round(y * 100) / 100);
+    const len = Math.hypot(x, y), k = len <= DEAD ? 0 : (len - DEAD) / (1 - DEAD) / len; // full tilt is still 1
+    onMove(Math.round(x * k * 100) / 100, Math.round(y * k * 100) / 100);
   }
 
   function down(e) {
@@ -38,7 +45,9 @@ export function stick(onMove, knob, hint = 'Drag to steer') {
   }
   function move(e) {
     if (e.pointerId !== pointer) return;
-    set((e.clientX - ox) / TRAVEL, (e.clientY - oy) / TRAVEL);
+    const dx = e.clientX - ox, dy = e.clientY - oy, far = Math.hypot(dx, dy);
+    if (far > TRAVEL) { ox += dx * (1 - TRAVEL / far); oy += dy * (1 - TRAVEL / far); } // the middle follows the thumb
+    set(dx / TRAVEL, dy / TRAVEL);
   }
   function up(e) {
     if (e.pointerId !== pointer) return;
@@ -72,6 +81,80 @@ export function stick(onMove, knob, hint = 'Drag to steer') {
   el.addEventListener('keydown', keydown);
   el.addEventListener('keyup', keyup);
   el.addEventListener('blur', blur);
+
+  return { el, destroy() { clearTimeout(timer); el.remove(); } };
+}
+
+// A pad for games on a grid, where there are only four ways to go. Swipe a short way and that is the way; swipe
+// again, without lifting, to turn. It does not matter where on the pad the thumb is, so it works without a look
+// at the phone. A tap on one side of the pad turns that way too. Arrow keys and WASD work.
+// onDir(d) gets 0 up, 1 right, 2 down, 3 left. With hold = true the way lasts only while the thumb is down, and
+// onDir(-1) says that it lifted (walk while held, stand when let go).
+export function dpad(onDir, { hold = false, knob, hint = 'Swipe the way to go' } = {}) {
+  const SWIPE = 22; // px of travel that count as a swipe
+  const NAMES = ['up', 'right', 'down', 'left'];
+  const thumb = h('div', { class: 'knob' }, knob);
+  const el = h('div', { class: 'stick dpad', tabindex: '0', role: 'group', 'aria-label': 'Direction pad. Swipe up, down, left or right, or use the arrow keys.' },
+    NAMES.map((name) => h('span', { class: `way ${name}`, 'aria-hidden': 'true' })), thumb, h('span', { class: 'hint', text: hint }));
+  let pointer = null, ax = 0, ay = 0, cur = -1, swiped = false, timer = null;
+  const keys = [];
+
+  function go(d) {
+    clearTimeout(timer);
+    if (d >= 0 && d !== cur) tick();
+    cur = d;
+    el.dataset.way = d < 0 ? '' : NAMES[d];
+    onDir(d);
+  }
+  const wayOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+
+  el.addEventListener('pointerdown', (e) => {
+    pointer = e.pointerId;
+    try { el.setPointerCapture(pointer); } catch { /* it still works while the thumb stays on the pad */ }
+    e.preventDefault();
+    el.focus({ preventScroll: true });
+    ax = e.clientX; ay = e.clientY;
+    swiped = false;
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pointer) return;
+    const dx = e.clientX - ax, dy = e.clientY - ay;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
+    ax = e.clientX; ay = e.clientY; // the next swipe is measured from here, so a turn never needs a long way back
+    swiped = true;
+    const d = wayOf(dx, dy);
+    if (d !== cur || !hold) go(d);
+  });
+  function up(e) {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
+    if (!swiped && e.type === 'pointerup') { // a tap: the side of the pad it landed on is the way
+      const box = el.getBoundingClientRect();
+      go(wayOf(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2));
+      if (hold) timer = setTimeout(() => go(-1), 160); // long enough for one step
+    } else if (hold) go(-1);
+    else el.dataset.way = '';
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, up);
+
+  const KEYS = { ArrowUp: 0, w: 0, ArrowRight: 1, d: 1, ArrowDown: 2, s: 2, ArrowLeft: 3, a: 3 };
+  const keyOf = (e) => KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  el.addEventListener('keydown', (e) => {
+    const d = keyOf(e);
+    if (d == null) return;
+    e.preventDefault();
+    if (keys.includes(d)) return;
+    keys.push(d);
+    go(d);
+  });
+  el.addEventListener('keyup', (e) => {
+    const i = keys.indexOf(keyOf(e));
+    if (i < 0) return;
+    keys.splice(i, 1);
+    if (hold) go(keys.length ? keys[keys.length - 1] : -1); // back to a key that is still down
+    else el.dataset.way = '';
+  });
+  el.addEventListener('blur', () => { if (keys.length) { keys.length = 0; if (hold) go(-1); } });
 
   return { el, destroy() { clearTimeout(timer); el.remove(); } };
 }
@@ -226,7 +309,7 @@ export function draw(onInk) {
 // A big button that fires on press (not on release), so it feels instant. Space and Enter work too.
 export function press(label, onPress, cls = '') {
   const el = h('button', { class: `btn ${cls}`.trim(), type: 'button', text: label });
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.focus({ preventScroll: true }); onPress(); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.focus({ preventScroll: true }); if (el.getAttribute('aria-disabled') !== 'true') tick(); onPress(); });
   el.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); onPress(); } });
   return { el, destroy() { el.remove(); } };
 }

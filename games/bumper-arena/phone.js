@@ -2,7 +2,7 @@
 import { gamepad } from '../../kit/gamepad.js';
 
 export default function start(ctx) {
-  const pad = gamepad(ctx, { button: 'Dash' }, (x, y) => ctx.send({ s: [x, y] }), () => ctx.send({ dash: 1 }));
+  const pad = gamepad(ctx, { button: 'Dash' }, (x, y) => ctx.send({ s: [x, y] }, true), () => ctx.send({ dash: 1 }));
   const dash = pad.button;
   let cooling = null;
 

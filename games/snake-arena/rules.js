@@ -14,7 +14,7 @@ export function newRound(n, cols, rows, { trails = false, food = 0 } = {}, rnd =
     const x = Math.round((cols - 1) / 2 + cx * cols * 0.36), y = Math.round((rows - 1) / 2 + cy * rows * 0.36);
     const dir = Math.abs(cy) * cols > Math.abs(cx) * rows ? (cy > 0 ? 3 : 1) : (cx > 0 ? 2 : 0);
     const [dx, dy] = DIRS[dir];
-    s.snakes.push({ cells: [[x, y], [x - dx, y - dy], [x - 2 * dx, y - 2 * dy]], dir, want: dir, alive: true, grow: 0 });
+    s.snakes.push({ cells: [[x, y], [x - dx, y - dy], [x - 2 * dx, y - 2 * dy]], dir, turns: [], alive: true, grow: 0 });
   }
   for (let k = 0; k < food; k++) addFood(s, rnd);
   return s;
@@ -29,11 +29,15 @@ function addFood(s, rnd) {
   }
 }
 
-// A player asks for a direction. It takes effect at the next tick; a snake cannot turn back on itself.
+// A player asks for a direction. A snake turns once a tick, so two quick turns (round a corner, or right back
+// along the next row) wait in line and none is lost. A turn back on itself, or the way it already goes, is not a turn.
 export function steer(s, who, d) {
   const snake = s.snakes[who];
   if (!snake || !snake.alive || !Number.isInteger(d) || d < 0 || d > 3) return false;
-  snake.want = d;
+  const from = snake.turns.length ? snake.turns[snake.turns.length - 1] : snake.dir;
+  if (d === from || (d + 2) % 4 === from) return false;
+  if (snake.turns.length >= 2) snake.turns[1] = d; // the newest wish replaces the second in line
+  else snake.turns.push(d);
   return true;
 }
 
@@ -43,7 +47,7 @@ export function tick(s, rnd = Math.random) {
   const alive = s.snakes.map((snake, who) => [snake, who]).filter(([snake]) => snake.alive);
   const next = new Map(), blocked = new Set();
   for (const [snake, who] of alive) {
-    if ((snake.want + 2) % 4 !== snake.dir) snake.dir = snake.want;
+    if (snake.turns.length) snake.dir = snake.turns.shift();
     const [x, y] = snake.cells[0], [dx, dy] = DIRS[snake.dir];
     next.set(who, [x + dx, y + dy]);
   }

@@ -6,7 +6,7 @@
 export const MAX_SEATS = 16;
 export const AWAY_MS = 6000;
 export const HOST_GRACE_MS = 20000;
-const RATE = 80; // messages a second from one phone; the arena stick sends 30
+const RATE = 150; // messages a second from one phone; a stick sends 60
 
 export function cleanName(text) {
   const tidy = String(text ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();

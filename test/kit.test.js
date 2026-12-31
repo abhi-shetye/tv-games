@@ -111,12 +111,12 @@ test('sweep: silent phones go away; the host role passes only after the grace ti
   assert.equal(room.hostId, b.id); // and it is not handed back by itself
 });
 
-test('rate limit: more than 80 messages in one second are dropped', () => {
+test('rate limit: more than 150 messages in one second are dropped', () => {
   const room = R.createRoom('BCDF');
   const a = R.join(room, hello(1), 0).seat;
   let ok = 0;
-  for (let i = 0; i < 200; i++) if (R.heard(a, 5000)) ok++;
-  assert.equal(ok, 80);
+  for (let i = 0; i < 300; i++) if (R.heard(a, 5000)) ok++;
+  assert.equal(ok, 150);
   assert.equal(R.heard(a, 6000), true);
 });
 

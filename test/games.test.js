@@ -856,22 +856,31 @@ test('snakes: a fair start, walls and bodies kill, seeds grow, and careful snake
   }
   // one snake alone: it eats, grows by two, and dies on the wall
   const s = SN.newRound(1, 12, 6, {}, () => 0), snake = s.snakes[0], [hx, hy] = [8, 3];
-  Object.assign(snake, { cells: [[8, 3], [9, 3], [10, 3]], dir: 3, want: 3 }); // heading left
+  Object.assign(snake, { cells: [[8, 3], [9, 3], [10, 3]], dir: 3, turns: [] }); // heading left
   s.food = [[hx - 1, hy]];
   assert.deepEqual(SN.tick(s, () => 0.99).ate, [0]);
   SN.tick(s); SN.tick(s);
   assert.equal(snake.cells.length, 5);
-  assert.equal(SN.steer(s, 0, 1), true);
-  SN.tick(s);
-  assert.equal(snake.dir, 3, 'a snake cannot turn back on itself');
+  assert.equal(SN.steer(s, 0, 1), false, 'a snake cannot turn back on itself');
+  assert.equal(SN.steer(s, 0, 3), false, 'the way it already goes is not a turn');
   assert.equal(SN.steer(s, 0, 7), false);
+  // two quick turns wait in line, one for each tick: up, then right (back along the next row)
+  const q = SN.newRound(1, 12, 6, {}, () => 0), quick = q.snakes[0];
+  Object.assign(quick, { cells: [[6, 3], [7, 3], [8, 3]], dir: 3, turns: [] });
+  assert.equal(SN.steer(q, 0, 0), true);
+  assert.equal(SN.steer(q, 0, 1), true);
+  SN.tick(q);
+  assert.deepEqual(quick.cells[0], [6, 2], 'the first turn');
+  SN.tick(q);
+  assert.deepEqual(quick.cells[0], [7, 2], 'the second turn, not lost');
+  assert.equal(quick.alive, true);
   for (let k = 0; k < 12 && snake.alive; k++) SN.tick(s);
   assert.equal(snake.alive, false, 'the wall');
   assert.deepEqual(snake.cells, [], 'a dead snake leaves the sheet');
   // head to head: both die. In trails mode the lines stay.
   const t = SN.newRound(2, 9, 5, { trails: true }, () => 0);
-  t.snakes[0].cells = [[3, 2]]; t.snakes[0].dir = t.snakes[0].want = 1;
-  t.snakes[1].cells = [[5, 2]]; t.snakes[1].dir = t.snakes[1].want = 3;
+  t.snakes[0].cells = [[3, 2]]; t.snakes[0].dir = 1;
+  t.snakes[1].cells = [[5, 2]]; t.snakes[1].dir = 3;
   assert.deepEqual(SN.tick(t).died, [0, 1]);
   assert.equal(t.snakes[0].cells.length, 1);
   // bots that look one square ahead: the round ends, and no two living snakes ever share a square
@@ -1021,6 +1030,12 @@ test('bomb maze: free corners, walking square by square, blasts that stop at pil
   for (let k = 0; k < 40; k++) BM.step(s, 1 / 60);
   assert.equal(a.range, 3, 'walking over a find takes it');
   assert.equal(BM.walk(s, 0, 9), false);
+  // a flick: walk and stand before the next step still moves one square, and only one
+  BM.walk(s, 0, -1);
+  Object.assign(a, { x: 2, y: 0, px: 2, py: 0, to: null });
+  BM.walk(s, 0, 1); BM.walk(s, 0, -1);
+  for (let k = 0; k < 40; k++) BM.step(s, 1 / 60);
+  assert.equal(a.px, 3, 'one square for one flick');
 });
 
 // ---------- Carrom ----------

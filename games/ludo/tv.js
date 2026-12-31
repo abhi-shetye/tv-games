@@ -128,7 +128,7 @@ export default function start(ctx) {
   function settle(text, buzz) {
     need = 'wait';
     update(text, buzz);
-    later(1500, () => turnStart(L.endRoll(s, roll)));
+    later(1100, () => turnStart(L.endRoll(s, roll)));
   }
 
   function doMove(piece) {
@@ -158,7 +158,7 @@ export default function start(ctx) {
       if (moves.length === 1) {
         need = 'wait';
         update(`${cur().name} rolled a ${roll}.`);
-        return later(700, () => doMove(moves[0]));
+        return later(500, () => doMove(moves[0]));
       }
       need = 'move';
       update(`${cur().name} rolled a ${roll} and picks a piece to move.`);

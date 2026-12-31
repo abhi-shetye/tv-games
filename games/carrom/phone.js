@@ -3,7 +3,7 @@
 import { h, token } from '../../kit/pieces.js';
 
 const TRAVEL = 90; // px of pull for a full-power shot
-const SEND_MS = 40;
+const SEND_MS = 16; // the aim line on the TV follows the thumb
 
 export default function start(ctx) {
   const say = h('p', { class: 'game-say', role: 'status', text: 'Setting up the board.' });
@@ -19,7 +19,7 @@ export default function start(ctx) {
 
   function sendAim(aim) {
     clearTimeout(timer);
-    const go = () => { sentAt = performance.now(); ctx.send({ aim }); };
+    const go = () => { sentAt = performance.now(); ctx.send({ aim }, true); }; // an aim is replaced by the next one
     if (aim === null || performance.now() - sentAt >= SEND_MS) go(); else timer = setTimeout(go, SEND_MS);
   }
   function setPull(x, y) {

@@ -52,7 +52,7 @@ export default function start(ctx) {
     const b = k === 3 || sy > 0.6 ? 1 : 0;
     if (x === sent.x && b === sent.b) return;
     sent = { x, b };
-    ctx.send(sent);
+    ctx.send(sent, true);
   }
   function use() { if (view?.item && view.phase === 'race' && !view.finished) ctx.send({ use: 1 }); }
 
@@ -78,7 +78,7 @@ export default function start(ctx) {
     if (!v || typeof v !== 'object') return;
     view = v;
     if (v.buzz) ctx.buzz(v.buzz);
-    if (v.sync) ctx.send(sent); // the TV lost track of this phone for a moment: say again what is held
+    if (v.sync) ctx.send(sent, true); // the TV lost track of this phone for a moment: say again what is held
     const racing = v.phase === 'race' && !v.finished, place = `${places(v.place - 1)} of ${v.of}`;
     pads.classList.toggle('idle', v.phase === 'result' || v.finished);
     item.el.textContent = racing && ITEMS[v.item] ? `Use ${ITEMS[v.item]}` : 'No item';

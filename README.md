@@ -14,7 +14,7 @@ network.
 
 ## In the box
 
-28 games, on four shelves. The host's phone shows them by kind.
+43 games, on four shelves. The host's phone shows them by kind.
 
 | Game | Kind | Players | What it is |
 |---|---|---|---|
@@ -29,12 +29,16 @@ network.
 | Sea Battle | Board | 2 | Hide your fleet on your phone, then take turns to shoot. A hit shoots again. |
 | Carrom | Board | 2 to 4 | Flick the striker to pocket the coins. Black 1, white 2, and 5 for the queen if you cover it. |
 | City Deeds | Board | 2 to 6 | Roll round the board, buy cities and collect rent. After 30 minutes the richest player wins. |
+| Mancala | Board | 2 | Sow the seeds round the board. End in your store to go again, and capture across from an empty pit. |
+| Mills | Board | 2 | Nine pieces each. Line up three to make a mill and take a piece from the other player. |
 | Bluff | Cards | 3 to 8 | Play cards face down and say what they are. Lie well, and call out the liars. |
 | Last Card | Cards | 2 to 8 | Match the suit or the number to shed your cards. Skip, Flip, +2 and Wild cards stir it up. |
 | Rummy | Cards | 2 to 6 | Draw one, discard one. Be the first with every card in a set or a run. |
 | Teen Patti | Cards | 3 to 8 | Three cards each. Bet blind or look first, and bluff for the pot. Chips only, no money. |
 | Tambola | Cards | 2 to 16 | The TV calls numbers. Mark your ticket and be first to claim a line or the full house. |
 | Memory Match | Cards | 2 to 6 | Turn over two cards a turn. Find a pair, keep it and go again. |
+| Sevens | Cards | 3 to 8 | Start from the sevens and build each suit up and down. The first to play every card wins. |
+| Twenty-One | Cards | 2 to 8 | Draw cards to get close to 21 without going over, and beat the dealer on the TV. Chips only, no money. |
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
 | Tap Sprint | Action | 2 to 12 | A sprint down the track. Tap left, right, left, right as fast as you can. |
 | Flap Race | Action | 2 to 10 | Tap to flap through the gaps in the towers. The last one in the air wins the round. |
@@ -44,8 +48,19 @@ network.
 | Tank Battle | Action | 2 to 8 | Tanks in a maze. Shots bounce off the walls, and one hit knocks you out. |
 | Bomb Maze | Action | 2 to 4 | Blow up crates, find longer blasts, and box the others in. The last one standing wins the round. |
 | Chalk Circuit | Action | 2 to 12 | Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet. |
+| Four Walls | Action | 2 to 4 | Guard your wall with a paddle. Let the ball through and you lose a life. The last wall standing wins. |
+| Rock Fall | Action | 2 to 10 | Rocks rain down, faster and faster. Dodge them. The last one standing takes the round. |
+| Tug of War | Action | 2 to 16 | Two teams, one rope. Tap left, right, left, right to pull the flag over your line. |
+| Mole Patch | Action | 2 to 8 | A mole pops out of a hole on the TV. Be the first to tap that hole on your phone. Do not tap the hedgehog. |
+| Reflex | Action | 2 to 16 | Wait for the signal, then tap first. Tap too soon and you come last. |
 | Quiz | Party | 2 to 16 | Ten questions, four answers, fifteen seconds each. Right and fast scores most. |
 | Draw & Guess | Party | 3 to 16 | One player draws a secret word on their phone. Everyone else races to guess it. |
+| Five Dice | Party | 2 to 8 | Everyone rolls at once: three rolls to fill a box on the score sheet. Twelve boxes, the best total wins. |
+| Pig | Party | 2 to 8 | Roll as often as you dare and bank the total. Roll a one and the turn is gone. First to 50 wins. |
+| Liar's Dice | Party | 2 to 6 | Hide your dice, bid on what the whole table holds, and call the bluff. Lose a call, lose a die. |
+| Word Scramble | Party | 2 to 16 | The TV shows a word with its letters mixed up. Type the word first to score most. |
+| Rock Paper Scissors | Party | 2 to 16 | Everyone picks in secret. Score a point for every player you beat. Seven rounds. |
+| Raja Mantri Chor Sipahi | Party | 4 | Four secret chits. The Mantri must find the Chor, or hand over the points. A game for exactly four. |
 
 When more people are in the room than a game takes, the ones who have waited longest play and the rest
 watch; the next game turns it round. In a game with turns the host has a "Skip this turn" button for a
@@ -60,18 +75,66 @@ House rules worth knowing:
   the striker and you lose a point.
 - **City Deeds** has no trading and no auctions. Short of money, your cheapest deeds go back to the bank
   at half price. After 30 minutes the round is finished and the richest player wins.
+- **Mancala** is Kalah: four seeds a pit, sown anticlockwise, never into the other player's store. A last
+  seed in an empty pit of your own captures the seeds across from it, if any lie there. The game ends when
+  one side is bare, and the other player keeps what is left on their side.
+- **Mills** is Nine Men's Morris. A piece in a mill is safe while that player has pieces outside one. With
+  three pieces left you may fly to any free point. Fewer than three pieces, or no move, loses; 50 slides in
+  a row without a mill is a draw.
 - **Teen Patti** is played for chips that exist only in that game. A player who runs out is lent more.
 - **Rummy** is one deal of seven cards; the phone sorts your sets and runs for you.
 - **Tambola**: the TV calls a number every six seconds, and says it aloud when sound is on and the TV's
   browser has a voice. Early five, each line and the full house are prizes.
+- **Sevens**: all 52 cards are dealt, and the Seven of hearts opens. You must play if you can; the TV passes
+  for you if you cannot. The first to play every card wins, and the rest rank by fewest cards left.
+- **Twenty-One** is seven hands with a bet of 10 chips on each. Everyone hits or stands at the same time,
+  within 20 seconds. The dealer draws to 17. A 21 with two cards wins 15, a win pays 10, and an equal total
+  returns the bet. No splitting and no doubling. The chips exist only in that game.
+- **Five Dice** has the Yacht score sheet: Ones to Sixes, Full House, Four of a Kind, Little Straight, Big
+  Straight, Choice and Five of a Kind. When the clock runs out, a player gets their best open box.
+- **Pig**: a 1 loses the turn total and the turn. The roll that takes you to 50 wins at once.
+- **Liar's Dice**: five dice each, and ones are not wild. A raise is more dice of any face, or as many of a
+  higher face. A true bid costs the caller a die, a lie costs the bidder. The last player with a die wins.
+- **Rock Paper Scissors**: you may change your pick until the 8 seconds are up. No pick scores nothing.
+- **Four Walls**: three lives a round. A wall with no player, or with no lives left, is solid. The ball gets
+  faster with every paddle hit.
+- **Rock Fall**: a faint mark on the edge shows where a rock comes in, half a second before it does. Later
+  in a round some rocks come in from the sides.
+- **Tug of War**: seats go left, right, left, right, and a team's pull is the average of its players, so
+  uneven teams are fair. The same hand twice is a slip. After 40 seconds the side the flag is on takes the round.
+- **Mole Patch**: 25 pops. The first tap on the mole scores 1, the first on the hedgehog loses 2, and an
+  empty hole loses 1 and locks your pad for a moment.
+- **Reflex**: five rounds. The time is measured on the TV, and the phones are never told of the signal. A
+  tap before it, or less than a tenth of a second after it, is a false start and scores nothing.
+- **Word Scramble**: eight words, 25 seconds each, with the first letter as a hint after 12 seconds. A
+  wrong guess costs nothing.
+- **Raja Mantri Chor Sipahi**: six rounds. The chits are worth Raja 1000, Mantri 800, Sipahi 500, Chor 0.
+  The Mantri names the Chor: right, and every chit pays its worth; wrong, and the Chor takes the Mantri's 800.
 - The action games other than Air Hockey and Chalk Circuit are a few short rounds with points.
 
 In the games with a stick and a button (Bumper Arena, Tank Battle, Bomb Maze) the stick starts on the left
 with the button on the right. "Move the stick to the right" swaps them, and the phone remembers
 the choice. A phone held sideways gets the stick at one end of the screen and the button at the other.
 
-The quiz questions are in `games/quiz/packs/general.json` and the drawing words in
-`games/draw-guess/words/general.json`. Edit those files to add your own. A question looks like
+The stick is made for a player who looks at the TV, not at the phone: its middle is wherever the thumb lands,
+and it follows a thumb that goes past full tilt, so the way back is always short. The games on a grid (Snake
+Arena, Light Trails, Bomb Maze) have a swipe pad in its place: a short swipe is a turn, and the next swipe
+starts where the thumb is, without lifting it. A tap on one side of the pad turns that way too. Snake Arena
+and Light Trails keep two quick turns in line, so a turn round a corner is never lost. In Bomb Maze you walk
+while the thumb is down and stand when it lifts.
+
+### If the controls feel late
+
+- Put the TV in **Game mode** (in its picture settings). Without it most TVs spend 50 to 100 ms on picture
+  processing, and that is more than everything this site adds together.
+- The lobby shows a number in ms beside every player: the time a message takes to the TV and back. On good
+  Wi-Fi it is under 20. If it is high or jumps about, move the phone or the TV to the 5 GHz band of the router.
+- Stick and touchpad moves go to the TV 60 times a second on a channel that has no queue: a packet that comes
+  late is dropped and never holds up the newer ones behind it. Buttons, cards and moves on a board use the
+  ordered channel, where nothing is lost.
+
+The quiz questions are in `games/quiz/packs/general.json`, the drawing words in
+`games/draw-guess/words/general.json` and the Word Scramble words in `games/word-scramble/words/general.json`. Edit those files to add your own. A question looks like
 `{ "q": "...", "options": ["four", "different", "answer", "texts"], "answer": 0 }`, where `answer` is the
 position of the right option, counted from 0. `node --test` checks both files.
 
@@ -187,9 +250,9 @@ What a game gets:
 |---|---|
 | `ctx.root`: your part of the page | `ctx.root`: your part of the page |
 | `ctx.players`: `[{ id, name, token, away }]` | `ctx.me`: `{ id, name, token }` |
-| `ctx.send(playerId, msg)`, `ctx.broadcast(msg)` | `ctx.send(msg)` |
+| `ctx.send(playerId, msg)`, `ctx.broadcast(msg)` | `ctx.send(msg)`, or `ctx.send(msg, true)` for the state of a stick |
 | `ctx.onInput((playerId, msg) => {})` | `ctx.onMessage((msg) => {})` |
-| `ctx.end(ranking)`, `ctx.sound.play(name)` | `ctx.pads` (stick, slide, press, hold, draw), `ctx.buzz(ms)` |
+| `ctx.end(ranking)`, `ctx.sound.play(name)` | `ctx.pads` (stick, dpad, slide, press, hold, draw), `ctx.buzz(ms)` |
 | return `{ sync(playerId), stop(), skip() }` | return `{ stop() }` |
 
 `skip()` is optional. A game with turns adds `turns: true` to its line in `games/index.js`; the host then
@@ -204,24 +267,29 @@ Three rules:
 - **Finish with a ranking.** `ctx.end([[first], [second, tiedSecond], [third]])`. The top three groups
   score 3, 2 and 1 on the evening's tally.
 
+`ctx.send(msg, true)` is for a message that says where a stick or a finger is now, and that the next such
+message replaces. It takes the channel with no queue, and the TV drops it if a newer one got there first. Never
+use it for something that must arrive (a button, a move): those go with plain `ctx.send(msg)`.
+
 Messages are JSON and must stay under 16 KB each. Put rules that can be tested without a screen in a
 `rules.js` beside the game and test them in `test/`. `kit/rules.js` has `shuffle` and `rankBy` (scores to a
 ranking), and `kit/pieces.js` has `rosterRow` (a row of the player list on the TV) and `countdown`.
 
 Most of a new game is already in the kit. A board game starts from `tvTable` in `kit/board.js` (the board,
 a status line and the player list). An action game starts from `rounds` in `kit/stage.js` (the canvas, the
-3-2-1 count, rounds and points) with `gamepad` or `buttonpad` from `kit/gamepad.js` on the phone. A card game
-uses `kit/cards.js`. The smallest examples to copy are `games/tap-sprint` and `games/four-row`.
+3-2-1 count, rounds and points) with `gamepad` or `buttonpad` from `kit/gamepad.js` on the phone. A game on a
+grid passes `four: true` to `gamepad` for the swipe pad (and `hold: true` when lifting the thumb means stop). A
+card game uses `kit/cards.js` and a dice game `kit/die.js`. The smallest examples to copy are `games/tap-sprint` and `games/four-row`.
 
 ## Where things are
 
 ```
 index.html   landing page        tv.html   the board        play.html   the controller
-kit/net.js     links between phones and TV (PeerJS)
+kit/net.js     links between phones and TV (PeerJS), with a second channel that has no queue for stick input
 kit/room.js    seats, host, who plays, tally, input checks (pure logic, tested)
 kit/tv.js      the board page    kit/phone.js   the controller page
-kit/pads.js    ready-made phone inputs: stick, touchpad, button, hold button, drawing pad
-kit/gamepad.js a stick with a button (or buttons alone), with the left or right switch and the sideways layout
+kit/pads.js    ready-made phone inputs: stick, swipe pad, touchpad, button, hold button, drawing pad
+kit/gamepad.js a stick or a swipe pad with a button (or buttons alone), with the left or right switch and the sideways layout
 kit/board.js   the TV layout of a board game, and boards made of squares
 kit/stage.js   the TV canvas of an action game: the loop, rounds and points
 kit/cards.js   playing cards    kit/die.js   a die

@@ -2,7 +2,7 @@
 import { gamepad } from '../../kit/gamepad.js';
 
 export default function start(ctx) {
-  const pad = gamepad(ctx, { button: 'Fire', hint: 'Drag to drive' }, (x, y) => ctx.send({ s: [x, y] }), () => ctx.send({ fire: 1 }));
+  const pad = gamepad(ctx, { button: 'Fire', hint: 'Drag to drive' }, (x, y) => ctx.send({ s: [x, y] }, true), () => ctx.send({ fire: 1 }));
 
   ctx.onMessage((v) => {
     if (!v || typeof v !== 'object') return;

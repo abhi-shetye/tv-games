@@ -5,8 +5,8 @@ import { h, token, tokenInfo, initialOf } from '../../kit/pieces.js';
 // Tuning. Distances are in island radii: the island starts with radius 1.
 const TARGET = 3; // round wins needed
 const BODY = 0.085; // disc radius
-const PUSH = 2.0, DRAG = 2.0; // steering force and friction; top speed is PUSH / DRAG radii a second
-const DASH = 1.4, DASH_WAIT = 2.5; // dash kick, and seconds before the next one
+const PUSH = 2.8, DRAG = 2.6; // steering force and friction; top speed is PUSH / DRAG radii a second, and a disc answers the stick in about 1 / DRAG seconds
+const DASH = 1.7, DASH_WAIT = 2.5; // dash kick, and seconds before the next one
 const BOUNCE = 1.3; // above 1, a collision adds a little energy: that is the "bumper"
 const HOLD = 5, SHRINK = 60; // seconds before the island starts to shrink, then seconds until it is gone
 const STEP = 1 / 60;

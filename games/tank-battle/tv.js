@@ -16,7 +16,7 @@ export default function start(ctx) {
     go: 'Go! Shots bounce off the walls. One hit and you are out.',
     out: (id) => !!s && !s.tanks[P.findIndex((p) => p.id === id)].alive,
     view: (id) => { const who = P.findIndex((p) => p.id === id); return { alive: !!s?.tanks[who].alive, left: s ? T.MAX_SHOTS - T.shotsOf(s, who) : T.MAX_SHOTS }; },
-    begin() { s = T.newRound(P.length, cols, rows); deaths = []; },
+    begin() { s = T.newRound(P.length, cols, rows); deaths = []; soundAt = 0; }, // the round clock starts again, so the tick's own clock must too
     step(t) {
       P.forEach((p, who) => { if (p.away) T.drive(s, who, 0, 0); }); // a phone that dropped out stands still
       const { died, bounced } = T.step(s, STEP);

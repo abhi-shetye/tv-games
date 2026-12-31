@@ -7,13 +7,17 @@ const PREFIX = 'tvgames-';
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels (no accidental words), no look-alikes
 export const PING_MS = 2000;
 export const DEAD_MS = 6000;
-// ponytail: one ordered channel for everything; add an unordered one for stick input if lag spikes show.
+// Two channels on one link. The first is PeerJS's own: in order, nothing lost, for everything that must arrive
+// (a button, a card, the room). The second, FAST, is ours and has no order: on Wi-Fi one late packet holds up
+// every packet behind it on an ordered channel, and a stick then freezes for a moment. On FAST a late packet holds
+// up nothing. Each FAST message carries a number, and the TV drops one that is older than the last it heard.
 const CHANNEL = { reliable: true, serialization: 'json' };
+const FAST = 'tvg-fast';
 
 // Raise this by one with every push that changes what the TV or a phone runs. A page left open, or one the
 // browser kept a copy of, still runs the old files: a phone like that showed an empty screen for a game it did
 // not know. The TV and each phone tell each other this number, and the older page calls freshen().
-export const VERSION = 5;
+export const VERSION = 6;
 
 // Fetch every file this page loaded again, past the browser's copies, then reload. False when that was tried in
 // the last 10 minutes, so two pages can never keep reloading each other.
@@ -47,6 +51,14 @@ function wrap(conn) {
     close() { try { conn.close(); } catch { /* already gone */ } },
   };
   conn.on('data', (msg) => link.onmessage?.(msg));
+  // The phone opens FAST on the same link. PeerJS would take any new channel for its own, so ours is caught first.
+  const pc = conn.peerConnection, theirs = pc?.ondatachannel;
+  if (pc) {
+    pc.ondatachannel = (e) => {
+      if (e.channel.label !== FAST) return theirs?.call(pc, e);
+      e.channel.onmessage = (m) => { try { link.onmessage?.(JSON.parse(m.data)); } catch { /* not ours */ } };
+    };
+  }
   conn.on('close', () => link.onclose?.());
   conn.on('error', () => link.onclose?.());
   return link;
@@ -94,7 +106,7 @@ const WHY = { 'peer-unavailable': 'missing', 'browser-incompatible': 'unsupporte
 // ponytail: no relay; add a TURN server to OPTS.config if phones on other networks must join.
 // on.open(): say hello now. on.message(msg): anything from the TV except pongs.
 export function joinRoom(code, on) {
-  let peer, conn, timer, waiting = false, asked = false, left = false, tries = 0, dialled = 0, lastPong = 0, lastBeat = Date.now();
+  let peer, conn, fast = null, seq = 0, timer, waiting = false, asked = false, left = false, tries = 0, dialled = 0, lastPong = 0, lastBeat = Date.now();
   const session = { state: 'connecting', rtt: null, send, poke, leave };
 
   function set(state) {
@@ -124,6 +136,11 @@ export function joinRoom(code, on) {
       if (c !== conn) return;
       tries = 0;
       lastPong = Date.now();
+      try { // without FAST everything still works, on the ordered channel
+        const dc = c.peerConnection.createDataChannel(FAST, { ordered: false });
+        dc.onopen = () => { if (c === conn) fast = dc; };
+        dc.onclose = () => { if (fast === dc) fast = null; };
+      } catch { /* an old browser: the ordered channel carries it all */ }
       set('open');
       on.open?.();
     });
@@ -140,6 +157,7 @@ export function joinRoom(code, on) {
     if (left) return;
     const old = conn;
     conn = null;
+    fast = null;
     try { old?.close(); } catch { /* already gone */ }
     set(session.state === 'open' ? 'retrying' : why); // a link that was open gets one redial before a reason shows
     clearTimeout(timer);
@@ -157,7 +175,15 @@ export function joinRoom(code, on) {
     } else if (!waiting && now - dialled > 10000) retry(asked ? 'blocked' : 'offline'); // a dial that never opened
   }, PING_MS);
 
-  function send(msg) { if (conn?.open) conn.send(msg); }
+  // newest: this message is the state of a stick or a touchpad, and a newer one replaces it. It goes on FAST with
+  // a number, so the TV can drop it when it comes in late. Everything else goes in order.
+  function send(msg, newest) {
+    if (!conn?.open) return;
+    if (!newest) return conn.send(msg);
+    const numbered = { ...msg, n: ++seq };
+    if (fast?.readyState === 'open') { try { return fast.send(JSON.stringify(numbered)); } catch { /* it just closed */ } }
+    conn.send(numbered);
+  }
 
   // Call when the page becomes visible again: dial now instead of waiting out the backoff.
   function poke() {

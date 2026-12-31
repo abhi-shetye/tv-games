@@ -3,7 +3,7 @@ import { h, token } from '../../kit/pieces.js';
 
 export default function start(ctx) {
   const say = h('p', { class: 'arena-say', role: 'status', text: 'Get ready.' });
-  const zone = ctx.pads.slide((x, y) => ctx.send({ p: [x, y] }), token(ctx.me.token, ctx.me.name), 'This is your half of the table');
+  const zone = ctx.pads.slide((x, y) => ctx.send({ p: [x, y] }, true), token(ctx.me.token, ctx.me.name), 'This is your half of the table');
   ctx.root.append(h('div', { class: 'arena-pads solo' }, say, zone.el));
 
   ctx.onMessage((v) => {

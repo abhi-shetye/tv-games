@@ -88,7 +88,7 @@ export default function start(ctx) {
   }
 
   function settle(res) {
-    if (s.winner == null) return later(1300, () => turnStart(res.again));
+    if (s.winner == null) return later(1000, () => turnStart(res.again));
     over = true;
     ctx.sound.play('win');
     update(`${P[res.who].name} reaches square ${s.last} and wins.`);
@@ -106,7 +106,7 @@ export default function start(ctx) {
     ctx.sound.play('tick');
     if (!res.jump) { update(`${who.name} rolled a ${roll} and moves to square ${res.landed}.`); return settle(res); }
     update(`${who.name} rolled a ${roll} and lands on square ${res.landed}.`);
-    later(800, () => {
+    later(650, () => {
       shown[res.who] = res.to;
       ctx.sound.play(res.jump === 'ladder' ? 'pickup' : 'skid');
       update(res.jump === 'ladder' ? `${who.name} climbs a ladder to square ${res.to}.` : `${who.name} slides down a snake to square ${res.to}.`);

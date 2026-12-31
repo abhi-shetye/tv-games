@@ -160,7 +160,7 @@ input.code { min-height: 4rem; font-family: var(--display); font-size: 1.75rem; 
 /* The shelf's tabs, one for each kind of game. The chosen one is filled and underlined, not only coloured. */
 .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1); margin-top: var(--s3); border-bottom: .125rem solid var(--line); }
 .tabs [role="tab"] { min-height: 3rem; padding: var(--s1); border: 0; border-radius: .5rem .5rem 0 0; background: transparent; color: var(--soft); font: 700 1rem/1.2 var(--body); cursor: pointer; touch-action: manipulation; }
-.tabs [role="tab"] .n { font-weight: 400; }
+.tabs [role="tab"] .n { display: block; font-weight: 400; font-size: .875rem; } /* the count sits under the name: "Action 14" is too long for one line on a phone */
 .tabs [role="tab"][aria-selected="true"] { background: var(--lead); color: var(--on-lead); text-decoration: underline; text-underline-offset: .25em; }
 [role="tabpanel"] { margin-top: var(--s3); }
 /* A game's picture (games/thumbs.js), 16 wide and 10 high. It is decoration: the name stands beside it. */
@@ -238,6 +238,19 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .stick .knob { position: absolute; left: 50%; top: 50%; width: 4.5rem; height: 4.5rem; margin: -2.25rem 0 0 -2.25rem; pointer-events: none; }
 .stick .knob .token { width: 100%; height: 100%; }
 .stick .hint { position: absolute; left: 0; right: 0; bottom: var(--s2); text-align: center; font-size: .875rem; color: var(--soft); pointer-events: none; }
+/* The swipe pad of the games on a grid: a chevron on each side marks the four ways. The way in use turns to ink
+   and the piece leans to it, so the phone shows at a glance what the TV was told. */
+.dpad .way { position: absolute; width: 1.375rem; height: 1.375rem; border: solid var(--line); border-width: .25rem .25rem 0 0; pointer-events: none; }
+.dpad .way.up { left: 50%; top: 13%; transform: translateX(-50%) rotate(-45deg); }
+.dpad .way.right { right: 13%; top: 50%; transform: translateY(-50%) rotate(45deg); }
+.dpad .way.down { left: 50%; bottom: 17%; transform: translateX(-50%) rotate(135deg); }
+.dpad .way.left { left: 13%; top: 50%; transform: translateY(-50%) rotate(-135deg); }
+.dpad[data-way="up"] .way.up, .dpad[data-way="right"] .way.right, .dpad[data-way="down"] .way.down, .dpad[data-way="left"] .way.left { border-color: var(--text); border-width: .375rem .375rem 0 0; }
+.dpad .knob { width: 3.5rem; height: 3.5rem; margin: -1.75rem 0 0 -1.75rem; transition: transform .08s; }
+.dpad[data-way="up"] .knob { transform: translateY(-1rem); }
+.dpad[data-way="right"] .knob { transform: translateX(1rem); }
+.dpad[data-way="down"] .knob { transform: translateY(1rem); }
+.dpad[data-way="left"] .knob { transform: translateX(-1rem); }
 .arena-pads .dash { grid-area: dash; height: 100%; font-size: 1.5rem; font-family: var(--display); font-weight: 400; touch-action: none; }
 
 /* Chalk Circuit on the phone: who you are and how you stand, the steering (two buttons or a stick), then the
@@ -378,7 +391,7 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
   .arena-say { grid-area: say; }
   .arena-hud { grid-area: hud; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: var(--s3); }
   .arena-hud .name { flex: 1; }
-  .arena canvas { grid-area: ring; height: calc(100vh - 12.5rem); }
+  .arena canvas { grid-area: ring; height: calc(100vh - 13.25rem); }
 }
 
 /* Chalk Circuit on the TV: the track fills the screen height, the standings stand in a column beside it. */
@@ -518,7 +531,9 @@ button.card[aria-pressed="true"] { transform: translateY(-.625rem); box-shadow: 
 
 /* ---------- Ludo ---------- */
 
-.die { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 8%; flex: none; width: 4.5rem; height: 4.5rem; padding: 14%; border: .125rem solid #7d7050; border-radius: .75rem; background: #fbf7ea; }
+/* The pips are tracks of the die itself, never padding: a padding in % is measured on the box round the die,
+   and in a wide row that left no room for the pips. */
+.die { display: grid; grid-template: repeat(3, 20%) / repeat(3, 20%); gap: 6%; place-content: center; flex: none; width: 4.5rem; height: 4.5rem; border: .125rem solid #7d7050; border-radius: .75rem; background: #fbf7ea; }
 .die span { border-radius: 50%; }
 .die span.on { background: #1c1a16; }
 .die.blank { background: transparent; border-style: dashed; border-color: var(--line); }
@@ -697,6 +712,52 @@ button.card.back:disabled { cursor: default; }
 .tp-mine .card .s { font-size: 2rem; }
 .tp-mine .big { margin: 0; font-weight: 700; }
 
+/* ---------- the TV, read from a sofa ---------- */
+
+/* Beside a board the news is a headline. While six players or fewer leave the room, the list is large too.
+   (A browser that does not know :has() keeps the small list.) */
+:root.tv .bg .status, :root.tv .bluff > .status, :root.tv .ludo-now .status, :root.tv .dg .status, :root.tv .quiz .status,
+:root.tv .rx .status, :root.tv .ws .status, :root.tv .rmc .status, :root.tv .race-say, :root.tv .arena .arena-say { font: 400 1.625rem/1.25 var(--display); letter-spacing: .01em; }
+:root.tv .bg .fine { font-size: 1.0625rem; }
+:root.tv :where(.roster:not(.many, .race-list):not(:has(li:nth-child(7)))) li { grid-template-columns: 3rem minmax(0, 1fr) auto auto; padding: .625rem 0; }
+:root.tv :where(.roster:not(.many, .race-list):not(:has(li:nth-child(7)))) .token { width: 3rem; height: 3rem; }
+:root.tv :where(.roster:not(.many, .race-list):not(:has(li:nth-child(7)))) .name { font-size: 1.375rem; }
+:root.tv :where(.roster:not(.many, .race-list):not(:has(li:nth-child(7)))) .pts { font-size: 1.75rem; }
+
+/* Last Card and Rummy: the stock and the top card are the whole table, so they are as big as the table allows. */
+:root.tv .bg.lc .bluff-table, :root.tv .bg.rm .bluff-table { margin-top: var(--s5); }
+:root.tv .bg.lc .bluff-zone, :root.tv .bg.rm .bluff-zone { gap: var(--s3); }
+:root.tv .bg.lc .bluff-zone .cards, :root.tv .bg.rm .bluff-zone .cards { min-height: 16rem; }
+:root.tv .bg.lc .bluff-zone .card, :root.tv .bg.rm .bluff-zone .card { width: 11rem; height: 15.5rem; border-width: .1875rem; border-radius: .875rem; font-size: 4.75rem; }
+:root.tv .bg.lc .bluff-zone .card .s, :root.tv .bg.rm .bluff-zone .card .s { font-size: 5rem; }
+:root.tv .bg.lc .bluff-zone .card.back, :root.tv .bg.rm .bluff-zone .card.back { box-shadow: inset 0 0 0 .625rem #0e241c, inset 0 0 0 .8125rem #8fbfa8; }
+:root.tv .bg.lc .bluff-zone .cards.stack .card + .card, :root.tv .bg.rm .bluff-zone .cards.stack .card + .card { margin-left: -10.5rem; }
+:root.tv .bg.lc .bluff-zone .card.lc { box-shadow: inset 0 0 0 .75rem var(--suit, #1c1a16); }
+:root.tv .bg.lc .bluff-zone .card.lc .r.word { font-size: 2.25rem; }
+:root.tv .bg.lc .bluff-zone .card.lc .s.all { font-size: 1.75rem; }
+:root.tv .bg.rm .bluff-zone .card.joker .s { font-size: 1.75rem; }
+:root.tv .bg.lc .bluff-zone .big, :root.tv .bg.rm .bluff-zone .big, :root.tv .bluff .bluff-zone .big { font-size: 1.5rem; }
+:root.tv .bg.lc .bluff-zone h2, :root.tv .bg.rm .bluff-zone h2, :root.tv .bluff .bluff-zone h2 { font-size: 1.125rem; }
+
+/* Bluff: the three piles fill the middle of the screen, and the seats under them are large. */
+:root.tv .bluff { gap: var(--s5); }
+:root.tv .bluff .bluff-zone .cards { min-height: 12.5rem; }
+:root.tv .bluff .bluff-zone .card { width: 8rem; height: 11.25rem; border-radius: .625rem; font-size: 3.5rem; }
+:root.tv .bluff .bluff-zone .card .s { font-size: 3.75rem; }
+:root.tv .bluff .bluff-zone .card.want { font-size: 4.5rem; }
+:root.tv .bluff .bluff-zone .cards.stack .card + .card { margin-left: -7.5rem; }
+:root.tv .bluff .bluff-zone .cards.played .card + .card { margin-left: -3rem; }
+:root.tv .bluff-seats .token { width: 3.5rem; height: 3.5rem; }
+:root.tv .bluff-seats .name, :root.tv .bluff-seats .count { font-size: 1.25rem; }
+
+/* Teen Patti with four players or fewer: every hand is large. */
+:root.tv .tp-seats:not(:has(.tp-seat:nth-child(5))) .card { width: 4.5rem; height: 6.25rem; border-radius: .5rem; font-size: 1.875rem; }
+:root.tv .tp-seats:not(:has(.tp-seat:nth-child(5))) .card .s { font-size: 2rem; }
+:root.tv .tp-seats:not(:has(.tp-seat:nth-child(5))) .card + .card { margin-left: -1.875rem; }
+:root.tv .tp-seats:not(:has(.tp-seat:nth-child(5))) .who .token { width: 2.5rem; height: 2.5rem; }
+:root.tv .tp-seats:not(:has(.tp-seat:nth-child(5))) .name { font-size: 1.25rem; }
+:root.tv .tp-seats:not(:has(.tp-seat:nth-child(5))) { margin-top: var(--s4); }
+
 /* ---------- Tambola ---------- */
 
 /* The board of 90: a number is tan until it is called, then cream with an ink rim. */
@@ -747,7 +808,7 @@ button.card.back:disabled { cursor: default; }
 .cr-controls[hidden] { display: none; }
 .cr-controls label { font-weight: 700; }
 .cr-controls input[type="range"] { width: 100%; height: 3rem; margin: 0; accent-color: var(--lead); touch-action: pan-y; }
-.cr-pull { height: min(46vh, 19rem); min-height: 11rem; }
+.cr-pull { height: min(100vh - 27rem, 19rem); height: min(100dvh - 27rem, 19rem); min-height: 11rem; } /* the whole screen without a scroll: the line on top, the slider, the pad, the score */
 
 /* ---------- City Deeds ---------- */
 
@@ -788,3 +849,413 @@ button.card.back:disabled { cursor: default; }
   .cr-controls input[type="range"] { grid-area: slider; align-self: start; }
   .cr-pull { grid-area: pad; height: max(9rem, 100vh - 14.5rem); height: max(9rem, 100dvh - 14.5rem); min-height: 0; }
 }
+
+/* ---------- Mancala ---------- */
+
+/* On the TV: a wooden board, wider than it is high. Each pit shows its seeds, and beside it, on the wood, their
+   number. The far side belongs to the second player; each name stands at the end where that player's store is. */
+@media (min-width: 900px) { .bg.man { grid-template-columns: minmax(0, 1fr) 20rem; } }
+.man-board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--s2) var(--s3); padding: var(--s3) var(--s4); border-radius: 1.5rem; background: #b89468; color: #1c1a16; box-shadow: 0 .375rem 0 rgba(14, 36, 28, .5); }
+.man-board svg { display: block; width: 100%; }
+.man-side { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+.man-side.far { grid-row: 1; }
+.man-side.near { grid-row: 4; flex-direction: row-reverse; }
+.man-side .token { flex: none; width: 2.25rem; height: 2.25rem; }
+.man-side.now span::before { content: "\25B8\00A0"; }
+.man-n { font: 400 2.5rem/1 var(--display); }
+.man-pit { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: var(--s1); }
+.man-pit.far { grid-row: 2; }
+.man-pit.near { grid-row: 3; }
+.man-store { grid-row: 2 / 4; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: var(--s3) 0 var(--s2); border-radius: 2rem; background: #8b6b52; color: #f6efdd; }
+.man-store.far { grid-column: 1; }
+.man-store.near { grid-column: 8; }
+.man-store .man-n { font-size: 4rem; }
+
+/* On a phone: the board from your side. Your six pits are the buttons: a cream ring marks a pit you may sow, an
+   ink edge the pit that was sown last. The stores lie at the ends, yours to the right, as the seeds run. */
+.man-pad { --focus: #1c1a16; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .25rem; width: calc(100% + 2rem); max-width: 30rem; margin: var(--s3) 0 0 50%; padding: .375rem; background: #b89468; color: #1c1a16; transform: translateX(-50%); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.man-end { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: var(--s2); min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.man-end.them { flex-direction: row-reverse; } /* the number first: their store is on your left */
+.man-sq { display: grid; place-items: center; min-width: 0; min-height: 3rem; margin: 0; padding: 0; border: 0; border-radius: .75rem; background: #8b6b52; color: #f6efdd; font: 400 1.5rem/1 var(--display); }
+.man-end .man-sq { flex: none; width: 4.5rem; font-size: 1.75rem; }
+button.man-sq { min-height: 4.5rem; font-size: 2rem; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.man-sq.last { box-shadow: inset 0 0 0 .25rem #1c1a16; }
+button.man-sq:not(:disabled) { box-shadow: inset 0 0 0 .1875rem #f6efdd; cursor: pointer; }
+button.man-sq:focus-visible { outline-offset: 0; }
+.game-say:has(+ .man-pad) { min-height: 5.25rem; } /* room for three lines, so the pits do not move under a thumb */
+/* A phone held sideways: the board as it lies on the table, a store at each end and the two rows between them. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .man-pad { grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; max-width: none; margin-left: 0; transform: none; }
+  .man-end, .man-end.them { grid-row: 1 / 3; flex-direction: column; justify-content: center; font-size: .875rem; line-height: 1.2; text-align: center; }
+  .man-end.them { grid-column: 1; }
+  .man-end.you { grid-column: 8; }
+  .man-end .man-sq { width: 100%; }
+  button.man-sq { min-height: 3.5rem; }
+  .game-say:has(+ .man-pad) { min-height: 3rem; }
+}
+
+/* ---------- Mills ---------- */
+
+/* The sheet with its three squares is a picture. Over it lies a board of 7 by 7 squares with no lines of its own,
+   and 24 of them are the points. A big dot = you may go here. A ring = a piece you may pick up, or take. A thick
+   ring on green = the piece you picked up. A broken ring = the last move. The vermilion line and rings = a new mill. */
+.mil-sheet { position: relative; width: 100%; -webkit-user-select: none; user-select: none; }
+.mil-sheet > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+:root:not(.tv) .mil-sheet { width: calc(100% + 2rem); max-width: 30rem; margin: var(--s3) 0 0 50%; transform: translateX(-50%); }
+.mil-sheet .gb { position: relative; gap: 0; padding: 0; background: none; }
+.mil-sheet .gb > * { padding: 11%; background: none; }
+.mil-sheet .gb .token { position: relative; } /* above the ring's green ground */
+.mil-sheet .gb > .can:empty::after { width: 36%; height: 36%; } /* much bigger than the dot every point has */
+.mil-sheet .gb > .can:not(:empty)::after { width: 96%; height: 96%; } /* a piece you may take: the same ring as a piece you may pick up */
+.mil-sheet .gb > .last, .mil-sheet .gb > .mill, .mil-sheet .gb > .pick, .mil-sheet .gb > .sel { box-shadow: none; }
+.mil-sheet .gb > .last::before, .mil-sheet .gb > .mill::before, .mil-sheet .gb > .pick::before, .mil-sheet .gb > .sel::before { content: ""; position: absolute; inset: 2%; border: .1875rem dashed #1c1a16; border-radius: 50%; }
+.mil-sheet .gb > .mill::before { border: .25rem solid #a82d17; }
+.mil-sheet .gb > .pick::before { border: .1875rem solid #1c1a16; }
+.mil-sheet .gb > .sel::before { border: .3125rem solid #1c1a16; background: #8fbfa8; }
+
+/* ---------- Pig ---------- */
+
+/* On the TV: whose turn it is, the die and the turn total, as large as the table allows. */
+.bg.pg .bg-board { align-self: center; }
+.pg-table { display: grid; justify-items: center; gap: var(--s4); text-align: center; }
+.pg-who { display: flex; align-items: center; justify-content: center; gap: var(--s3); max-width: 100%; font: 400 2.5rem/1.1 var(--display); overflow-wrap: anywhere; }
+.pg-who .token { width: 3.5rem; height: 3.5rem; }
+.pg-row { display: flex; align-items: center; justify-content: center; gap: var(--s5); }
+:root.tv .pg-die .die { width: 12rem; height: 12rem; border-width: .25rem; border-radius: 1.75rem; box-shadow: 0 .5rem 0 rgba(14, 36, 28, .5); }
+.pg-die.bust .die { outline: .5rem solid var(--accent); outline-offset: .375rem; } /* the 1 that ended a turn */
+.pg-total { min-width: 2ch; font: 400 12rem/1 var(--display); }
+.pg-table .tag { font-size: 1.125rem; }
+/* A plain bar under each name: how far to the goal. Cream is banked; pale felt is this turn's total, still at risk. */
+.pg-bar { display: flex; height: .625rem; margin-top: .125rem; border-radius: .3125rem; background: var(--felt-800); overflow: hidden; }
+.pg-bar i { background: var(--cream); }
+.pg-bar i.risk { background: var(--felt-300); }
+:root.tv .pg .roster:has(li:nth-child(7)) li { padding: var(--s1) 0; } /* seven or eight players still fit the screen */
+/* On a phone: Roll and Bank side by side, tall enough for a thumb that does not look. */
+.pg-acts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin: var(--s3) 0; }
+.pg-acts .btn { min-height: clamp(4rem, 28vh, 7rem); font: 400 1.5rem/1.1 var(--display); }
+
+/* ---------- Liar's Dice ---------- */
+
+/* On the TV: the bid in very large print, then a seat for every player with their dice face down. */
+.ld { display: grid; gap: var(--s4); }
+.ld-top { display: grid; justify-items: center; gap: var(--s2); text-align: center; }
+.ld-bid { display: flex; align-items: center; justify-content: center; gap: var(--s4); min-height: 7rem; font: 400 7rem/1 var(--display); }
+:root.tv .ld-bid .die { width: 6rem; height: 6rem; }
+.ld-by { display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 2.25rem; font-size: 1.375rem; font-weight: 700; }
+.ld-by .token { width: 2.25rem; height: 2.25rem; }
+:root.tv .ld .status, :root.tv .fd .status { font: 400 1.625rem/1.25 var(--display); letter-spacing: .01em; }
+.ld .status { min-height: 2.5em; } /* room for two lines, so the seats do not jump when someone calls */
+.ld-seats { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: var(--s4) var(--s3); }
+.ld-seat { display: grid; justify-items: center; gap: var(--s2); min-width: 0; }
+.ld-seat .who { display: flex; align-items: center; gap: var(--s2); max-width: 100%; }
+.ld-seat .who .token { flex: none; width: 2.25rem; height: 2.25rem; }
+.ld-seat .name { min-width: 0; font-size: 1.375rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ld-seat .tag { flex: none; font-size: 1rem; }
+.ld-seat.now .token { outline: .25rem solid var(--text); outline-offset: .1875rem; border-radius: 50%; }
+.ld-seat.now .tag, .ld-seats.shown .tag { color: var(--text); }
+.ld-seat.away .token { opacity: .4; }
+.ld-seat .dice { display: flex; justify-content: center; gap: var(--s2); min-height: 3.75rem; }
+:root.tv .ld-seat .die { width: 3.75rem; height: 3.75rem; border-radius: .625rem; }
+.ld-seat .die.hit { outline: .25rem solid var(--accent); outline-offset: .125rem; } /* it counts for the bid: a ring round it, and the others fade */
+.ld-seats.shown .die:not(.hit) { opacity: .5; }
+.ld > .fine { max-width: none; text-align: center; }
+/* On a phone: your dice and the bid, and on your turn the picker: how many, which face, then Bid or Liar. */
+.ld-phone { display: grid; gap: var(--s3); }
+.ld-phone .game-say { min-height: 0; margin-bottom: var(--s2); }
+.ld-dice { display: flex; gap: var(--s2); margin-top: var(--s1); }
+.ld-dice .die { width: 3rem; height: 3rem; border-radius: .5rem; }
+.ld-now { margin-top: var(--s2); font-weight: 700; }
+.ld-now:empty { display: none; }
+.ld-pick { display: grid; gap: var(--s2); }
+.ld-step { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem; align-items: center; gap: var(--s2); text-align: center; }
+.ld-step .btn { min-height: 3.25rem; padding: 0; font: 400 1.75rem/1 var(--display); }
+.ld-n strong { font: 400 2rem/1 var(--display); }
+.ld-faces { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s1); }
+.ld-faces button { display: grid; place-items: center; min-height: 3.25rem; padding: 0; border: 0; border-radius: .5rem; background: transparent; box-shadow: inset 0 0 0 .125rem var(--hair); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ld-faces .die { width: 2.25rem; height: 2.25rem; border-radius: .375rem; }
+.ld-faces button[aria-pressed="true"] { background: var(--lead); box-shadow: 0 .1875rem 0 var(--lead-edge); } /* the face you bid: a filled key, and the Bid button says it */
+.ld-faces button[disabled] { opacity: .3; cursor: not-allowed; }
+.ld-pick .board-acts .btn { min-height: 3.5rem; }
+@media (max-width: 22.4rem) { .ld-faces { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* a narrow phone: two rows of three, so every key stays 48 px wide */
+
+/* ---------- Five Dice ---------- */
+
+/* On the TV: the score sheet is card stock ruled in ink, with a column for every player. The rows are tight, so
+   twelve boxes, the names and the totals fit the screen with eight players. */
+.fd { display: grid; gap: var(--s3); }
+.fd .game-head { align-items: center; min-height: 3rem; }
+.fd-sheet { width: min(100%, calc(13rem + var(--n, 4) * 11rem)); margin: 0 auto; border-radius: .375rem; background: var(--cream); color: var(--ink); box-shadow: 0 .375rem 0 rgba(14, 36, 28, .5); overflow: hidden; }
+.fd-sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.fd-sheet th, .fd-sheet td { height: 1.875rem; padding: 0 var(--s2); border-top: .0625rem solid #d9cdaa; border-left: .0625rem solid #d9cdaa; line-height: 1; overflow: hidden; }
+.fd-sheet th:first-child { width: 13rem; border-left: 0; text-align: left; white-space: nowrap; }
+.fd-sheet tbody th { font: 700 1.125rem/1 var(--body); }
+.fd-sheet td { text-align: center; font: 400 1.25rem/1 var(--display); }
+.fd-sheet thead th { height: 3.5rem; border-top: 0; font: 700 1rem/1.1 var(--body); }
+.fd-sheet thead .corner { padding-bottom: var(--s2); vertical-align: bottom; font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; color: #4a463d; }
+.fd-sheet thead .token { width: 1.75rem; height: 1.75rem; margin: 0 auto .125rem; }
+.fd-sheet thead .name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd-sheet thead .away .token { opacity: .4; }
+.fd-sheet tbody tr:first-child > *, .fd-sheet tr.lower > * { border-top: .125rem solid #7d7050; }
+.fd-sheet tfoot th, .fd-sheet tfoot td { height: 2.75rem; border-top: .1875rem solid #1c1a16; }
+.fd-sheet tfoot th { font: 400 1.25rem/1 var(--display); }
+.fd-sheet tfoot td { font-size: 2rem; }
+.fd-sheet td.new { box-shadow: inset 0 0 0 .1875rem #1c1a16; } /* filled in this round: an ink ring */
+.fd-sheet td.lead { box-shadow: inset 0 -.3125rem 0 #a82d17; } /* the best total: a rule under it */
+/* On a phone: five dice to tap, the Roll button, then the open boxes in two columns, best first. */
+.fd-phone { display: grid; gap: var(--s2); }
+.fd-phone .game-say { min-height: 2.75rem; font-size: 1.0625rem; line-height: 1.3; }
+.fd-dice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .375rem; margin: var(--s1) 0 var(--s2); }
+.fd-die { display: grid; justify-items: center; align-content: start; gap: .125rem; min-height: 3rem; padding: .25rem .125rem; border: 0; border-radius: .5rem; background: transparent; color: var(--text); font: 700 .75rem/1 var(--body); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.fd-die .die { width: 100%; max-width: 3.5rem; height: auto; aspect-ratio: 1; border-radius: .625rem; }
+.fd-die[aria-pressed="true"] { box-shadow: inset 0 0 0 .1875rem var(--text); } /* a kept die: a frame round it and the word under it */
+.fd-die[disabled] { cursor: default; }
+.fd-kept { min-height: 1em; }
+.fd-go { min-height: 3.25rem; font: 400 1.25rem/1.1 var(--display); }
+.fd-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .375rem; }
+.fd-box { justify-content: space-between; min-height: 3rem; padding: var(--s1) .625rem; font-size: .9375rem; line-height: 1.15; text-align: left; }
+.fd-box strong { flex: none; font: 400 1.25rem/1 var(--display); }
+.fd-pick .fine { margin-top: var(--s2); }
+/* A phone held sideways: the dice on the left and the choices on the right. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .ld-phone, .fd-phone { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s4); align-items: start; }
+  .fd-boxes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fd-box { flex-direction: column; justify-content: center; gap: 0; padding: var(--s1); font-size: .8125rem; text-align: center; }
+}
+
+/* ---------- Sevens ---------- */
+
+/* On the TV: the news as a headline over the table, and beside them the players with the cards they have left.
+   The table is a row for each suit with 13 places, the Ace to the King. A card that is down lies in its place,
+   an empty place is a faint outline, and .last is the card played last. */
+.sv { display: grid; gap: var(--s4); }
+.sv-say { min-height: 2.5em; font: 400 1.625rem/1.25 var(--display); letter-spacing: .01em; }
+.sv-table { display: grid; gap: var(--s2); }
+.sv-row { display: grid; grid-template-columns: 2rem repeat(13, minmax(0, 1fr)); align-items: center; gap: .375rem; }
+.sv-row .suit { font-size: 1.75rem; line-height: 1; text-align: center; }
+.sv-row .gap { aspect-ratio: 13 / 18; border: .125rem solid var(--hair); border-radius: .375rem; }
+:root.tv .sv-row .card { width: auto; height: auto; aspect-ratio: 13 / 18; border-radius: .375rem; font-size: 1.625rem; }
+:root.tv .sv-row .card .s { font-size: 1.625rem; }
+.sv-row .card.last { outline: .25rem solid var(--accent); outline-offset: .0625rem; }
+@media (min-width: 900px) { .sv { grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--s5); align-items: start; } }
+
+/* On a phone: your hand, a row for each suit. A card you may play is raised; on your turn (.mine) the cards
+   that do not fit are dimmed. */
+.sv-hand { display: grid; gap: var(--s2); margin-top: var(--s2); }
+.sv-suit { display: flex; flex-wrap: wrap; gap: .375rem; }
+.sv-suit .card { width: 3rem; height: 4rem; }
+.sv-suit button.card:disabled { cursor: default; }
+.sv-suit button.card:not(:disabled) { transform: translateY(-.25rem); box-shadow: 0 .25rem 0 var(--lead); }
+.sv-hand.mine button.card:disabled { opacity: .45; }
+.sv-hand + .fine { margin-top: var(--s3); }
+
+/* ---------- Twenty-One ---------- */
+
+/* On the TV: the dealer's hand and the news at the top, then a seat for every player, four to a row. Cards lie
+   side by side and get narrower when a hand grows long. .few = four players or fewer: one row of larger seats.
+   A hand that is bust has a line struck through it; a hand that wins has a rule under its total. */
+.to { display: grid; gap: var(--s4); }
+.to-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s5); align-items: start; min-height: 8.5rem; }
+.to-say { margin-top: var(--s2); font: 400 1.625rem/1.25 var(--display); letter-spacing: .01em; }
+.to-dealer { display: flex; align-items: center; gap: var(--s4); }
+.to-dealer .sum { display: grid; flex: none; gap: var(--s1); width: 10rem; }
+.to-dealer .sum b { font: 400 4rem/1 var(--display); }
+.to-dealer .cards, .to-seat .cards, .to-mine, .to-sum .cards { display: flex; gap: .375rem; min-width: 0; }
+.to-dealer .cards { flex: 1; } /* a row of cards takes the room it is given: left to its own width it shrinks to the letters, and the cards with it */
+.to-seat .cards, .to-sum .cards { width: 100%; }
+:root.tv .to-dealer .card { flex: 0 1 4.5rem; min-width: 0; width: auto; height: 6.25rem; font-size: 1.875rem; }
+:root.tv .to-dealer .card .s { font-size: 2rem; }
+.to-seats { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: var(--s4) var(--s3); }
+.to-seat { display: grid; justify-items: center; align-content: start; gap: var(--s1); min-width: 0; text-align: center; }
+.to-seat .who { display: flex; align-items: center; gap: var(--s2); max-width: 100%; }
+.to-seat .who .token { flex: none; width: 1.75rem; height: 1.75rem; }
+.to-seat .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.to-seat .cards { position: relative; justify-content: center; max-width: 100%; }
+:root.tv .to-seat .card { flex: 0 1 3.25rem; min-width: 0; width: auto; height: 4.5rem; border-radius: .375rem; font-size: 1.375rem; }
+:root.tv .to-seat .card .s { font-size: 1.5rem; }
+.to-seat .sum { display: flex; align-items: baseline; justify-content: center; gap: var(--s2); }
+.to-seat .sum b { font: 400 1.75rem/1.1 var(--display); }
+.to-seat .chips { font-size: .9375rem; color: var(--soft); }
+.to-seat.bust .cards::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - .125rem); height: .25rem; border-radius: .125rem; background: #a82d17; transform: rotate(-9deg); } /* the accent as it is printed on card stock */
+.to-seat.won .sum b { box-shadow: 0 .25rem 0 var(--text); }
+.to-seat.won .sum .tag { color: var(--text); }
+.to-seat.away .token { opacity: .4; }
+:root.tv .to-seats.few .card { flex-basis: 4.5rem; height: 6.25rem; border-radius: .5rem; font-size: 1.875rem; }
+:root.tv .to-seats.few .card .s { font-size: 2rem; }
+.to-seats.few .who .token { width: 2.5rem; height: 2.5rem; }
+.to-seats.few .name { font-size: 1.25rem; }
+.to-seats.few .sum b { font-size: 2.5rem; }
+.to-seats.few .chips { font-size: 1.0625rem; }
+
+/* On a phone: your cards, what they count beside the dealer's open card, and the two buttons under the thumbs.
+   The rows keep their height, so a new card never moves the buttons. */
+.to-pad { display: grid; gap: var(--s3); }
+.to-pad .game-say { min-height: 3.6rem; } /* two lines */
+.to-mine { min-height: 5.5rem; }
+.to-mine .card { flex: 0 1 4rem; min-width: 0; width: auto; height: 5.5rem; font-size: 1.75rem; }
+.to-mine .card .s { font-size: 1.875rem; }
+.to-sums { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--s4); min-height: 5rem; }
+.to-sum { display: grid; gap: var(--s1); min-width: 0; }
+.to-sum b { font: 400 3.5rem/1 var(--display); }
+.to-sum .card { flex: 0 1 2.5rem; min-width: 0; width: auto; height: 3.5rem; font-size: 1.125rem; }
+.to-sum .card .s { font-size: 1.25rem; }
+.to-keys { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+.to-key { min-height: 5.5rem; font: 400 1.75rem/1 var(--display); touch-action: none; }
+/* A phone held sideways: the cards on the left, the two buttons on the right. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .to-pad { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "head head" "mine keys" "sums keys" "foot foot"; gap: var(--s2) var(--s3); }
+  .to-pad > .game-head { grid-area: head; }
+  .to-mine { grid-area: mine; }
+  .to-sums { grid-area: sums; }
+  .to-keys { grid-area: keys; }
+  .to-pad > .fine { grid-area: foot; }
+}
+
+/* ---------- Rock Paper Scissors ---------- */
+
+/* A chit: a cream square of card stock with a hand drawn on it in ink (games/rock-paper-scissors/art.js), in
+   every scheme. .back = it lies face down (picked, not yet shown); .none = no chit there. --chit is its width. */
+.rps-chit { display: block; flex: none; width: var(--chit, 4rem); max-width: 100%; aspect-ratio: 1; border: .125rem solid #7d7050; border-radius: .5rem; background: #f6efdd; }
+.rps-chit svg { display: block; width: 100%; height: 100%; }
+.rps-chit.back { border-color: #f6efdd; background: #0e241c; box-shadow: inset 0 0 0 .3125rem #0e241c, inset 0 0 0 .4375rem #8fbfa8; }
+.rps-chit.none { border: .1875rem dashed var(--line); background: transparent; }
+
+/* On the TV: the news as a headline, then a seat for every player: the chit, its word and the points it won,
+   the player and their total. One row for four players or fewer (.few), two rows for more; .many = more than 8.
+   .best = the most points of the round. */
+.rps { display: grid; gap: var(--s4); }
+.rps-say { min-height: 2.5em; font: 400 1.625rem/1.25 var(--display); letter-spacing: .01em; }
+.rps-seats { --chit: 7rem; display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: var(--s4) var(--s3); }
+.rps-seats.few { --chit: 13rem; }
+.rps-seats.many { --chit: 6rem; }
+.rps-seat { display: grid; justify-items: center; align-content: start; gap: var(--s1); min-width: 0; text-align: center; }
+.rps-seat .word { min-height: 1.5em; font-size: 1.25rem; font-weight: 700; line-height: 1.5; }
+.rps-seat .word b { margin-left: var(--s2); font: 400 1.5rem/1 var(--display); }
+.rps-seat .who { display: flex; align-items: center; gap: var(--s2); max-width: 100%; }
+.rps-seat .who .token { flex: none; width: 1.75rem; height: 1.75rem; }
+.rps-seat .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rps-seat .pts { color: var(--soft); line-height: 1.3; }
+.rps-seat.away .token { opacity: .4; }
+.rps-seat.best .rps-chit { outline: .25rem solid var(--accent); outline-offset: .1875rem; }
+.rps-seats.few .word { font-size: 1.75rem; }
+.rps-seats.few .word b { font-size: 2.25rem; }
+.rps-seats.few .who .token { width: 2.5rem; height: 2.5rem; }
+.rps-seats.few .name, .rps-seats.few .pts { font-size: 1.25rem; }
+
+/* On a phone: three buttons side by side, each a chit with its word. The one you picked is filled and says so. */
+.rps-keys { --chit: 4.5rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s3); }
+.rps-key { flex-direction: column; gap: var(--s2); min-height: 11rem; padding: var(--s3) var(--s1); font-size: 1.125rem; touch-action: none; }
+.rps-key .tag { min-height: 1.3em; color: inherit; }
+.rps-key[aria-pressed="true"] { background: var(--lead); color: var(--on-lead); box-shadow: 0 .1875rem 0 var(--lead-edge); }
+.rps-key[aria-pressed="false"][aria-disabled="true"] .rps-chit { opacity: .45; }
+.rps-keys + .fine { margin-top: var(--s3); }
+@media (orientation: landscape) and (max-height: 30rem) {
+  .rps-keys { --chit: 3rem; }
+  .rps-key { min-height: 7.5rem; padding: var(--s2) var(--s1); }
+}
+
+/* ---------- Four Walls ---------- */
+
+/* The paddle slides one way only, so the piece under the finger keeps to that way too. */
+.fw-ud .stick.slide .knob { left: 50% !important; }
+.fw-lr .stick.slide .knob { top: 50% !important; }
+
+/* ---------- Mole Patch ---------- */
+
+/* On a phone: the patch as nine buttons in a square, placed as the holes on the TV. A button is a cream square
+   with an ink hole. While the pad is locked its buttons take the kit's dim, switched-off look. */
+.mp { display: grid; justify-items: center; gap: var(--s3); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.mp .arena-say { width: 100%; }
+.mp-pad { display: grid; grid-template-columns: repeat(3, minmax(4.5rem, 1fr)); grid-template-rows: repeat(3, minmax(4.5rem, 1fr)); gap: var(--s2); width: min(100%, 100vh - var(--chrome, 12.75rem) - 4rem); width: min(100%, 100dvh - var(--chrome, 12.75rem) - 4rem); min-width: 14.5rem; max-width: 26rem; aspect-ratio: 1; }
+.mp-hole { min-height: 0; padding: 0; border-radius: .5rem; background: #fbf7ea; box-shadow: inset 0 0 0 .125rem #7d7050, 0 .1875rem 0 #7d7050; touch-action: none; }
+.mp-hole:active { box-shadow: inset 0 0 0 .125rem #7d7050, 0 .0625rem 0 #7d7050; }
+.mp-hole::after { content: ""; width: 64%; aspect-ratio: 2 / 1; border-radius: 50%; background: #1c1a16; }
+.mp-hole[aria-disabled="true"]::after { background: var(--hair); }
+/* A phone held sideways: the words on the left, the square as tall as the screen allows on the right. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .mp { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .mp-pad { gap: var(--s1); width: calc(100vh - var(--chrome, 8.25rem)); width: calc(100dvh - var(--chrome, 8.25rem)); min-width: 14rem; }
+}
+
+/* ---------- Reflex ---------- */
+
+/* The field is dark felt while everyone waits. At the signal the whole of it turns vermilion and says TAP!, in
+   one step with no fade. After the round it holds the order, with each player's time. */
+.rx { display: grid; gap: var(--s4); }
+.rx-field { display: grid; align-content: center; justify-items: center; min-height: 16rem; padding: var(--s3) var(--s4); border-radius: .375rem; background: var(--felt-800); }
+.rx-field.go { background: var(--accent); color: var(--on-accent); }
+.rx-word { font: 400 4rem/1 var(--display); text-align: center; }
+.rx-field.go .rx-word { font-size: 13rem; }
+.rx-order { width: 100%; max-width: 34rem; }
+.rx-order li { display: grid; grid-template-columns: 4rem 2.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding: var(--s1) 0; border-bottom: .0625rem solid var(--hair); font-size: 1.5rem; }
+.rx-order .place, .rx-order .time { font-family: var(--display); }
+.rx-order .token { width: 2.5rem; height: 2.5rem; }
+.rx-order .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* More than 8 players: two columns of shorter rows, read downwards. */
+.rx-order.many { max-width: none; columns: 2; column-gap: var(--s5); }
+.rx-order.many li { break-inside: avoid; grid-template-columns: 3rem 2rem minmax(0, 1fr) auto; gap: var(--s2); font-size: 1.1875rem; }
+.rx-order.many .token { width: 2rem; height: 2rem; }
+@media (min-width: 900px) {
+  .rx { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s5); align-items: start; }
+  .rx-field { height: calc(100vh - 16rem); } /* the field fills the screen under the header */
+}
+
+/* ---------- Word Scramble ---------- */
+
+/* Letter tiles: cream squares with ink letters, on the TV and in both phone schemes. --n is the number of
+   letters. On the TV a second row is the answer: empty places (.gap) until the hint gives the first letter and
+   the end of the word gives the rest. */
+.ws { display: grid; gap: var(--s4); }
+.ws-tiles { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 3rem)); gap: var(--s1); margin-top: var(--s3); }
+.ws-tiles > * { display: grid; place-items: center; aspect-ratio: 1; border-radius: .25rem; background: #fbf7ea; color: #1c1a16; box-shadow: inset 0 0 0 .125rem #7d7050; font: 400 1.5rem/1 var(--display); text-transform: uppercase; }
+.ws-tiles > .gap { background: transparent; box-shadow: inset 0 0 0 .125rem var(--line); }
+:root.tv .ws-tiles { grid-template-columns: repeat(var(--n, 6), minmax(0, 5rem)); justify-content: center; gap: var(--s2); margin-top: var(--s5); }
+:root.tv .ws-tiles > * { border-radius: .375rem; box-shadow: 0 .375rem 0 rgba(14, 36, 28, .5); font-size: 3.25rem; }
+:root.tv .ws-tiles > .gap { box-shadow: inset 0 0 0 .1875rem var(--line); }
+:root.tv .ws-slots { margin-top: var(--s4); }
+:root.tv .ws-slots + .status { margin-top: var(--s5); }
+.ws-body { min-height: 5.5rem; margin-top: var(--s3); }
+.ws-body + .fine { margin-top: var(--s3); }
+.ws-note { min-height: 1.5em; margin-top: var(--s2); font-weight: 700; }
+.ws-got { font: 400 4.5rem/1.2 var(--display); color: var(--lead); } /* your place, as a big stamp */
+@media (min-width: 900px) { .ws { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s5); align-items: start; } }
+/* A phone held sideways: less air, so the box to type in stays on the screen. */
+@media (orientation: landscape) and (max-height: 30rem) { .ws-tiles, .ws-body { margin-top: var(--s2); } }
+
+/* ---------- Raja Mantri Chor Sipahi ---------- */
+
+/* A chit is a slip of cream paper, in every scheme. Open, it shows the role, its English word and its worth.
+   Folded (.folded), it is half as tall, its top half lies over the rest, and it says only "Secret". */
+.rmc { display: grid; gap: var(--s4); }
+.rmc-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
+.rmc-seat { display: grid; justify-items: center; align-content: start; gap: var(--s2); min-width: 0; text-align: center; }
+.rmc-seat .who { display: flex; align-items: center; justify-content: center; gap: var(--s2); max-width: 100%; }
+.rmc-seat .who .token { flex: none; width: 2.25rem; height: 2.25rem; }
+.rmc-seat .name { font-size: 1.1875rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rmc-seat.away .token { opacity: .4; }
+.rmc-seat > .tag { min-height: 1.5em; color: var(--text); }
+.rmc-gain { min-height: 1.2em; font: 400 1.75rem/1.2 var(--display); }
+.rmc-chit { position: relative; display: grid; align-content: center; justify-items: center; gap: .125rem; width: 100%; max-width: 10rem; height: 8rem; border-radius: .25rem; background: #fbf7ea; color: #1c1a16; box-shadow: inset 0 0 0 .125rem #7d7050; --soft: #4a463d; }
+.rmc-chit .role { font: 400 2rem/1.1 var(--display); }
+.rmc-chit .eng { color: #4a463d; line-height: 1.2; }
+.rmc-chit .worth { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+.rmc-chit.folded { align-content: end; height: 4rem; margin: 2rem 0; padding-bottom: .25rem; }
+.rmc-chit.folded::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%; border-radius: .25rem .25rem 0 0; background: #d9cdaa; box-shadow: inset 0 0 0 .125rem #7d7050; }
+/* The one thing that matters when the chits are opened: which of them was the Chor. */
+.rmc-seat.chor .rmc-chit { outline: .375rem solid var(--accent); outline-offset: .125rem; }
+
+/* On a phone: your own chit in large print, and for the Mantri the two names to pick from. */
+.rmc-mine { margin-top: var(--s3); }
+.rmc-mine .rmc-chit { max-width: 16rem; height: 7.5rem; }
+.rmc-mine .role { font-size: 3rem; }
+.rmc-mine .eng { font-size: 1.125rem; }
+.rmc-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--s3); }
+.rmc-picks:empty { display: none; }
+.rmc-picks .btn { min-width: 0; min-height: 4rem; padding: var(--s2); font-size: 1.1875rem; overflow-wrap: anywhere; }
+.rmc-picks ~ .fine { margin-top: var(--s3); }
+/* A phone held sideways: a low chit with its three words in one line, so the two names stay on the screen. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .rmc-mine, .rmc-picks { margin-top: var(--s2); }
+  .rmc-mine .rmc-chit { grid-auto-flow: column; justify-content: center; align-items: baseline; gap: var(--s3); max-width: none; height: 4rem; }
+  .rmc-mine .role { font-size: 2rem; }
+}
+@media (min-width: 900px) { .rmc { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s5); align-items: start; } }

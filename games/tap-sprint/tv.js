@@ -56,7 +56,7 @@ export default function start(ctx) {
     const r = byId.get(id);
     if (!r || !msg || typeof msg !== 'object' || (msg.f !== 0 && msg.f !== 1) || run.phase !== 'play' || r.home) return;
     const now = performance.now();
-    if (now - r.at < MIN_GAP_MS) return;
+    if (now - r.at < MIN_GAP_MS) { r.foot = msg.f; return; } // dropped, but remembered: two strides that arrive in a bunch must not make the next one a trip
     r.at = now;
     if (msg.f === r.foot) { r.v *= TRIP; return; }
     r.foot = msg.f;

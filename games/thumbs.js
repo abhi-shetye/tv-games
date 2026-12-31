@@ -172,6 +172,109 @@ const PICTURES = {
     + line('M32 74V48l17-15 17 15v26zM44 74V60h10v14', INK, 3) + disc(86, 28, 7, 'none', edge(RED, 3)) + line('M86 14v3M98 28h-2M95 19l-2 2M95 37l-2-2', RED, 2.5)
     + rect(112, 12, 42, 26, CREAM, 6) + shape('M120 36l-6 12 16-12z', CREAM) + word(120, 21.5, 'H', 10) + line('M117 30h6M127 30h6M137 30h6M147 30h3', INK, 2)
     + at(106, 86, -42, 1, rect(0, -4, 34, 8, OCHRE) + shape('M0-4-9 0 0 4z', CREAM) + shape('M-9 0-5-1.8v3.6z', INK) + rect(34, -4, 7, 8, BRICK, 1)),
+
+  // ---------- the fifteen games of version 6 ----------
+  mancala: () => rect(5, 18, 150, 64, WOOD, 16) + rect(11, 26, 17, 48, UMBER, 8.5) + rect(132, 26, 17, 48, UMBER, 8.5)
+    + board(['445555', '440550'], (ch, c, r) => disc(40 + c * 16, 37 + r * 26, 7, UMBER) // two pits sown, two seeds in the store
+      + times(+ch, (i) => disc(n(40 + c * 16 + 3.7 * Math.cos((i * 360 / ch + 45) * RAD)), n(37 + r * 26 + 3.7 * Math.sin((i * 360 / ch + 45) * RAD)), 1.9, CREAM)))
+    + disc(138, 68, 1.9, CREAM) + disc(143, 68, 1.9, CREAM),
+
+  mills: () => rect(36, 6, 88, 88, CREAM, 3)
+    + line('M44 14h72v72H44zM56 26h48v48H56zM68 38h24v24H68zM80 14v24M80 62v24M44 50h24M92 50h24', INK, 1.5)
+    + cells(7, 7, (c, r) => ((c !== 3 || r !== 3) && (c === 3 || r === 3 || Math.abs(c - 3) === Math.abs(r - 3)) ? disc(44 + c * 12, 14 + r * 12, 1.8, INK) : ''))
+    + line('M44 14h72', RED, 4) // a mill along the top
+    + each([[44, 14, BRICK], [80, 14, BRICK], [116, 14, BRICK], [56, 74, BRICK], [92, 50, BRICK], [56, 26, SLATE], [104, 50, SLATE], [80, 74, SLATE], [68, 62, SLATE]], (x, y, c) => piece(x, y, 5.5, c)),
+
+  // Pig, Liar's Dice and Five Dice share one die, so the three are drawn together.
+  ...(() => {
+    const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]; // the nine places, as in kit/die.js
+    const die = (x, y, turn, k, face, pips = INK) => at(x, y, turn, k, rect(-10, -10, 20, 20, CREAM, 4, edge(EDGE, 1))
+      + each(PIPS[face].map((i) => [(i % 3 - 1) * 5.5, (Math.floor(i / 3) - 1) * 5.5]), (px, py) => disc(px, py, 2.1, pips)));
+    return {
+      // A china pig for the bank, and the one that loses the turn on its way to the slot.
+      pig: () => line('M31 52c-9-1-9-11-2-10', CREAM, 3) + rect(46, 78, 10, 14, CREAM, 3) + rect(84, 78, 10, 14, CREAM, 3)
+        + oval(70, 58, 40, 27, CREAM) + shape('M84 39C85 29 91 25 100 26 97 31 98 37 101 42z', SAND, edge(EDGE, 1)) + rect(104, 48, 14, 17, SAND, 6, edge(EDGE, 1))
+        + disc(111, 53.5, 1.5, INK) + disc(111, 59.5, 1.5, INK) + disc(96, 49, 2.3, INK) + rect(58, 33.5, 22, 4, INK, 2)
+        + line('M119 26Q96 4 70 29', CREAM, 1.5, 'stroke-dasharray="1 5"') + die(134, 26, 14, 1.25, 1, RED),
+
+      // The cup comes up off the dice, and the bubble holds the bid: four fives.
+      'liars-dice': () => die(86, 87, -8, .85, 5) + die(106, 85, 10, .85, 2) + die(127, 88, -4, .85, 5)
+        + at(58, 50, -16, 1, shape('M-24 30-17-30h34l7 60z', WOOD) + rect(-28, 27, 56, 8, UMBER, 3) + line('M-15-21h30M-20 17h40', UMBER, 2.5))
+        + rect(98, 8, 54, 30, CREAM, 8) + shape('M110 36l-8 13 18-13z', CREAM)
+        + word(112, 23.5, '4', 17) + line('M122.5 20.5l5 5m0-5-5 5', INK, 1.6) + die(140, 23, 0, .9, 5),
+
+      // The score sheet with one box ringed, and the five dice that fill it: a full house.
+      'five-dice': () => at(34, 50, -5, 1, rect(-24, -40, 48, 80, CREAM, 3, edge(EDGE, 1))
+          + line(times(7, (i) => `M-24 ${i * 10 - 28}h48`) + 'M4-40v80', EDGE, .8)
+          + line(each([[-23, 14], [-13, 17], [-3, 12], [7, 16], [17, 14], [27, 18], [36, 11]], (y, w) => `M-19 ${y}h${w}`), INK, 2)
+          + word(14, -22.5, '6', 7) + word(14, -2.5, '12', 7) + word(14, 17.5, '19', 7) + disc(14, 17, 6.5, 'none', edge(RED, 1.8)))
+        + die(84, 28, -10, 1.15, 5) + die(112, 22, 8, 1.15, 5) + die(140, 32, -4, 1.15, 5) + die(97, 64, 12, 1.15, 2) + die(127, 68, -8, 1.15, 2),
+    };
+  })(),
+
+  // The runs on the table: each suit grows from its 7, and an outline waits for the next card. The ring is the card played last.
+  sevens: () => board(['.678.', '56789', '..78.'], (ch, c, r) => (ch === '.'
+    ? at(34 + c * 23, 19 + r * 31, 0, .8, rect(-13, -18, 26, 36, 'none', 3, `${edge(PALE, 1.2)} stroke-dasharray="3 3"`))
+    : card(34 + c * 23, 19 + r * 31, 0, .8, word(0, -5, ch, 16, ink('shd'[r])) + pip('shd'[r], 0, 9.5, 1.1)))) // small cards: the number is large
+    + rect(113, 33, 26, 34, 'none', 4, edge(HOT, 2)),
+
+  // A 21 with two cards, against the dealer's hand with one card face down.
+  'twenty-one': () => back(112, 24, -6, .9) + card(134, 25, 6, .9, face('9', 'd'))
+    + card(42, 54, -8, 1.6, face('A', 's')) + card(70, 52, 6, 1.6, face('K', 'h')) + word(123, 70, '21', 34, CREAM),
+
+  // The three chits, drawn as the game draws them: a rock, a sheet of paper and a pair of scissors.
+  'rock-paper-scissors': () => each([
+    [30, -7, shape('M-15 7C-17-2-12-10-4-13c7-3 15 0 18 6 3 5 3 12-2 15-4 3-11 2-17 2-5 0-9-1-10-3z', SAND, edge(INK, 2)) + line('M-6-4l6-4M3 5l6-2', INK, 2)],
+    [80, 0, line('M-11-16h13l9 9v23h-22zM2-16v9h9M-6 2h12M-6 9h12', INK, 2)],
+    [130, 7, disc(-8, 11, 5, 'none', edge(INK, 2)) + disc(8, 11, 5, 'none', edge(INK, 2)) + line('M-5.5 6.5 8-16M5.5 6.5-8-16', INK, 2.5)],
+  ], (x, turn, art) => at(x, 50, turn, 1, rect(-22, -22, 44, 44, CREAM, 6, edge(EDGE, 1)) + art)),
+
+  'four-walls': () => rect(45, 12, 70, 70, CREAM, 1, edge(INK, 1)) + rect(42, 7, 76, 5, INK, 1) // nobody guards the top wall: it is solid
+    + line('M56 42 79 16 97 43', EDGE, 1.5, 'stroke-dasharray="1 5"') + disc(97, 43, 4, INK, edge(RED, 1.5)) // the ball, off a paddle and the wall
+    + each([[49, 32, 4, 20, BRICK], [107, 44, 4, 20, TEAL], [64, 74, 20, 4, OCHRE]], (x, y, w, h, c) => rect(x, y, w, h, c, 1.5, edge(INK, .6)))
+    + piece(35, 42, 6.5, BRICK) + piece(125, 54, 6.5, TEAL) + piece(74, 89.5, 6, OCHRE)
+    + each([[35, 53], [35, 58], [35, 63], [125, 65], [125, 70], [84.5, 89.5], [89.5, 89.5], [94.5, 89.5]], (x, y) => disc(x, y, 1.6, CREAM)), // lives
+
+  'rock-fall': () => rect(8, 8, 144, 84, CREAM, 2)
+    + each([[20, 12], [88, 18], [120, 10]], (x, wide) => rect(x - wide / 2, 8, wide, 3, SAND)) // marks on the top edge: more rocks are coming
+    + each([[36, 36, 1.1, 20], [72, 24, .8, 70], [104, 48, 1.5, 130], [138, 28, .9, 200]], (x, y, k, turn) =>
+      line(`M${x} ${n(y - 13 * k)}v${n(-6 * k)}`, EDGE, 1.2, 'stroke-dasharray="1 4"') + at(x, y, turn, k, shape('M-10-2-6-9 3-10 9-5 10 4 4 10-5 9-10 4z', INK)))
+    + piece(54, 78, 7, TEAL) + line('M107 73h8M109 79h6', EDGE, 1.5) + piece(126, 76, 7, PLUM), // one has just got out from under the big rock
+
+  'tug-of-war': () => line('M80 6v88', PALE, 1.2, 'stroke-dasharray="4 4"') + line('M56 12v76M104 12v76', PALE, 1.2) // chalk: the centre and the two win lines
+    + line('M-100 50h360', INK, 5.5) + line('M-100 50h360', WOOD, 3.5) + shape('M-100 50h360', 'none', `${edge(UMBER, 3.5)} stroke-dasharray="1 5"`)
+    + shape('M68 46h8v20l-4-4-4 4z', HOT, edge(INK, .8)) // the flag: the left team is ahead
+    + piece(40, 40, 8.5, BRICK) + piece(24, 60, 8.5, OCHRE) + piece(106, 40, 8.5, TEAL) + piece(122, 60, 8.5, PLUM),
+
+  // The patch: a mole is out of the middle hole. The hedgehog, with the ring round its hole, is the one not to tap.
+  'mole-patch': () => rect(28, 6, 104, 88, CREAM, 3)
+    + cells(3, 3, (c, r) => oval(48 + c * 32, 28 + r * 27, 12, 4.5, INK))
+    + shape('M71 55V42a9 9 0 0 1 18 0v13a9 3.2 0 0 1-18 0z', UMBER) + oval(69.5, 55, 2.6, 1.6, WOOD) + oval(90.5, 55, 2.6, 1.6, WOOD)
+    + oval(80, 45.5, 4.8, 3.6, WOOD) + oval(80, 43.2, 2, 1.4, INK) + disc(76.2, 39.6, 1.1, INK) + disc(83.8, 39.6, 1.1, INK)
+    + oval(112, 82, 15, 6.5, 'none', edge(RED, 1.8))
+    + shape(times(7, (i) => `M${[-.22, 0, .22].map((da, k) => { const a = (180 + i * 30) * RAD + da, far = k === 1 ? 10.8 : 7.5; return `${n(112 + far * Math.cos(a))} ${n(71.5 + far * Math.sin(a))}`; }).join('L')}z`), INK)
+    + shape('M104.5 82V71.5a7.5 7.5 0 0 1 15 0V82a7.5 2.8 0 0 1-15 0z', INK)
+    + oval(112, 75, 4.6, 3.6, WOOD) + disc(110, 73.8, .9, INK) + disc(114, 73.8, .9, INK) + disc(112, 76.6, 1.2, RED),
+
+  // The signal is up: the big button, and a slip with the time of the fastest tap.
+  reflex: () => oval(58, 80, 46, 12, DARK) + oval(58, 76, 46, 12, CREAM)
+    + shape('M28 52v18a30 9 0 0 0 60 0V52z', RED) + oval(58, 52, 30, 9, HOT)
+    + line('M58 34V20M36 38l-8-11M80 38l8-11', CREAM, 3)
+    + at(126, 50, 7, 1, rect(-24, -14, 48, 28, CREAM, 3, edge(EDGE, 1)) + word(0, .5, '231', 15)),
+
+  // Four letter tiles in a muddle, and the row they belong in. The first letter is there already: the hint.
+  'word-scramble': () => each([[35, 30, -10, 'R'], [65, 25, 7, 'D'], [95, 31, -4, 'W'], [125, 26, 11, 'O'], [35, 72, 0, 'W']], (x, y, turn, s) =>
+    at(x, y, turn, 1, rect(-12.5, -12.5, 25, 25, CREAM, 3, edge(EDGE, 1)) + word(0, 1, s, 16)))
+    + times(3, (i) => rect(52.5 + i * 30, 59.5, 25, 25, 'none', 3, `${edge(PALE, 1.5)} stroke-dasharray="4 3"`)),
+
+  // The four chits: the Raja's is open and shows a crown, two are still folded, and the ring is on the Chor in his mask.
+  'raja-mantri': () => each([
+    [30, 46, -8, 20, shape('M-10 6V-7l5 6 5-9 5 9 5-6V6z', INK) + line('M-9 12h18', INK, 2)],
+    [68, 68, 8, 10, rect(-16, -10, 32, 9, SAND, 2, edge(EDGE, 1))],
+    [86, 30, -10, 10, rect(-16, -10, 32, 9, SAND, 2, edge(EDGE, 1))],
+    [128, 52, 6, 20, rect(-11, -6, 22, 11, INK, 5.5) + disc(-5, -.5, 2.3, CREAM) + disc(5, -.5, 2.3, CREAM)],
+  ], (x, y, turn, half, art) => at(x, y, turn, 1, rect(-16, -half, 32, half * 2, CREAM, 2, edge(EDGE, 1)) + art))
+    + disc(128, 52, 27, 'none', edge(HOT, 2.5)),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);
