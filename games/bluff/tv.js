@@ -1,7 +1,6 @@
 // Bluff on the TV: the pile, the last claim and how many cards everyone holds. Hands stay on the phones.
 import { h, token } from '../../kit/pieces.js';
 import * as B from './rules.js';
-import { statsFor } from '../../kit/rules.js';
 import { face, back } from '../../kit/cards.js';
 
 const WAIT_MS = 2500; // after a play, the others get at least this long to call before the next player may play
@@ -14,7 +13,6 @@ export default function start(ctx) {
   const name = (id) => P.find((p) => p.id === id)?.name ?? 'Someone';
   const cards = (n) => `${n} ${n === 1 ? 'card' : 'cards'}`;
   let playAt = 0, shown = null, timer = 0, over = false;
-  const tally = Object.fromEntries(P.map((p) => [p.id, { bluffs: 0, calls: 0, right: 0 }]));
 
   const say = h('p', { class: 'status', role: 'status' });
   const pileCards = h('div', { class: 'cards stack' }), pileNote = h('p', { class: 'big' });
@@ -76,8 +74,7 @@ export default function start(ctx) {
     over = true;
     shown = null;
     update();
-    timer = setTimeout(() => ctx.end(B.ranking(s), statsFor(P, (p) => (
-      { 'Cards left': s.hands[p.id].length, Bluffs: tally[p.id].bluffs, 'Good calls': `${tally[p.id].right} of ${tally[p.id].calls}` }))), 3000);
+    timer = setTimeout(() => ctx.end(B.ranking(s)), 3000);
   }
 
   // ---------- input from the phones (untrusted: the rules check every card) ----------
@@ -89,8 +86,6 @@ export default function start(ctx) {
       if (!result) return;
       clearTimeout(timer);
       shown = result;
-      tally[id].calls++;
-      if (result.lied) tally[id].right++;
       ctx.sound.play(result.lied ? 'out' : 'bump');
       update(result.loser);
       timer = setTimeout(() => {
@@ -102,7 +97,6 @@ export default function start(ctx) {
     } else if (msg.play) {
       if (Date.now() < playAt || !B.play(s, id, msg.play)) return;
       playAt = Date.now() + WAIT_MS;
-      if (s.last.cards.some((card) => B.rankOf(card) !== s.last.rank)) tally[id].bluffs++;
       ctx.sound.play('tick');
       if (B.goingOut(s)) timer = setTimeout(() => { B.settle(s); finish(); }, OUT_MS);
       update();

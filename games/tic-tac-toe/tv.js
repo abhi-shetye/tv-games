@@ -1,6 +1,6 @@
 // Tic Tac Toe on the TV: the board and the rounds won. The players tap squares on their phones.
 import { rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { tvTable, grid } from '../../kit/board.js';
 import * as T from './rules.js';
 
@@ -12,7 +12,7 @@ export default function start(ctx) {
   const m = T.newMatch(QUICK ? 1 : 5);
   const board = grid(3, 3, 'The board. The line beside it says what is happening.', { tv: true });
   const ui = tvTable(ctx, 'ttt', board.el, 'Three in a row wins the round. The match is the best of five rounds, and the players take turns to open.');
-  let line = null, note = '', timer = 0, over = false, drawn = 0;
+  let line = null, note = '', timer = 0, over = false;
 
   const viewOf = (i) => ({ cells: m.cells, turn: m.done ? null : m.turn, you: i, wins: m.wins, round: m.round, of: m.rounds, line, note });
 
@@ -31,10 +31,9 @@ export default function start(ctx) {
 
   function roundEnd(text) {
     ctx.sound.play(line ? 'win' : 'tick');
-    if (!line) drawn++;
     update(text);
     timer = setTimeout(() => {
-      if (T.matchOver(m)) { over = true; return ctx.end(rankBy(P.map((p, i) => [p.id, m.wins[i]])), statsFor(P, (p, i) => ({ Wins: m.wins[i], Drawn: drawn }))); }
+      if (T.matchOver(m)) { over = true; return ctx.end(rankBy(P.map((p, i) => [p.id, m.wins[i]]))); }
       T.nextRound(m);
       line = null;
       update(turnText());

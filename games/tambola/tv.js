@@ -1,6 +1,6 @@
 // Tambola on the TV: the caller. A new number every few seconds, the board of all 90, and the prizes.
 import { h, token, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { tvTable, grid } from '../../kit/board.js';
 import * as T from './rules.js';
 
@@ -52,8 +52,7 @@ export default function start(ctx) {
     s.over = true;
     ctx.sound.play('win');
     update(text);
-    ending = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, T.scores(s)[i]])), statsFor(P, (p, i) => (
-      { Points: T.scores(s)[i], Prizes: Object.values(s.won).filter((w) => w === i).length, Marked: `${s.marks[i].length} of 15` }))), QUICK ? 1500 : 6000);
+    ending = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, T.scores(s)[i]]))), QUICK ? 1500 : 6000);
   }
 
   timer = setInterval(() => {

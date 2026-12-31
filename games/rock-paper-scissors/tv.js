@@ -1,7 +1,7 @@
 // Rock Paper Scissors on the TV: a seat for every player. A chit lies face down once a player has picked; when
 // the time is up every chit is turned over, and you score a point for every player whose hand you beat.
 import { h, token, countdown, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { chit } from './art.js';
 import * as R from './rules.js';
 
@@ -13,7 +13,6 @@ const SHOW_MS = QUICK ? 1200 : 3500; // how long the picks stay up
 export default function start(ctx) {
   const P = ctx.players;
   const s = R.newGame(P.length, QUICK ? 2 : R.ROUNDS);
-  const top1 = P.map(() => 0), lostTo = P.map(() => 0); // for the results: best round, and hands that beat you
   let phase = 'ready', deadline = 0, timer = 0, note = 'Get ready. You pick on your phone, in secret.';
   const count = h('p', { class: 'tag' });
   const clock = countdown((left) => { if (phase === 'pick' && left > 0 && left <= 3) ctx.sound.play('tick'); });
@@ -54,10 +53,7 @@ export default function start(ctx) {
   // ---------- the rounds ----------
 
   function next() {
-    if (s.over) {
-      return ctx.end(rankBy(P.map((p, i) => [p.id, s.scores[i]])),
-        statsFor(P, (p, i) => ({ Points: s.scores[i], 'Best round': top1[i], 'Beaten by': lostTo[i] })));
-    }
+    if (s.over) return ctx.end(rankBy(P.map((p, i) => [p.id, s.scores[i]])));
     R.begin(s);
     phase = 'pick';
     deadline = Date.now() + PICK_MS;
@@ -73,7 +69,6 @@ export default function start(ctx) {
     clearTimeout(timer);
     clock.set(0);
     const res = R.reveal(s), best = Math.max(...res.won);
-    res.won.forEach((n, i) => { top1[i] = Math.max(top1[i], n); lostTo[i] += res.lost[i]; });
     phase = 'reveal';
     // Everyone who picked the same hand scores the same, so the best of the round is a hand, not a player.
     const top = R.HANDS.filter((_, hand) => best > 0 && res.picks.some((p, i) => p === hand && res.won[i] === best));

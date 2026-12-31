@@ -1,6 +1,6 @@
 // Teen Patti on the TV: the pot, who is blind, seen or packed, and the cards when a hand is shown.
 import { h, token, rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { tvTable } from '../../kit/board.js';
 import { face, back } from '../../kit/cards.js';
 import * as T from './rules.js';
@@ -15,7 +15,6 @@ export default function start(ctx) {
   const table = h('div', { class: 'tp-table' }, h('div', { class: 'bluff-zone' }, h('h2', { class: 'tag', text: 'The pot' }), pot, potNote), seats);
   const ui = tvTable(ctx, 'tp', table, 'Chips only: no money is in this game. Everyone starts blind and pays the stake; once you look at your cards you pay double. From best to worst: trail (three of a rank), pure sequence (a run in one suit), sequence, colour (one suit), pair, high card.');
   let note = '', timer = 0;
-  const handsWon = P.map(() => 0), bigPot = P.map(() => 0); // a shared pot counts for each winner
 
   const kindOf = (i) => T.KINDS[T.strength(m.round.cards[i])[0]];
   const shown = (i) => !!m.round.winners && m.round.why !== 'packed' && !m.round.packed[i]; // cards face up for all to see
@@ -56,10 +55,8 @@ export default function start(ctx) {
     if (!r.winners) return update(`${lead} ${P[r.turn].name} bets.`);
     const names = r.winners.map((i) => P[i].name).join(' and ');
     ctx.sound.play('win');
-    for (const i of r.winners) { handsWon[i]++; bigPot[i] = Math.max(bigPot[i], r.pot); }
     update(`${lead} ${r.why === 'packed' ? `Everyone else has packed. ${names} takes the pot of ${r.pot}.` : `The cards are shown. ${names} ${r.winners.length > 1 ? 'share' : 'takes'} the pot of ${r.pot}${r.winners.length === 1 ? ` with a ${kindOf(r.winners[0]).toLowerCase()}` : ''}.`}`);
-    timer = setTimeout(() => (m.over ? ctx.end(rankBy(P.map((p, i) => [p.id, T.net(m)[i]])),
-      statsFor(P, (p, i) => ({ Chips: T.net(m)[i], 'Hands won': handsWon[i], 'Biggest pot': bigPot[i] }))) : newHand()), SHOW_MS);
+    timer = setTimeout(() => (m.over ? ctx.end(rankBy(P.map((p, i) => [p.id, T.net(m)[i]]))) : newHand()), SHOW_MS);
   }
 
   ctx.onInput((id, msg) => {

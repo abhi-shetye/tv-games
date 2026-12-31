@@ -22,10 +22,8 @@ export default function start(ctx) {
     ctx.send(id, viewOf(id));
     if (taps.get(id) < GOAL) return;
     // Finish with a ranking: groups of player ids, best first. Players in one group are tied.
-    // The second thing is for the results screen: up to three facts about each player, by player id.
     const scores = [...new Set(taps.values())].sort((a, b) => b - a);
-    ctx.end(scores.map((n) => ctx.players.filter((p) => taps.get(p.id) === n).map((p) => p.id)),
-      Object.fromEntries(ctx.players.map((p) => [p.id, { Taps: taps.get(p.id) }])));
+    ctx.end(scores.map((n) => ctx.players.filter((p) => taps.get(p.id) === n).map((p) => p.id)));
   });
 
   show();

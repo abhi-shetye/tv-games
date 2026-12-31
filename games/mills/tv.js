@@ -1,7 +1,6 @@
 // Mills on the TV: the board, the pieces on it and in hand, and whose turn it is. The players move on their phones.
 import { rosterRow, QUICK } from '../../kit/pieces.js';
 import { tvTable } from '../../kit/board.js';
-import { statsFor } from '../../kit/rules.js';
 import { board as sheet } from './art.js';
 import * as M from './rules.js';
 
@@ -11,7 +10,6 @@ export default function start(ctx) {
   const board = sheet('The board. The line beside it says what is happening.', true);
   const ui = tvTable(ctx, 'mil', board.el, 'Three of your pieces in a line make a mill, and a mill takes one piece from the other player. A piece in a mill is safe while they have others. With three pieces left you may fly to any free point. Down to two pieces, or unable to move, and you lose. The number by a name counts the pieces on the board.');
   let note = '', last = [], timer = 0;
-  const mills = [0, 0]; // mills made, for the results screen
 
   const name = (i) => P[i].name;
   const viewOf = (i) => ({
@@ -48,10 +46,7 @@ export default function start(ctx) {
       quiet: `${s.quietLimit} moves without a mill. It is a draw.`,
       limit: `That was ${s.limit} moves. ${draw ? 'It is a draw.' : `${won} has more pieces on the board and wins.`}`,
     }[s.why]);
-    timer = setTimeout(() => ctx.end(draw ? [P.map((p) => p.id)] : [[P[s.winner].id], [P[1 - s.winner].id]], statsFor(P, (p, i) => ({
-      Result: s.winner === i ? 'Won' : s.winner == null ? 'Draw' : 'Lost',
-      'Pieces left': M.count(s.cells)[i] + s.hand[i], Mills: mills[i],
-    }))), 3000);
+    timer = setTimeout(() => ctx.end(draw ? [P.map((p) => p.id)] : [[P[s.winner].id], [P[1 - s.winner].id]]), 3000);
   }
 
   ctx.onInput((id, msg) => {
@@ -66,7 +61,6 @@ export default function start(ctx) {
     const slid = msg.from != null;
     const res = slid ? M.move(s, who, msg.from, msg.to) : M.place(s, who, msg.at);
     if (!res) return;
-    if (res.mill) mills[who]++;
     last = slid ? [msg.from, msg.to] : [msg.at];
     ctx.sound.play(res.mill ? 'pickup' : 'tick');
     after('');

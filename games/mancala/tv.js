@@ -1,6 +1,6 @@
 // Mancala on the TV: the wooden board, the seeds in every pit and the two stores. The players sow on their phones.
 import { h, token, rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { tvTable } from '../../kit/board.js';
 import * as M from './rules.js';
 
@@ -35,7 +35,6 @@ export default function start(ctx) {
   const board = h('div', { class: 'man-board', role: 'img', 'aria-label': 'The board. The line beside it says what is happening.' });
   const ui = tvTable(ctx, 'man', board, 'Pick one of your pits. Its seeds are sown one by one, anticlockwise, into the pits and your own store. End in your store and you go again. End in an empty pit of your own and you capture the seeds across from it. Most seeds in the store wins.');
   let note = '', did = null, timer = 0;
-  const captured = [0, 0], extra = [0, 0]; // for the results screen
 
   const viewOf = (i) => ({ pits: s.pits, turn: s.over ? null : s.turn, you: i, last: s.last, did, note });
 
@@ -67,8 +66,6 @@ export default function start(ctx) {
     const res = msg && typeof msg === 'object' ? M.sow(s, who, msg.pit) : null;
     if (!res) return;
     did = { who, ...res };
-    captured[who] += res.captured;
-    if (res.again && !s.over) extra[who]++;
     const told = M.story({ ...res, again: res.again && !s.over }, P[who].name); // nobody goes again once the game is over
     if (!s.over) {
       ctx.sound.play(res.again || res.captured ? 'pickup' : 'tick');
@@ -77,8 +74,7 @@ export default function start(ctx) {
     const [a, b] = M.score(s), kept = res.swept.seeds;
     ctx.sound.play('win');
     update(`${told} One side is empty${kept ? `, so ${P[res.swept.who].name} keeps the ${kept} still on the board` : ''}. ${s.winner == null ? `It is a draw, ${a} each.` : `${P[s.winner].name} wins ${Math.max(a, b)} to ${Math.min(a, b)}.`}`);
-    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, M.score(s)[i]])),
-      statsFor(P, (p, i) => ({ Seeds: M.score(s)[i], Captured: captured[i], 'Extra turns': extra[i] }))), 3000);
+    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, M.score(s)[i]]))), 3000);
   });
 
   update(turnText());

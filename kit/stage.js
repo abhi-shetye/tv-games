@@ -1,12 +1,10 @@
 // What the action games share on the TV: a loop with a fixed step, a canvas that matches its box, and the
 // players' pieces drawn on a canvas.
-import { h, token, tokenInfo, faceOf } from './pieces.js';
-import { addPoints, rankBy, statsFor } from './rules.js';
-import { SHORT } from './teams.js';
+import { h, token, tokenInfo, initialOf } from './pieces.js';
+import { addPoints, rankBy } from './rules.js';
 
 export const STEP = 1 / 60;
 export const CREAM = '#f6efdd', INK = '#1c1a16', VERMILION = '#c8391f', PRINT = '#d9cdaa', WOOD = '#b89468', SHADOW = 'rgba(14, 36, 28, .5)';
-export const HOT = '#f0745a'; // the accent as it is on the felt (--accent on the TV, in kit/ui.css)
 export const FONT = '"Alfa Slab One", Georgia, serif';
 
 // step() runs 60 times a second whatever the screen's frame rate; draw() runs once a frame. Returns stop().
@@ -39,7 +37,7 @@ export function inside(w, hgt, shape) {
   return { x: (w - bw) / 2, y: (hgt - bh) / 2, w: bw, h: bh, u: bw };
 }
 
-// A player's piece at (x, y) with radius r: the colour, the shape (disc or tile) and the face or initial, as on every screen.
+// A player's piece at (x, y) with radius r: the colour, the shape (disc or tile) and the initial, as on every screen.
 export function drawToken(g, p, x, y, r, alpha = 1) {
   const { hex, shape } = tokenInfo(p.token);
   g.save();
@@ -61,24 +59,7 @@ export function drawToken(g, p, x, y, r, alpha = 1) {
   g.font = `${r * 0.8}px ${FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(faceOf(p.token, p.name), x, y + r * 0.05);
-  g.restore();
-}
-
-// The band of a player's team, round a piece of radius r at (x, y): cream for side 0, and red with a broken edge
-// for side 1, so the teams are told apart by more than colour. The ink under it shows on any ground.
-export function drawBand(g, side, x, y, r, alpha = 1) {
-  g.save();
-  g.globalAlpha = alpha;
-  g.beginPath();
-  g.arc(x, y, r * 1.34, 0, Math.PI * 2);
-  g.lineWidth = r * 0.34;
-  g.strokeStyle = INK;
-  g.stroke();
-  g.lineWidth = r * 0.22;
-  g.strokeStyle = side ? HOT : CREAM;
-  if (side) g.setLineDash([r * 0.5, r * 0.3]);
-  g.stroke();
+  g.fillText(initialOf(p.name), x, y + r * 0.05);
   g.restore();
 }
 
@@ -108,16 +89,12 @@ export function rounds(ctx, game) {
   ctx.root.append(h('div', { class: 'arena' }, hud, say, canvas));
   const g = canvas.getContext('2d');
   const totals = new Map(P.map((p) => [p.id, 0]));
-  const won = new Map(totals); // rounds each player came first in, for the results
   let phase = 'count', clock = 0, round = 0, took = '';
 
   const tell = (id, extra) => ctx.send(id, { phase, round, of: game.rounds, pts: totals.get(id), took, ...game.view?.(id), ...extra });
   const tellAll = () => P.forEach((p) => tell(p.id));
-  // In a team game the list is the cream team, then the red team, and every piece wears its team's band.
-  const side = (p) => ctx.sides?.[P.indexOf(p)];
-  const listed = ctx.sides ? [...P].sort((a, b) => side(a) - side(b)) : P;
-  const paintHud = () => hud.replaceChildren(...listed.map((p) => h('li', { class: [game.out?.(p.id) && 'out', ctx.sides && `side${side(p)}`].filter(Boolean).join(' ') || null },
-    token(p.token, p.name), h('span', { class: 'name', text: p.name }), ctx.sides && h('span', { class: 'tag', text: SHORT[side(p)] }), h('span', { class: 'wins', text: `${totals.get(p.id)} ${totals.get(p.id) === 1 ? 'pt' : 'pts'}` }))));
+  const paintHud = () => hud.replaceChildren(...P.map((p) => h('li', { class: game.out?.(p.id) ? 'out' : null },
+    token(p.token, p.name), h('span', { class: 'name', text: p.name }), h('span', { class: 'wins', text: `${totals.get(p.id)} ${totals.get(p.id) === 1 ? 'pt' : 'pts'}` }))));
 
   function begin() {
     round++;
@@ -131,7 +108,6 @@ export function rounds(ctx, game) {
 
   function finish(order) {
     addPoints(totals, order);
-    for (const id of order[0]) won.set(id, won.get(id) + 1);
     const names = order[0].map((id) => P.find((p) => p.id === id)?.name ?? 'Someone');
     took = names.join(' and ');
     phase = 'pause';
@@ -156,7 +132,7 @@ export function rounds(ctx, game) {
       if (order) finish(order);
     } else if (phase === 'pause' && clock >= 3) {
       if (round < game.rounds) begin();
-      else { phase = 'over'; ctx.end(rankBy([...totals]), statsFor(P, (p) => ({ Points: totals.get(p.id), 'Rounds won': `${won.get(p.id)} of ${game.rounds}` }))); }
+      else { phase = 'over'; ctx.end(rankBy([...totals])); }
     }
   }, () => {
     const [w, hgt] = fit(canvas);

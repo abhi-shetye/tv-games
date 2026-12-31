@@ -18,11 +18,6 @@ export function rankBy(scores) {
     .map((n) => pairs.filter(([, s]) => s === n).map(([id]) => id));
 }
 
-// What each player did in a game, for the results screen: the second thing ctx.end() takes.
-// statsFor(players, (p, i) => ({ Points: 12, Right: '8 of 10' })) -> { [p.id]: { Points: 12, Right: '8 of 10' } }
-// Up to three facts a player, the same labels in the same order for everyone; the first is what the game ranks on.
-export const statsFor = (players, fact) => Object.fromEntries(players.map((p, i) => [p.id, fact(p, i)]));
-
 // Points for one round among n players: everyone in the best group gets n, the next group n less the players
 // ahead of it, and so on down. order: groups of ids, best first. totals: a Map of id -> points, added to.
 export function addPoints(totals, order) {

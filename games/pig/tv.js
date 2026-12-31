@@ -1,6 +1,6 @@
 // Pig on the TV: the die, the turn total in very large print and everyone's score. Players roll and bank on their phones.
 import { h, token, rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { tvTable } from '../../kit/board.js';
 import { die } from '../../kit/die.js';
 import * as G from './rules.js';
@@ -11,7 +11,6 @@ export default function start(ctx) {
   const P = ctx.players;
   const s = G.newGame(P.length, QUICK ? 15 : G.GOAL);
   let face = 0, line = '', timer = 0;
-  const best = Array(P.length).fill(0), ones = Array(P.length).fill(0); // biggest turn kept, turns lost to a 1
 
   const who = h('p', { class: 'pg-who' });
   const dieBox = h('div', { class: 'pg-die' });
@@ -49,17 +48,14 @@ export default function start(ctx) {
     if (i < 0 || !msg || typeof msg !== 'object') return;
     const name = P[i].name;
     if (msg.roll === 1) {
-      const before = s.scores[i], res = G.roll(s, i);
+      const res = G.roll(s, i);
       if (!res) return;
       face = res.face;
       if (res.won) {
         ctx.sound.play('win');
-        best[i] = Math.max(best[i], s.scores[i] - before);
         update(`${name} rolled a ${face} and reaches ${s.scores[i]}. ${name} wins.`);
-        timer = setTimeout(() => ctx.end(rankBy(P.map((p, k) => [p.id, s.scores[k]])),
-          statsFor(P, (p, k) => ({ Points: s.scores[k], 'Best bank': best[k], 'Ones rolled': ones[k] }))), END_MS);
+        timer = setTimeout(() => ctx.end(rankBy(P.map((p, k) => [p.id, s.scores[k]]))), END_MS);
       } else if (res.bust) {
-        ones[i]++;
         ctx.sound.play('out');
         update(`${name} rolled a 1 and ${res.lost ? `loses ${res.lost}` : 'the turn is gone'}. ${cur().name}'s turn.`);
       } else {
@@ -70,7 +66,6 @@ export default function start(ctx) {
       const res = G.bank(s, i);
       if (!res) return;
       face = 0;
-      best[i] = Math.max(best[i], res.banked);
       ctx.sound.play('pickup');
       update(`${name} banks ${res.banked} and has ${s.scores[i]}. ${cur().name}'s turn.`);
     }

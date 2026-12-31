@@ -1,6 +1,6 @@
 // Snakes and Ladders on the TV: the board, the die and whose turn it is. Everyone rolls on their phone.
 import { h, token, rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { tvTable, grid } from '../../kit/board.js';
 import { die } from '../../kit/die.js';
 import * as S from './rules.js';
@@ -48,7 +48,6 @@ export default function start(ctx) {
   const s = S.newGame(P.length, QUICK ? 30 : S.LAST);
   const shown = [...s.at]; // where each piece stands on screen: it stops on the square it rolled to before a snake or ladder moves it
   let need = 'roll', roll = null, line = '', timer = 0, over = false;
-  const ladders = P.map(() => 0), snakes = P.map(() => 0); // climbed and slid down, by player
 
   const board = grid(10, 10, 'The board. The line beside it says what is happening.', { tv: true });
   board.paint((r, c) => {
@@ -93,8 +92,7 @@ export default function start(ctx) {
     over = true;
     ctx.sound.play('win');
     update(`${P[res.who].name} reaches square ${s.last} and wins.`);
-    later(3000, () => ctx.end(rankBy(P.map((p, i) => [p.id, s.at[i]])),
-      statsFor(P, (p, i) => ({ Square: s.at[i], Ladders: ladders[i], Snakes: snakes[i] }))));
+    later(3000, () => ctx.end(rankBy(P.map((p, i) => [p.id, s.at[i]]))));
   }
 
   // The die is rolled here, never on a phone.
@@ -104,7 +102,6 @@ export default function start(ctx) {
     roll = 1 + Math.floor(Math.random() * 6);
     need = 'wait';
     const res = S.move(s, roll);
-    if (res.jump) (res.jump === 'ladder' ? ladders : snakes)[res.who]++;
     shown[res.who] = res.landed;
     ctx.sound.play('tick');
     if (!res.jump) { update(`${who.name} rolled a ${roll} and moves to square ${res.landed}.`); return settle(res); }

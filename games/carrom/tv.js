@@ -1,6 +1,6 @@
 // Carrom on the TV: the board from above, the striker on the base line, and the points.
 import { h, rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { tvTable } from '../../kit/board.js';
 import { loop, fit, drawToken, STEP, CREAM, INK, PRINT, WOOD, VERMILION } from '../../kit/stage.js';
 import * as C from './rules.js';
@@ -17,7 +17,6 @@ export default function start(ctx) {
   ui.side.append(left);
   const g = canvas.getContext('2d');
   let aim = null, line = '', ending = 0, clackAt = 0, t = 0;
-  const coins = P.map(() => 0), fouls = P.map(() => 0); // for the results screen; the queen is not counted as a coin
 
   const cur = () => P[s.turn];
   const viewOf = (i) => ({ turn: s.phase === 'over' ? null : cur().id, name: cur().name, phase: s.phase, pts: s.pts[i], left: s.left[i], blocked: C.blocked(s), line, x: (s.striker.x - C.BASE[0]) / (C.BASE[1] - C.BASE[0]) });
@@ -33,7 +32,6 @@ export default function start(ctx) {
 
   function tell(done) {
     const name = P[done.who].name, got = done.got.map((k) => NAME[k]);
-    if (done.foul) fouls[done.who]++; else coins[done.who] += done.got.filter((k) => k !== 'q').length;
     let text = done.foul ? `${name} pockets the striker: a foul${done.points ? ', 1 point off' : ''}.${got.length ? ' The coins go back.' : ''}`
       : got.length ? `${name} pockets ${got.join(' and ')}${done.points ? `: ${pts(done.points)}` : ''}.` : `Nothing drops for ${name}.`;
     if (done.queen === 'due') text += ' Now cover the queen: pocket a coin with the next shot.';
@@ -47,7 +45,7 @@ export default function start(ctx) {
   function finish(text) {
     update(text);
     ctx.sound.play('win');
-    ending = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.pts[i]])), statsFor(P, (p, i) => ({ Points: s.pts[i], Coins: coins[i], Fouls: fouls[i] }))), QUICK ? 1200 : 4000);
+    ending = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.pts[i]]))), QUICK ? 1200 : 4000);
   }
 
   ctx.onInput((id, msg) => {

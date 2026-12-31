@@ -1,7 +1,6 @@
 // The room as the TV knows it: who sits where, who is host, who plays next, tonight's tally.
 // Pure logic with no DOM and no network, so Node can test it (test/kit.test.js).
-// Everything a phone sends is untrusted; the checks for names, pieces, faces and ids live here.
-import { FACES } from './pieces.js';
+// Everything a phone sends is untrusted; the checks for names, pieces and ids live here.
 
 // ponytail: 16 seats = one unique piece each (8 colours x 2 shapes); a bigger room needs more pieces.
 export const MAX_SEATS = 16;
@@ -16,11 +15,9 @@ export function cleanName(text) {
 
 const isSecret = (s) => typeof s === 'string' && /^[\w-]{8,64}$/.test(s);
 const isPiece = (n) => Number.isInteger(n) && n >= 0 && n < MAX_SEATS;
-const isFace = (f) => f === '' || FACES.includes(f); // '' is the player's initial
-const isTeam = (t) => t === 0 || t === 1; // see kit/teams.js
 
 export function createRoom(code) {
-  return { code, seats: [], hostId: null, phase: 'lobby', gameId: null, run: 0, playing: [], teams: false, results: null, stats: null, took: 0, muted: false, nextId: 1 };
+  return { code, seats: [], hostId: null, phase: 'lobby', gameId: null, run: 0, playing: [], results: null, muted: false, nextId: 1 };
 }
 
 export const seatOf = (room, id) => room.seats.find((s) => s.id === id);
@@ -29,7 +26,7 @@ export const seatOf = (room, id) => room.seats.find((s) => s.id === id);
 export function snapshot(room) {
   return {
     code: room.code, hostId: room.hostId, muted: room.muted,
-    seats: room.seats.map(({ id, secret, name, token, face, team, points, sitOut }) => ({ id, secret, name, token, face, team, points, sitOut })),
+    seats: room.seats.map(({ id, secret, name, token, points, sitOut }) => ({ id, secret, name, token, points, sitOut })),
   };
 }
 
@@ -39,7 +36,7 @@ export function restore(room, saved, now) {
     if (!isSecret(s?.secret) || !/^p\d+$/.test(s.id) || !isPiece(s.token)) continue;
     if (room.seats.some((o) => o.id === s.id || o.secret === s.secret || o.token === s.token)) continue;
     room.seats.push({
-      id: s.id, secret: s.secret, name: cleanName(s.name) || 'Player', token: s.token, face: isFace(s.face) ? s.face : '', team: isTeam(s.team) ? s.team : 0,
+      id: s.id, secret: s.secret, name: cleanName(s.name) || 'Player', token: s.token,
       points: Number.isInteger(s.points) ? s.points : 0, sitOut: !!s.sitOut, last: 0, played: 0,
       away: true, seen: now - AWAY_MS - 1, rtt: null, tick: 0, n: 0,
     });
@@ -64,7 +61,7 @@ export function join(room, hello, now) {
   const isNew = !seat;
   if (isNew) {
     if (room.seats.length >= MAX_SEATS) return { error: 'full' };
-    seat = { id: `p${room.nextId++}`, secret: hello.secret, name: '', token: freePiece(room, hello.token), face: isFace(hello.face) ? hello.face : '', team: smallerTeam(room), points: 0, sitOut: false, last: 0, played: 0, away: false, seen: now, rtt: null, tick: 0, n: 0 };
+    seat = { id: `p${room.nextId++}`, secret: hello.secret, name: '', token: freePiece(room, hello.token), points: 0, sitOut: false, last: 0, played: 0, away: false, seen: now, rtt: null, tick: 0, n: 0 };
     room.seats.push(seat);
   }
   seat.name = cleanName(hello.name) || seat.name || `Player ${seat.id.slice(1)}`;
@@ -74,16 +71,11 @@ export function join(room, hello, now) {
   return { seat, isNew };
 }
 
-// A new seat joins the team with fewer players, so the teams are even until someone picks.
-const smallerTeam = (room) => (room.seats.filter((s) => s.team === 1).length < room.seats.filter((s) => s.team !== 1).length ? 1 : 0);
-
 export function setMe(room, id, msg) {
   const seat = seatOf(room, id);
   if (!seat || !msg) return false;
   if (typeof msg.name === 'string') seat.name = cleanName(msg.name) || seat.name;
   if (isPiece(msg.token) && !room.seats.some((s) => s !== seat && s.token === msg.token)) seat.token = msg.token;
-  if (isFace(msg.face)) seat.face = msg.face;
-  if (isTeam(msg.team)) seat.team = msg.team;
   return true;
 }
 
@@ -150,27 +142,11 @@ export function award(room, ranking) {
   });
 }
 
-// The host clears tonight's scores: everyone is back at 0. False when there was nothing to clear.
-export function clearPoints(room) {
-  if (!room.seats.some((s) => s.points)) return false;
-  for (const s of room.seats) s.points = 0;
-  return true;
-}
-
-// A game's stats, as the screens draw them: { cols: ['Points', 'Right'], rows: { p1: ['12', '8 of 10'] } }, or null.
-// stats comes from the game as { [id]: { Points: 12, Right: '8 of 10' } }: at most three facts, short text.
-export function tidyStats(stats, ids) {
-  const of = (id) => (stats && typeof stats[id] === 'object' && stats[id]) || {};
-  const cols = [...new Set(ids.flatMap((id) => Object.keys(of(id))))].slice(0, 3);
-  const say = (v) => (typeof v === 'number' ? String(Math.round(v * 10) / 10) : [...String(v ?? '')].slice(0, 16).join(''));
-  return cols.length ? { cols, rows: Object.fromEntries(ids.map((id) => [id, cols.map((c) => say(of(id)[c]))])) } : null;
-}
-
 // What a phone is told about the room. No secrets in here.
 export function view(room, you) {
   return {
     t: 'room', code: room.code, you, host: room.hostId, phase: room.phase, game: room.gameId, run: room.run,
-    playing: room.playing, teams: room.teams, results: room.results, stats: room.stats, took: room.took, muted: room.muted,
-    seats: room.seats.map(({ id, name, token, face, team, points, sitOut, away }) => ({ id, name, token, face, team, points, sitOut, away })),
+    playing: room.playing, results: room.results, muted: room.muted,
+    seats: room.seats.map(({ id, name, token, points, sitOut, away }) => ({ id, name, token, points, sitOut, away })),
   };
 }

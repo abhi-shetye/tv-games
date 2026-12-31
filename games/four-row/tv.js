@@ -1,7 +1,6 @@
 // Four in a Row on the TV: the rack and whose turn it is. The players pick a column on their phones.
 import { token, rosterRow } from '../../kit/pieces.js';
 import { tvTable, grid } from '../../kit/board.js';
-import { statsFor } from '../../kit/rules.js';
 import * as F from './rules.js';
 
 export default function start(ctx) {
@@ -34,10 +33,7 @@ export default function start(ctx) {
     if (!s.over) { ctx.sound.play('tick'); return update(turnText()); }
     ctx.sound.play(s.line ? 'win' : 'tick');
     update(s.line ? `${P[who].name} has four in a row and wins.` : 'The rack is full. It is a draw.');
-    timer = setTimeout(() => ctx.end(s.line ? [[P[who].id], [P[1 - who].id]] : [P.map((p) => p.id)], statsFor(P, (p, i) => ({
-      Result: s.winner === i ? 'Won' : s.winner == null ? 'Draw' : 'Lost',
-      Pieces: s.cells.filter((v) => v === i).length,
-    }))), 3000);
+    timer = setTimeout(() => ctx.end(s.line ? [[P[who].id], [P[1 - who].id]] : [P.map((p) => p.id)]), 3000);
   });
 
   update(turnText());

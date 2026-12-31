@@ -1,7 +1,7 @@
 // Word Scramble on the TV: a word with its letters mixed up, as letter tiles. Everyone types the word on their
 // phone, and the first to get it scores most. Eight words. The words are in words/general.json.
 import { h, rosterRow, countdown, places, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { memory } from '../../kit/seen.js';
 import * as W from './rules.js';
 import { tileRow } from './phone.js'; // the tiles look the same on both screens
@@ -10,7 +10,6 @@ export default function start(ctx) {
   const P = ctx.players, byId = new Map(P.map((p) => [p.id, p]));
   const tune = QUICK ? W.QUICK_TUNE : W.TUNE;
   let s = null, timer = 0, stopped = false;
-  const solved = new Map(), fastest = new Map(); // player id -> words solved, and the quickest one in ms
 
   const count = h('p', { class: 'tag' });
   const clock = countdown((left) => { if (s?.phase === 'ask' && left > 0 && left <= 3) ctx.sound.play('tick'); });
@@ -66,13 +65,7 @@ export default function start(ctx) {
   function pump() {
     const what = W.tick(s, performance.now(), P.filter((p) => !p.away).map((p) => p.id));
     if (!what) return;
-    if (what === 'over') {
-      ctx.end(rankBy(s.totals), statsFor(P, (p) => ({
-        Points: s.totals.get(p.id), Solved: `${solved.get(p.id) ?? 0} of ${s.words.length}`,
-        Fastest: fastest.has(p.id) ? `${(fastest.get(p.id) / 1000).toFixed(1)} s` : '-',
-      })));
-      return;
-    }
+    if (what === 'over') { ctx.end(rankBy(s.totals)); return; }
     ctx.sound.play(what === 'ask' ? 'start' : what === 'hint' ? 'tick' : s.got.length ? 'win' : 'out');
     update();
   }
@@ -84,12 +77,7 @@ export default function start(ctx) {
     pump(); // the clock first: a guess after the time is up does not count
     const verdict = W.guess(s, id, msg.g);
     if (!verdict) return;
-    if (verdict === 'right') {
-      solved.set(id, (solved.get(id) ?? 0) + 1);
-      fastest.set(id, Math.min(fastest.get(id) ?? Infinity, performance.now() - s.from));
-      ctx.sound.play('join');
-      draw();
-    }
+    if (verdict === 'right') { ctx.sound.play('join'); draw(); }
     tell(id);
     pump(); // that may have been the last player the word was waiting for
   });

@@ -1,7 +1,7 @@
 // Mole Patch on the TV: a patch of nine holes. A mole comes out of one, and the first phone to tap that hole
 // scores. One pop in five is a hedgehog: tap it and you lose 2 points. The points rank the game.
 import { h, token, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
 import { loop, fit, inside, drawToken, CREAM, INK, VERMILION, PRINT, WOOD, SHADOW, FONT } from '../../kit/stage.js';
 import * as M from './rules.js';
 
@@ -15,7 +15,6 @@ export default function start(ctx) {
   const s = M.newGame(P.map((p) => p.id), performance.now(), Math.random, QUICK ? M.QUICK_TUNE : M.TUNE);
   const last = new Map(); // player id -> [a count, what their last tap was], so a phone buzzes once for each
   let endTimer = 0;
-  const moles = new Map(), hogs = new Map(); // player id -> moles hit, hedgehogs hit
 
   const hud = h('ul', { class: 'arena-hud', 'aria-label': 'Points so far' });
   const say = h('p', { class: 'arena-say status', role: 'status', text: 'Get ready. Tap the hole where the mole comes out. Do not tap the hedgehog.' });
@@ -31,8 +30,7 @@ export default function start(ctx) {
   function finish() {
     say.textContent += ' That was the last one.';
     P.forEach((p) => tell(p.id));
-    const stats = () => statsFor(P, (p) => ({ Points: s.pts.get(p.id), 'Moles hit': moles.get(p.id) ?? 0, Hedgehogs: hogs.get(p.id) ?? 0 }));
-    endTimer = setTimeout(() => ctx.end(rankBy(s.pts), stats()), END_MS);
+    endTimer = setTimeout(() => ctx.end(rankBy(s.pts)), END_MS);
   }
 
   // What the clock did: a pop came out, or went down by itself.
@@ -149,8 +147,6 @@ export default function start(ctx) {
     if (!what) return;
     last.set(id, [(last.get(id)?.[0] ?? 0) + 1, what]);
     if (what === 'hit' || what === 'hog') {
-      const hits = what === 'hit' ? moles : hogs;
-      hits.set(id, (hits.get(id) ?? 0) + 1);
       say.textContent = what === 'hit' ? `${byId.get(id).name} got the mole.` : `${byId.get(id).name} tapped the hedgehog: 2 points gone.`;
       ctx.sound.play(what === 'hit' ? 'pickup' : 'out');
     }

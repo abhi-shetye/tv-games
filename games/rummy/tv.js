@@ -1,7 +1,7 @@
 // Rummy on the TV: the stock, the top of the discard pile and whose turn it is. Hands stay on the phones
 // until the game ends; then every hand is laid out with its melds.
 import { h, token, rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy, statsFor, cardName } from '../../kit/rules.js';
+import { rankBy, cardName } from '../../kit/rules.js';
 import { tvTable } from '../../kit/board.js';
 import { face, back } from '../../kit/cards.js';
 import * as R from './rules.js';
@@ -48,9 +48,7 @@ export default function start(ctx) {
       h('div', { class: 'rm-hand' }, best.melds.map((meld) => h('span', { class: 'rm-meld' }, meld.map((c) => face(c)))), best.loose.length ? h('span', { class: 'rm-meld loose' }, best.loose.map((c) => face(c))) : null)))));
     ctx.sound.play('win');
     update(text);
-    const best = s.hands.map((hand) => R.arrange(hand));
-    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.winner === i ? 1 : -best[i].points])),
-      statsFor(P, (p, i) => ({ 'Points left': best[i].points, Melds: best[i].melds.length, 'Loose cards': best[i].loose.length }))), 8000);
+    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.winner === i ? 1 : -R.arrange(s.hands[i]).points]))), 8000);
   }
 
   const next = () => `${P[s.turn].name} draws.`;

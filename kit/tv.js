@@ -2,9 +2,8 @@
 /* global qrcode */
 import { hostRoom, makeCode, cleanCode, VERSION, freshen } from './net.js';
 import * as R from './room.js';
-import { h, token, places, patch, wear, timeText, namesText } from './pieces.js';
+import { h, token, places, patch } from './pieces.js';
 import { sound } from './sound.js';
-import { fairSides, SHORT } from './teams.js';
 import { GAMES, KINDS } from '../games/index.js';
 import { thumb } from '../games/thumbs.js';
 
@@ -14,7 +13,7 @@ const dir = new URL('.', location.href);
 const address = (dir.host + dir.pathname).replace(/\/$/, '');
 const links = new Map(); // seat id -> link to that phone
 
-let room, online = false, game = null, inputFn = null, starting = false, drawn = '', drawnCode = '', newer = 0, bay = 0, began = 0;
+let room, online = false, game = null, inputFn = null, starting = false, drawn = '', drawnCode = '', newer = 0, bay = 0;
 
 // ---------- the room ----------
 
@@ -126,7 +125,7 @@ function handle(seat, msg) {
 function hostCmd(msg) {
   const target = R.seatOf(room, msg.id);
   switch (msg.cmd) {
-    case 'start': startGame(msg.game, msg.teams === true); break;
+    case 'start': startGame(msg.game); break;
     case 'quit': if (room.phase !== 'lobby') toLobby(); break;
     case 'skip': // turn games offer skip(), for a player who has wandered off
       if (room.phase === 'playing') { try { game?.skip?.(); } catch (err) { console.error(err); } }
@@ -135,9 +134,6 @@ function hostCmd(msg) {
     case 'sit': if (target) { target.sitOut = !!msg.on; pushRoom(); } break;
     case 'remove': if (target && room.phase !== 'playing') dropSeat(target.id, 'removed'); break;
     case 'mute': room.muted = !!msg.on; sound.muted = room.muted; pushRoom(); break;
-    case 'clear': // the host's phone asks twice before it sends this
-      if (room.phase !== 'playing' && R.clearPoints(room)) { $('say').textContent = "Tonight's scores are cleared."; pushRoom(); }
-      break;
     case 'shelf': showBay(BAYS.findIndex(([, kinds]) => kinds.includes(msg.kind)), true); break; // the TV shows the kind the host is looking at
   }
 }
@@ -167,20 +163,16 @@ function pushRoom() {
 
 // ---------- games ----------
 
-// asTeams: the host chose "Play in teams" for a game that can be played both ways (teams: 'either' in games/index.js).
-// A game that is always a team game has teams: true. In teams, the game gets ctx.sides (see kit/teams.js).
-async function startGame(gameId, asTeams) {
+async function startGame(gameId) {
   const info = GAMES.find((g) => g.id === gameId);
   if (!info || starting || room.phase === 'playing') return;
   const ids = R.pickPlayers(room, info);
   if (ids.length < info.min) return;
-  const teams = info.teams === true || (info.teams === 'either' && asTeams);
   starting = true;
   try {
     const mod = await import(`../games/${info.id}/tv.js`);
-    Object.assign(room, { phase: 'playing', gameId: info.id, run: room.run + 1, playing: ids, teams, results: null, stats: null, took: 0 });
+    Object.assign(room, { phase: 'playing', gameId: info.id, run: room.run + 1, playing: ids, results: null });
     R.seated(room, ids);
-    began = Date.now();
     $('game').replaceChildren();
     render();
     game = mod.default({
@@ -189,7 +181,6 @@ async function startGame(gameId, asTeams) {
         const s = R.seatOf(room, id);
         return { id, name: s.name, token: s.token, get away() { return s.away; } };
       }),
-      sides: teams ? fairSides(ids.map((id) => R.seatOf(room, id).team)) : null,
       sound,
       send(id, msg) { if (ids.includes(id)) links.get(id)?.send({ t: 'game', d: msg }); },
       broadcast(msg) { for (const id of ids) links.get(id)?.send({ t: 'game', d: msg }); },
@@ -201,7 +192,7 @@ async function startGame(gameId, asTeams) {
   } catch (err) {
     console.error(err);
     halt();
-    Object.assign(room, { phase: 'lobby', gameId: null, playing: [], teams: false });
+    Object.assign(room, { phase: 'lobby', gameId: null, playing: [] });
     pushRoom();
   } finally {
     starting = false;
@@ -215,9 +206,8 @@ function halt() {
   $('game').replaceChildren();
 }
 
-// A game calls ctx.end(ranking, stats). ranking: groups of player ids, best first. stats, if the game has any:
-// what each player did, for the results screen (see statsFor in kit/rules.js).
-function finish(ranking, stats) {
+// A game calls ctx.end(ranking) with groups of player ids, best first.
+function finish(ranking) {
   if (room.phase !== 'playing') return;
   const groups = (Array.isArray(ranking) ? ranking : [])
     .map((g) => [].concat(g).filter((id) => room.playing.includes(id)))
@@ -226,8 +216,6 @@ function finish(ranking, stats) {
   R.award(room, groups);
   room.phase = 'results';
   room.results = groups;
-  room.stats = R.tidyStats(stats, room.playing);
-  room.took = Math.round((Date.now() - began) / 1000);
   sound.play('win');
   pushRoom();
   update();
@@ -235,7 +223,7 @@ function finish(ranking, stats) {
 
 function toLobby() {
   halt();
-  Object.assign(room, { phase: 'lobby', gameId: null, playing: [], teams: false, results: null, stats: null, took: 0 });
+  Object.assign(room, { phase: 'lobby', gameId: null, playing: [], results: null });
   pushRoom();
   update();
 }
@@ -269,11 +257,16 @@ function showLag(seat) {
   if (el) el.textContent = lagText(seat);
 }
 
+// "3 points" as two parts, so a crowded results screen can show the number alone (the word stays for screen readers).
+const seatRow = (place, s, n, sign = '') => h('li', {},
+  h('span', { class: 'place', text: place }), token(s.token, s.name),
+  h('span', { class: 'name', text: s.name }),
+  h('span', { class: 'tag' }, n == null ? '' : [`${sign}${n}`, h('span', { class: 'unit', text: n === 1 ? ' point' : ' points' })]));
+
 function render() {
   const key = JSON.stringify([online, sound.on, bay, R.view(room, null)]);
   if (key === drawn) return;
   drawn = key;
-  wear(room.seats); // every piece drawn from here on shows the face its player chose
   const host = R.seatOf(room, room.hostId);
 
   $('net').textContent = online ? (sound.on ? (room.muted ? 'Sound muted by the host' : 'Sound on') : '') : 'Connecting to the join service. Phones cannot join yet.';
@@ -299,19 +292,11 @@ function renderLobby(host) {
   const n = room.seats.length;
   $('lobby').className = 'tv-lobby' + (n > 6 ? ' chips' : '');
   $('count').textContent = n ? `${n} of ${R.MAX_SEATS}` : '';
-  // Tonight's scores live here and nowhere else: once a game has given points, the table is the score board,
-  // best first, and each seat says its place and its points.
-  const scored = room.seats.some((s) => s.points);
-  const seats = scored ? [...room.seats].sort((a, b) => b.points - a.points) : room.seats;
-  $('table-t').textContent = scored ? "Tonight's scores" : 'At the table';
-  $('seats').classList.toggle('scored', scored);
-  $('seats').replaceChildren(...seats.map((s) => h('li', { class: s.away ? 'away' : null },
+  $('seats').replaceChildren(...room.seats.map((s) => h('li', { class: s.away ? 'away' : null },
     token(s.token, s.name),
     h('span', { class: 'name', text: s.name }),
-    scored && h('span', { class: 'pts' }, h('span', { class: 'place', text: places(new Set(room.seats.filter((o) => o.points > s.points).map((o) => o.points)).size) }), // equal points share a place, as in a game's results
-      h('span', { class: 'n', text: ` ${s.points}` }), s.points === 1 ? ' point' : ' points'),
     h('span', { class: 'sub' }, // one line under the name, so a seat is short and the shelf below has the room
-      h('span', { class: 'tag', text: [SHORT[s.team], s.id === room.hostId && 'Host', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ') }), // the team first: it is what a team game goes by
+      h('span', { class: 'tag', text: [s.id === room.hostId && 'Host', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ') }),
       h('span', { class: 'lag', 'data-lag': s.id, text: lagText(s) })))));
   $('status').textContent = host
     ? `${host.name} is the host and picks the game on their phone.`
@@ -372,8 +357,7 @@ function fitLobby() {
   if (!room || $('lobby').hidden) return;
   if (!matchMedia('(min-width: 900px)').matches) { lids.removeAttribute('style'); $('lobby').style.minHeight = ''; return; }
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  const deep = lids.children.length > 16 ? 3 : 2; // a full bay stands three rows deep, so its lids stay wide enough to read
-  const cols = Math.max(4, Math.ceil(lids.children.length / deep)), rows = Math.ceil(lids.children.length / cols);
+  const cols = Math.max(4, Math.ceil(lids.children.length / 2)), rows = Math.ceil(lids.children.length / cols);
   // First the lids with no picture at all, so nothing is too tall while the room is measured.
   lids.style.setProperty('--cols', cols);
   lids.style.setProperty('--th', '0px');
@@ -389,36 +373,19 @@ function fitLobby() {
 addEventListener('resize', fitLobby);
 document.fonts?.ready.then(fitLobby); // the real typefaces set the real heights
 
-// The results of the game that just ended, and nothing else: who won, how long it took, and a score sheet with
-// what each player did (the game's own stats) and what the place adds to tonight's scores. The scores themselves
-// are on the lobby's table.
 function renderResults(host) {
   const info = GAMES.find((g) => g.id === room.gameId);
   const ranked = (room.results || []).flatMap((group, i) => group.map((id) => [i, R.seatOf(room, id)])).filter(([, s]) => s);
-  const top = ranked.filter(([i]) => i === 0).map(([, s]) => s);
-  const draw = top.length > 1 && top.length === ranked.length;
-  const cols = room.stats?.cols ?? [];
-  const many = ranked.length > 8; // nine rows and more: two sheets side by side under a short winner's line
-  const half = Math.ceil(ranked.length / 2);
-  const sheet = (rows) => h('table', { class: 'score' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Place' }), h('th', { scope: 'col', text: 'Player' }),
-      cols.map((c) => h('th', { scope: 'col', class: 'num', text: c })), h('th', { scope: 'col', class: 'num', text: 'Tonight' }))),
-    h('tbody', {}, rows.map(([i, s]) => h('tr', { class: i ? null : 'first' },
-      h('td', { class: 'place', text: places(i) }),
-      h('th', { scope: 'row' }, h('span', { class: 'who' }, token(s.token, s.name), h('span', { class: 'name', text: s.name }))),
-      cols.map((c, k) => h('td', { class: 'num', text: room.stats.rows[s.id]?.[k] ?? '' })),
-      h('td', { class: 'num won', text: i < 3 ? `+${3 - i}` : '' })))));
-  $('results').className = 'tv-results' + (many ? ' many' : ranked.length <= 4 ? ' few' : '');
+  const tally = [...room.seats].sort((a, b) => b.points - a.points);
+  $('results').className = 'tv-results' + (tally.length > 6 ? ' many' : ''); // seven tall rows do not fit a 720p screen
   $('results').replaceChildren(
-    h('section', { class: 'winner' },
+    h('section', {},
       h('h2', { text: `${info ? info.name : 'Game'}: results` }),
-      !draw && top.length <= 4 && h('div', { class: 'champs' }, top.map((s) => token(s.token, s.name))),
-      h('p', { class: 'win', text: draw ? 'A draw' : top.length > 1 ? `${namesText(top.map((s) => s.name))} share the win` : top.length ? `${top[0].name} wins` : 'Nobody finished' }),
-      h('p', { class: 'meta', text: `${ranked.length} players, played in ${timeText(room.took)}` }),
-      h('p', { class: 'status', role: 'status', text: host ? `${host.name} picks what is next.` : '' })),
-    h('section', { class: 'sheet', 'aria-label': 'Score sheet' },
-      many ? [sheet(ranked.slice(0, half)), sheet(ranked.slice(half))] : sheet(ranked),
-      h('p', { class: 'fine', text: 'Tonight: what each place adds to tonight\'s scores. They are on the shelf screen, between games.' })));
+      h('ol', { class: 'ranking' }, ranked.map(([i, s]) => seatRow(places(i), s, i < 3 ? 3 - i : null, '+')))),
+    h('section', {},
+      h('h2', { text: "Tonight's tally" }),
+      h('ol', { class: 'tally' }, tally.map((s) => seatRow(String(1 + tally.filter((o) => o.points > s.points).length), s, s.points)))),
+    h('p', { class: 'status', role: 'status', text: host ? `${host.name} picks what is next.` : '' }));
 }
 
 // ---------- start ----------
