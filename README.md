@@ -140,7 +140,11 @@ while the thumb is down and stand when it lifts.
 The quiz questions are in `games/quiz/packs/general.json`, the drawing words in
 `games/draw-guess/words/general.json` and the Word Scramble words in `games/word-scramble/words/general.json`. Edit those files to add your own. A question looks like
 `{ "q": "...", "options": ["four", "different", "answer", "texts"], "answer": 0 }`, where `answer` is the
-position of the right option, counted from 0. `node --test` checks both files.
+position of the right option, counted from 0. `node --test` checks all three files.
+
+The TV remembers which questions and words it has shown, so none comes back until the rest of its list has
+had a turn: 675 questions, 965 drawing words and 1086 scramble words. The memory is kept in the TV's browser
+and sent nowhere; clearing the browser's site data starts it again.
 
 ### Chalk Circuit: steering, items, tracks
 

@@ -191,9 +191,9 @@ test('reflex: a whole game of random taps plays its rounds and ends with points 
 
 // ---------- Word Scramble ----------
 
-test('word scramble: the list has 160 different words of 5 to 8 letters, and no two share their letters', () => {
+test('word scramble: the list has 1000 different words of 5 to 8 letters, and no two share their letters', () => {
   const words = json('../games/word-scramble/words/general.json');
-  assert.ok(words.length >= 160, `only ${words.length} words`);
+  assert.ok(words.length >= 1000, `only ${words.length} words`);
   for (const w of words) assert.ok(WS.validWord(w), String(w));
   assert.equal(new Set(words).size, words.length, 'a word is there twice');
   const byLetters = new Map();

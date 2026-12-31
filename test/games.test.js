@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { shuffle, rankBy } from '../kit/rules.js';
+import { freshFirst, memory } from '../kit/seen.js';
 import { GAMES, KINDS } from '../games/index.js';
 import { picture, hasPicture } from '../games/thumbs.js';
 import * as Q from '../games/quiz/rules.js';
@@ -53,11 +54,25 @@ test('game list: every game has its picture', () => {
   assert.match(picture({ id: 'not-a-game', name: 'Zebra' }), />Z</); // a game without a picture shows its initial
 });
 
+// ---------- what the TV has shown before ----------
+
+test('seen: what was never shown comes first, then what was shown longest ago', () => {
+  const list = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const order = freshFirst(list, ['c', 'a', 'x'], String, seeded(3));
+  assert.deepEqual([...order].sort(), list, 'nothing is lost or added');
+  assert.deepEqual(order.slice(4), ['c', 'a']);
+  const m = memory('test'); // Node has no storage: it remembers for as long as it lives
+  let shown = [];
+  for (let game = 0; game < 3; game++) { const two = m.order(list).slice(0, 2); m.add(two); shown.push(...two); }
+  assert.deepEqual([...shown].sort(), list, 'three games of two show all six, none twice');
+  assert.deepEqual(m.order(list).slice(0, 2), shown.slice(0, 2), 'then the first two come back');
+});
+
 // ---------- Quiz ----------
 
 test('quiz: every question in the pack is valid and none is there twice', () => {
   const pack = json('../games/quiz/packs/general.json');
-  assert.ok(pack.length >= 150, `only ${pack.length} questions`);
+  assert.ok(pack.length >= 600, `only ${pack.length} questions`);
   for (const x of pack) assert.ok(Q.validQuestion(x), `bad question: ${JSON.stringify(x)}`);
   assert.equal(new Set(pack.map((x) => x.q)).size, pack.length);
 });
@@ -224,9 +239,9 @@ test('ludo: a six rolls again, the third six loses the turn, and four pieces hom
 
 // ---------- Draw & Guess ----------
 
-test('draw & guess: the word list has 200 different words that fit the game', () => {
+test('draw & guess: the word list has 900 different words that fit the game', () => {
   const words = json('../games/draw-guess/words/general.json');
-  assert.ok(words.length >= 200, `only ${words.length} words`);
+  assert.ok(words.length >= 900, `only ${words.length} words`);
   assert.equal(new Set(words.map(D.squash)).size, words.length);
   for (const w of words) assert.match(w, /^[a-z]+( [a-z]+)*$/, w);
 });

@@ -28,6 +28,15 @@ export const LUCK = [
   ['You win the kite-flying prize. Collect 150.', 150], ['A wedding gift arrives. Collect 80.', 80],
   ['Sweets for the whole street. Pay 50.', -50], ['The roof leaks. Pay 100 for repairs.', -100],
   ['Your scooter needs a new tyre. Pay 40.', -40], ['Take the express to Start and collect 200.', 'start'],
+  ['Your mango orchard has a bumper crop. Collect 120.', 120], ['Your rangoli wins the Diwali contest. Collect 60.', 60],
+  ['An old tenant pays the rent they owed. Collect 90.', 90], ['Your tea stall is the talk of the town. Collect 70.', 70],
+  ['The bank pays you interest. Collect 40.', 40], ['Your team wins the street cricket cup. Collect 110.', 110],
+  ['You sell a family painting. Collect 130.', 130], ['You find a lost ring and get a reward. Collect 80.', 80],
+  ['You treat the family to a feast. Pay 60.', -60], ['Your phone falls in a puddle. Pay 80 for repairs.', -80],
+  ['A fine for jumping the signal. Pay 30.', -30], ['School books for the new term. Pay 50.', -50],
+  ['The water pump breaks down. Pay 40.', -40], ['You hire a band for the festival. Pay 30.', -30],
+  ['The monsoon floods your shop. Pay 30 to clean up.', -30], ['A free rail pass. Ride to Start and collect 200.', 'start'],
+  ['Your auntie sends you home by taxi. Go to Start and collect 200.', 'start'],
 ];
 
 const RISE = [1, 3, 6, 10]; // the rent of a city with 0, 1, 2 or 3 houses, in base rents

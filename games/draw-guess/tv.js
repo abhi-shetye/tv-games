@@ -3,7 +3,8 @@
 // The words are in words/general.json.
 import { h, rosterRow, countdown } from '../../kit/pieces.js';
 import { inkCanvas } from '../../kit/pads.js';
-import { rankBy, shuffle } from '../../kit/rules.js';
+import { rankBy } from '../../kit/rules.js';
+import { memory } from '../../kit/seen.js';
 import * as D from './rules.js';
 
 const SHOW_MS = 6000; // how long the word stays up after a turn
@@ -14,6 +15,7 @@ export default function start(ctx) {
   const scores = new Map(P.map((p) => [p.id, 0]));
   const order = Array.from({ length: D.roundsFor(P.length) }, () => P.map((p) => p.id)).flat(); // who draws, turn by turn
   let pool = [], t = -1, phase = 'load', choices = [], word = '', deadline = 0, timer = 0, stopped = false;
+  const seen = memory('draw-guess'); // the words this TV has not offered yet come first
   let strokes = [], inkUsed = 0;
   let got = new Map(); // guesser id -> points for this turn
   let notes = new Map(); // guesser id -> 'close' or 'wrong', for their last guess
@@ -68,6 +70,7 @@ export default function start(ctx) {
     if (pool.length < 3) return ctx.end(rankBy(scores)); // out of words: cannot happen with the pack that ships
     phase = 'pick';
     choices = pool.splice(0, 3);
+    seen.add(choices);
     word = '';
     strokes = [];
     inkUsed = 0;
@@ -135,7 +138,7 @@ export default function start(ctx) {
 
   fetch(new URL('./words/general.json', import.meta.url)).then((r) => r.json()).then((words) => {
     if (stopped) return;
-    pool = shuffle([...new Set((Array.isArray(words) ? words : []).filter((w) => typeof w === 'string' && D.squash(w)))]);
+    pool = seen.order([...new Set((Array.isArray(words) ? words : []).filter((w) => typeof w === 'string' && D.squash(w)))]);
     if (pool.length < 3) throw new Error('The word list is too short.');
     nextTurn();
   }).catch((err) => {

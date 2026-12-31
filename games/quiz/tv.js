@@ -2,7 +2,8 @@
 // A right answer scores 500 points plus up to 500 for speed. The questions are in packs/general.json.
 import { h, token, rosterRow, countdown } from '../../kit/pieces.js';
 import { rankBy } from '../../kit/rules.js';
-import { ROUNDS, ANSWER_MS, pickQuestions, score } from './rules.js';
+import { memory } from '../../kit/seen.js';
+import { ROUNDS, ANSWER_MS, validQuestion, pickQuestions, score } from './rules.js';
 
 const READY_MS = 4000, REVEAL_MS = 6000;
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -112,7 +113,10 @@ export default function start(ctx) {
 
   fetch(new URL('./packs/general.json', import.meta.url)).then((r) => r.json()).then((pack) => {
     if (stopped) return;
-    questions = pickQuestions(pack, ROUNDS);
+    const seen = memory('quiz', (x) => x.q); // the questions this TV has not asked yet come first
+    const fresh = seen.order((Array.isArray(pack) ? pack : []).filter(validQuestion)).slice(0, ROUNDS);
+    seen.add(fresh);
+    questions = pickQuestions(fresh, ROUNDS);
     if (!questions.length) throw new Error('The question pack is empty.');
     phase = 'ready';
     count.textContent = `${questions.length} questions`;

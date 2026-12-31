@@ -2,6 +2,7 @@
 // phone, and the first to get it scores most. Eight words. The words are in words/general.json.
 import { h, rosterRow, countdown, places, QUICK } from '../../kit/pieces.js';
 import { rankBy } from '../../kit/rules.js';
+import { memory } from '../../kit/seen.js';
 import * as W from './rules.js';
 import { tileRow } from './phone.js'; // the tiles look the same on both screens
 
@@ -85,7 +86,10 @@ export default function start(ctx) {
 
   fetch(new URL('./words/general.json', import.meta.url)).then((r) => r.json()).then((words) => {
     if (stopped) return;
-    s = W.newGame(P.map((p) => p.id), words, performance.now(), Math.random, tune);
+    const seen = memory('word-scramble'); // the words this TV has not shown yet come first
+    const fresh = seen.order([...new Set((Array.isArray(words) ? words : []).filter(W.validWord))]).slice(0, tune.words);
+    seen.add(fresh);
+    s = W.newGame(P.map((p) => p.id), fresh, performance.now(), Math.random, tune);
     if (!s.words.length) throw new Error('The word list is empty.');
     update();
     timer = setInterval(pump, 100);
