@@ -9,6 +9,7 @@ import * as JD from '../games/judgement/rules.js';
 import * as MK from '../games/mendikot/rules.js';
 import * as GF from '../games/go-fish/rules.js';
 import * as OM from '../games/old-maid/rules.js';
+import * as PR from '../games/president/rules.js';
 
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
@@ -381,5 +382,79 @@ test('old maid: whole games end with one player holding a Queen and everyone els
     assert.equal(sum(s.pairs), 25);
     assert.deepEqual([s.hands[s.loser].length, rankOf(s.hands[s.loser][0])], [1, OM.QUEEN], `${n} players`);
     assert.deepEqual([...s.out, s.loser].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i), 'everyone is out or the loser, once');
+  }
+});
+
+// ---------- President ----------
+
+test('president: one to four cards of a rank; on a pile as many cards, and higher, with the Ace on top', () => {
+  assert.equal(PR.fits(cards('7s'), null), true);
+  assert.equal(PR.fits(cards('7s 7h 7d 7c'), null), true);
+  assert.equal(PR.fits(cards('7s 8s'), null), false, 'two ranks');
+  assert.equal(PR.fits(cards('7s 7s'), null), false, 'the same card twice');
+  for (const bad of [[], null, undefined, '7', [52], [-1], [1.5], ['6'], cards('7s 7h 7d 7c').concat(6)]) assert.equal(PR.fits(bad, null), false, JSON.stringify(bad));
+  assert.equal(PR.fits(cards('9s 9h'), cards('8d 8c')), true);
+  assert.equal(PR.fits(cards('8s 8h'), cards('8d 8c')), false, 'the same rank does not beat it');
+  assert.equal(PR.fits(cards('9s'), cards('8d 8c')), false, 'as many cards as the pile');
+  assert.equal(PR.fits(cards('As'), cards('Kd')), true);
+  assert.equal(PR.fits(cards('2s'), cards('3d')), false, 'the Two is the lowest card');
+});
+
+test('president: the lowest card leads, a pass is for a pile only, and when all pass the last to play leads', () => {
+  for (let n = 3; n <= 8; n++) {
+    const s = PR.newGame(n, seeded(n));
+    assert.equal(s.hands.flat().length, 52);
+    assert.ok(s.hands[s.turn].includes(c('2c')), `${n} players: the Two of clubs leads`);
+  }
+  const s = PR.newGame(3, seeded(1));
+  s.hands = [cards('5s 5h 9d'), cards('8s 8h Kd'), cards('3s 4h')];
+  s.turn = 0;
+  assert.equal(PR.pass(s, 0), null, 'no pass on a lead');
+  assert.equal(PR.play(s, 1, cards('Kd')), null, 'not your turn');
+  assert.equal(PR.play(s, 0, cards('5s 5d')), null, 'a card they do not hold');
+  assert.deepEqual(PR.play(s, 0, cards('5s 5h')), { left: 1, place: null });
+  assert.deepEqual([PR.canPlay(s, 1), PR.canPlay(s, 2), s.turn], [true, false, 1]);
+  assert.equal(PR.play(s, 1, cards('Kd')), null, 'one card on a pair');
+  assert.deepEqual(PR.play(s, 1, cards('8s 8h')), { left: 1, place: null });
+  assert.equal(PR.canPlay(s, 2), false, 'player 2 has no pair');
+  assert.deepEqual(PR.pass(s, 2), { cleared: false });
+  // Both others have passed: the pile is cleared, and player 1, who played last, leads.
+  assert.deepEqual(PR.pass(s, 0), { cleared: true });
+  assert.deepEqual([s.pile, s.turn], [null, 1]);
+  // Player 1 leads their last card and is out first. The others cannot beat a King.
+  assert.deepEqual(PR.play(s, 1, cards('Kd')), { left: 0, place: 1 });
+  assert.deepEqual([s.out, s.turn], [[1], 2]);
+  assert.deepEqual(PR.pass(s, 2), { cleared: false });
+  // Everyone still in has passed and the owner of the pile is out: the next player after them leads.
+  assert.deepEqual(PR.pass(s, 0), { cleared: true });
+  assert.equal(s.turn, 2);
+  // The host skips a leader: their lowest card is played. Then a skip on a pile is a pass.
+  assert.deepEqual(PR.skip(s), { who: 2, card: c('3s'), res: { left: 1, place: null } });
+  assert.deepEqual(PR.play(s, 0, cards('9d')), { left: 0, place: 2 });
+  assert.deepEqual([s.over, s.out], [true, [1, 0, 2]], 'one player is left with cards: the game is over');
+  assert.equal(PR.skip(s), null);
+});
+
+test('president: whole games end with everyone in the order once, for every table', () => {
+  for (let n = 3; n <= 8; n++) {
+    const rnd = seeded(n * 23), s = PR.newGame(n, rnd);
+    let guard = 0;
+    while (!s.over) {
+      assert.ok(++guard < 3000, 'the game ends');
+      const who = s.turn, hand = s.hands[who];
+      assert.ok(hand.length, 'the player on turn holds cards');
+      // Every play that fits, from this hand: sets of one rank.
+      const sets = [];
+      for (const card of hand) for (let k = 1; k <= 4; k++) {
+        const set = hand.filter((o) => rankOf(o) === rankOf(card)).slice(0, k);
+        if (set.length === k && PR.fits(set, s.pile?.cards)) sets.push(set);
+      }
+      assert.equal(sets.length > 0, PR.canPlay(s, who), 'canPlay agrees with the plays there are');
+      if (guard % 7 === 0) { assert.ok(PR.skip(s).res); continue; }
+      if (sets.length && rnd() < 0.8) assert.ok(PR.play(s, who, sets[Math.floor(rnd() * sets.length)]));
+      else assert.ok(PR.pass(s, who) || PR.play(s, who, sets[0]), 'a leader must play');
+    }
+    assert.deepEqual([...s.out].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i), `${n} players`);
+    assert.equal(s.hands.filter((hand) => hand.length).length, 1, 'one player is left with cards');
   }
 });

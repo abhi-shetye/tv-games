@@ -1442,3 +1442,9 @@ button.man-sq:focus-visible { outline-offset: 0; }
 .om-take:empty { display: none; }
 .bluff-hand .card.last { outline: .1875rem solid var(--accent); outline-offset: .125rem; }
 .bluff-hand + .fine { margin-top: var(--s3); }
+
+/* ---------- President ---------- */
+
+/* On the TV it is Rummy's table (.bg.rm) with one pile: the cards to beat, side by side. */
+.pr .bluff-table { grid-template-columns: minmax(0, 1fr); }
+:root.tv .bg.pr .bluff-zone .cards.played .card + .card { margin-left: -4.5rem; }

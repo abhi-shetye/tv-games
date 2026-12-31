@@ -14,7 +14,7 @@ network.
 
 ## In the box
 
-84 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
+85 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
 Party. Sports and Teams are the team games; Sports has the ones that come from a sport or a sports day.
 
 | Game | Kind | Players | What it is |
@@ -46,6 +46,7 @@ Party. Sports and Teams are the team games; Sports has the ones that come from a
 | Mendikot | Cards | 4 | Two pairs, partners across the table. Win the tricks that hold the four tens: the pair with more tens takes the deal. |
 | Go Fish | Cards | 2 to 6 | Ask a player for a rank you hold. They hand it over, or you fish in the pond. Four of a rank is a book; most books wins. |
 | Old Maid | Cards | 2 to 8 | Take a card from the hand before yours and lay down your pairs. One Queen has no partner: do not be left holding her. |
+| President | Cards | 3 to 8 | Beat the cards on the table with as many cards of a higher rank, or pass. The first to play every card is the President. |
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
 | Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
 | Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
@@ -187,6 +188,11 @@ House rules worth knowing:
   pair, and the phone lays pairs down for you. You take from the player before you, by the number on the back
   of a card; a card that is taken goes into the hand at a random place. Players rank in the order they ran out
   of cards, and the one left with the Queen is last.
+- **President** deals the whole deck. The holder of the lowest card leads. A lead is one card or two, three or
+  four of a rank; the next player beats it with as many cards of a higher rank, or passes. The Ace is highest
+  and the Two lowest. A pass lasts until the pile is cleared, which happens when everyone else has passed; the
+  last to play then leads. Players rank in the order they ran out of cards. One deal is a game: there is no
+  swapping of cards between deals.
 - **Five Dice** has the Yacht score sheet: Ones to Sixes, Full House, Four of a Kind, Little Straight, Big
   Straight, Choice and Five of a Kind. When the clock runs out, a player gets their best open box.
 - **Pig**: a 1 loses the turn total and the turn. The roll that takes you to 50 wins at once.

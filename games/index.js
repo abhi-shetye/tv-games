@@ -91,4 +91,5 @@ export const GAMES = [
   { id: 'mendikot', kind: 'cards', name: 'Mendikot', min: 4, max: 4, turns: true, blurb: 'Two pairs, partners across the table. Win the tricks that hold the four tens: the pair with more tens takes the deal.' },
   { id: 'go-fish', kind: 'cards', name: 'Go Fish', min: 2, max: 6, turns: true, blurb: 'Ask a player for a rank you hold. They hand it over, or you fish in the pond. Four of a rank is a book; most books wins.' },
   { id: 'old-maid', kind: 'cards', name: 'Old Maid', min: 2, max: 8, turns: true, blurb: 'Take a card from the hand before yours and lay down your pairs. One Queen has no partner: do not be left holding her.' },
+  { id: 'president', kind: 'cards', name: 'President', min: 3, max: 8, turns: true, blurb: 'Beat the cards on the table with as many cards of a higher rank, or pass. The first to play every card is the President.' },
 ];

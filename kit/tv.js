@@ -14,7 +14,7 @@ const dir = new URL('.', location.href);
 const address = (dir.host + dir.pathname).replace(/\/$/, '');
 const links = new Map(); // seat id -> link to that phone
 
-let room, online = false, game = null, inputFn = null, starting = false, drawn = '', drawnCode = '', newer = 0, bay = 0, began = 0;
+let room, online = false, game = null, inputFn = null, starting = false, drawn = '', drawnCode = '', newer = 0, bay = 0, part = 0, began = 0;
 
 // ---------- the room ----------
 
@@ -271,7 +271,7 @@ function showLag(seat) {
 }
 
 function render() {
-  const key = JSON.stringify([online, sound.on, bay, R.view(room, null)]);
+  const key = JSON.stringify([online, sound.on, bay, part, R.view(room, null)]);
   if (key === drawn) return;
   drawn = key;
   wear(room.seats); // every piece drawn from here on shows the face its player chose
@@ -320,12 +320,13 @@ function renderLobby(host) {
   // The shelf: the lids of one bay, each with the game's picture, its name and its players. A game the table is
   // too small for is dull and says how many it needs. The plank under the lids is the row of tabs that turns the bay.
   const here = room.seats.filter((s) => !s.away && !s.sitOut).length;
-  patch($('bays'), String(bay), () => BAYS.map(([label, kinds], i) => h('button', {
+  const all = lidsOf(bay), parts = partsOf(bay), per = Math.ceil(all.length / parts);
+  patch($('bays'), `${bay}.${part}`, () => BAYS.map(([label, kinds], i) => h('button', {
     type: 'button', role: 'tab', id: `bay-${i}`, 'data-f': `bay-${i}`, 'aria-selected': String(i === bay), 'aria-controls': 'bay',
     tabindex: i === bay ? '0' : '-1', onclick: () => showBay(i, true),
-  }, label, h('span', { class: 'n', text: ` ${inKind(kinds)} games` }))));
+  }, label, h('span', { class: 'n', text: ` ${inKind(kinds)} games${i === bay && parts > 1 ? `, part ${part + 1} of ${parts}` : ''}` }))));
   $('bay').setAttribute('aria-labelledby', `bay-${bay}`);
-  patch($('lids'), JSON.stringify([bay, here]), () => BAYS[bay][1].flatMap((kind) => GAMES.filter((g) => g.kind === kind)).map((g) => {
+  patch($('lids'), JSON.stringify([bay, part, here]), () => all.slice(part * per, (part + 1) * per).map((g) => {
     const short = here >= 2 && here < g.min; // with nobody in yet, nothing is marked
     const pairs = g.counts?.length > 2; // a game for pairs takes every even number
     const range = g.min === g.max ? `${g.min}` : g.counts && !pairs ? g.counts.join(' or ') : `${g.min}\u2013${g.max}`;
@@ -346,15 +347,24 @@ for (const [kind, label] of KINDS.filter(([k]) => inKind([k]) < 4)) {
   if (!small) BAYS.push([label, [kind]]);
   else { small[0] += ` and ${label.toLowerCase()}`; small[1].push(kind); }
 }
-let turning = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+// A bay with more than 14 lids (two rows of seven, the most that read well from a sofa) is shown in parts of equal
+// size, which follow each other like the bays do. Picking the bay that is showing turns to its next part.
+const lidsOf = (i) => BAYS[i][1].flatMap((kind) => GAMES.filter((g) => g.kind === kind));
+const partsOf = (i) => Math.ceil(lidsOf(i).length / 14);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let turning = !calm;
 function showBay(i, byHand) {
   if (!BAYS[i]) return;
   if (byHand) turning = false;
+  part = byHand && i === bay ? (part + 1) % partsOf(i) : 0;
   bay = i;
   render();
 }
 setInterval(() => { // not while the keyboard is on the tabs: the bay under a reader's hand stays
-  if (turning && room?.phase === 'lobby' && !$('bays').contains(document.activeElement)) showBay((bay + 1) % BAYS.length);
+  if (calm || room?.phase !== 'lobby' || $('bays').contains(document.activeElement)) return;
+  if (part + 1 < partsOf(bay)) { part++; render(); } // the rest of a full bay comes before the next bay
+  else if (turning) showBay((bay + 1) % BAYS.length);
+  else if (part) { part = 0; render(); }
 }, 10000);
 // Left, Right, Home and End move between the bays, as the ARIA tabs pattern asks.
 $('bays').addEventListener('keydown', (e) => {

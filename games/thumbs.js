@@ -493,6 +493,11 @@ const PICTURES = {
 
   // A hand held out, face down, and the one card nobody wants half way out of it.
   'old-maid': () => back(42, 62, -17, 1.45) + back(63, 57, -6, 1.45) + card(87, 43, 5, 1.45, face('Q', 's')) + back(109, 61, 17, 1.45),
+
+  // A pair of nines on the table, a pair of kings on top of it, and the crown for whoever is out first.
+  president: () => card(44, 62, -14, 1.3, face('9', 's')) + card(62, 60, -4, 1.3, face('9', 'h'))
+    + card(88, 50, 6, 1.5, face('K', 'c')) + card(112, 50, 14, 1.5, face('K', 'd'))
+    + shape('M22 30l4-18 8 10 7-13 7 13 8-10 4 18z', OCHRE, edge(CREAM, 1.5)),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);
