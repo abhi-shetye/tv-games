@@ -3,7 +3,7 @@
 // The words are in words/general.json.
 import { h, rosterRow, countdown } from '../../kit/pieces.js';
 import { inkCanvas } from '../../kit/pads.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import { memory } from '../../kit/seen.js';
 import * as D from './rules.js';
 
@@ -20,6 +20,9 @@ export default function start(ctx) {
   let got = new Map(); // guesser id -> points for this turn
   let notes = new Map(); // guesser id -> 'close' or 'wrong', for their last guess
   let feed = []; // the guesses shown on the TV
+  const guessed = new Map(), gotYours = new Map(); // player id -> words guessed, and right guesses on their drawings
+  const add = (map, id) => map.set(id, (map.get(id) ?? 0) + 1);
+  const stats = () => statsFor(P, (p) => ({ Points: scores.get(p.id), Guessed: guessed.get(p.id) ?? 0, 'Got yours': gotYours.get(p.id) ?? 0 }));
 
   const hint = h('p', { class: 'dg-hint', 'aria-hidden': 'true' });
   const clock = countdown((left) => { if (phase === 'draw' && left > 0 && left <= 5) ctx.sound.play('tick'); });
@@ -66,8 +69,8 @@ export default function start(ctx) {
     clearTimeout(timer);
     t++;
     while (t < order.length && byId.get(order[t]).away) t++; // a drawer who is away misses the turn
-    if (t >= order.length) return ctx.end(rankBy(scores));
-    if (pool.length < 3) return ctx.end(rankBy(scores)); // out of words: cannot happen with the pack that ships
+    if (t >= order.length) return ctx.end(rankBy(scores), stats());
+    if (pool.length < 3) return ctx.end(rankBy(scores), stats()); // out of words: cannot happen with the pack that ships
     phase = 'pick';
     choices = pool.splice(0, 3);
     seen.add(choices);
@@ -122,6 +125,8 @@ export default function start(ctx) {
     if (verdict === 'right') {
       const points = D.guessPoints(deadline - Date.now());
       got.set(id, points);
+      add(guessed, id);
+      add(gotYours, drawerId());
       scores.set(id, scores.get(id) + points);
       scores.set(drawerId(), scores.get(drawerId()) + D.DRAWER_POINTS);
       feed.push({ id, text: 'got it!', ok: true });

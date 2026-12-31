@@ -22,6 +22,7 @@
     //   game    the host picks this game as soon as everyone is in
     //   monkey  every so many ms, each phone presses something at random that its game screen lets it press
     //   quick   passed on to tv.html: games play short
+    //   teams   a game that can be played both ways is started with "Play in teams"
     //   again   when the results are up, the host starts the same game again (a soak test)
     //   keep    keep the room this browser saved (without it every load opens a new, empty room)
     //   pw, ph  the size of every phone in px (default 360 by 640); pw=640&ph=360 is a phone held sideways
@@ -30,7 +31,7 @@
     // The files are fetched again first, so the page never tests a copy the browser kept from before an edit.
     const fresh = (urls) => Promise.allSettled(urls.map((u) => fetch(u, { cache: 'reload' })));
     await fresh(['../tv.html', '../play.html', '../games/index.js', '../games/thumbs.js', '../kit/ui.css',
-      ...['net', 'room', 'tv', 'phone', 'pads', 'pieces', 'rules', 'sound', 'cards', 'board', 'stage', 'gamepad'].map((f) => `../kit/${f}.js`)]);
+      ...['net', 'room', 'tv', 'phone', 'pads', 'pieces', 'rules', 'sound', 'cards', 'board', 'stage', 'gamepad', 'teams', 'field'].map((f) => `../kit/${f}.js`)]);
     const { GAMES } = await import('../games/index.js');
     await fresh(GAMES.flatMap((g) => ['tv', 'phone', 'rules'].map((f) => `../games/${g.id}/${f}.js`)));
 
@@ -125,7 +126,7 @@
         if (!d) continue;
         if (q.has('again')) d.querySelector('[data-f="again"]')?.click();
         if (!game || started || phase() !== 'lobby') continue;
-        const tab = d.getElementById(`tab-${game.kind}`), pick = d.querySelector(`[data-f="pick-${game.id}"]`);
+        const tab = d.getElementById(`tab-${game.kind}`), pick = d.querySelector(`[data-f="${q.has('teams') && game.teams === 'either' ? 'pickt' : 'pick'}-${game.id}"]`);
         const allIn = phones.every((p) => p.contentDocument?.getElementById('r-seats')) && tvDoc().querySelectorAll('#seats li:not(.away)').length >= n;
         if (!tab || !allIn) continue;
         if (!pick) tab.click();

@@ -1,6 +1,6 @@
 // Chess on the TV: the board, the last move in words, and the two clocks. The players move on their phones.
 import { rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import { tvTable, grid, square } from '../../kit/board.js';
 import { glyph, KIND, mmss } from './art.js';
 import * as C from './rules.js';
@@ -45,7 +45,10 @@ export default function start(ctx) {
       : `${{ mate: 'Checkmate.', time: `${loser} is out of time.`, resign: `${loser} gives up.` }[why]} ${P[winner].name} wins.`;
     ctx.sound.play('win');
     update(`${lead}${text}`);
-    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, winner === i ? 1 : 0]))), 4000);
+    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, winner === i ? 1 : 0])), statsFor(P, (p, i) => ({
+      Result: winner === i ? 'Won' : winner == null ? 'Draw' : 'Lost',
+      'Pieces left': s.cells.filter((c) => c && c[0] === 'wb'[i]).length, 'Time left': mmss(left(i)),
+    }))), 4000);
   }
 
   ctx.onInput((id, msg) => {

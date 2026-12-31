@@ -1,6 +1,7 @@
 // Bumper Arena on the TV. Everyone steers a disc on a round island that keeps shrinking.
 // Push the others over the edge; the last disc on the island takes the round. First to 3 rounds wins.
-import { h, token, tokenInfo, initialOf } from '../../kit/pieces.js';
+import { h, token, tokenInfo, faceOf } from '../../kit/pieces.js';
+import { statsFor } from '../../kit/rules.js';
 
 // Tuning. Distances are in island radii: the island starts with radius 1.
 const TARGET = 3; // round wins needed
@@ -10,13 +11,15 @@ const DASH = 1.7, DASH_WAIT = 2.5; // dash kick, and seconds before the next one
 const BOUNCE = 1.3; // above 1, a collision adds a little energy: that is the "bumper"
 const HOLD = 5, SHRINK = 60; // seconds before the island starts to shrink, then seconds until it is gone
 const STEP = 1 / 60;
+const CREDIT = 1.5; // seconds: a fall this soon after a bump is the other disc's knock-out
 const CREAM = '#f6efdd', INK = '#1c1a16', VERMILION = '#c8391f', PRINT = '#d9cdaa', SHADOW = 'rgba(14, 36, 28, .5)';
 const FONT = '"Alfa Slab One", Georgia, serif';
 
 export default function start(ctx) {
   const discs = ctx.players.map((p) => ({
-    p, id: p.id, name: p.name, token: p.token, initial: initialOf(p.name), ...tokenInfo(p.token),
+    p, id: p.id, name: p.name, token: p.token, initial: faceOf(p.token, p.name), ...tokenInfo(p.token),
     x: 0, y: 0, vx: 0, vy: 0, sx: 0, sy: 0, dashAt: -99, alive: true, fall: 0, flash: 0, wins: 0, buzzAt: -99,
+    hitBy: null, hitAt: -99, outs: 0, kos: 0,
   }));
   const byId = new Map(discs.map((d) => [d.id, d]));
 
@@ -75,7 +78,7 @@ export default function start(ctx) {
     const turn = Math.random() * Math.PI * 2;
     discs.forEach((d, i) => {
       const a = turn + (i / discs.length) * Math.PI * 2;
-      Object.assign(d, { x: Math.cos(a) * 0.62, y: Math.sin(a) * 0.62, vx: 0, vy: 0, alive: true, fall: 0, flash: 0, dashAt: -99 });
+      Object.assign(d, { x: Math.cos(a) * 0.62, y: Math.sin(a) * 0.62, vx: 0, vy: 0, alive: true, fall: 0, flash: 0, dashAt: -99, hitBy: null });
     });
     say.textContent = `Round ${round}. Get ready.`;
     drawHud();
@@ -97,7 +100,8 @@ export default function start(ctx) {
     if (!discs.some((d) => d.wins >= TARGET)) return newRound();
     phase = 'over';
     const scores = [...new Set(discs.map((d) => d.wins))].sort((a, b) => b - a);
-    ctx.end(scores.map((w) => discs.filter((d) => d.wins === w).map((d) => d.id)));
+    ctx.end(scores.map((w) => discs.filter((d) => d.wins === w).map((d) => d.id)),
+      statsFor(discs, (d) => ({ 'Rounds won': d.wins, 'Knock-outs': d.kos, 'Times out': d.outs })));
   }
 
   // ---------- the simulation: one fixed step ----------
@@ -136,6 +140,7 @@ export default function start(ctx) {
         const kick = Math.max(0.1, -closing * (1 + BOUNCE) / 2);
         a.vx -= nx * kick; a.vy -= ny * kick;
         b.vx += nx * kick; b.vy += ny * kick;
+        a.hitBy = b; b.hitBy = a; a.hitAt = b.hitAt = t;
         if (t - bumpAt > 0.08) { bumpAt = t; ctx.sound.play('bump'); }
         for (const d of [a, b]) if (t - d.buzzAt > 0.25) { d.buzzAt = t; tell(d, { buzz: 30 }); }
       }
@@ -148,6 +153,8 @@ export default function start(ctx) {
     for (const d of discs) {
       if (!d.alive || Math.hypot(d.x, d.y) <= radius) continue;
       d.alive = false;
+      d.outs++;
+      if (d.hitBy && t - d.hitAt <= CREDIT) d.hitBy.kos++;
       say.textContent = `${d.name} is out.`;
       ctx.sound.play('out');
       tell(d, { buzz: 200 });

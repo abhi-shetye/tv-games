@@ -1,7 +1,7 @@
 // Raja Mantri Chor Sipahi on the TV: four paper chits, dealt in secret. The Raja and the Mantri are named, and
 // the Mantri must say which of the other two is the Chor. Six rounds; the totals rank the game.
 import { h, token, rosterRow, countdown, QUICK } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import * as R from './rules.js';
 import { chit } from './phone.js'; // a chit looks the same on both screens
 
@@ -9,6 +9,8 @@ export default function start(ctx) {
   const P = ctx.players, name = (id) => P.find((p) => p.id === id)?.name ?? 'Someone';
   const tune = QUICK ? R.QUICK_TUNE : R.TUNE;
   const s = R.newGame(P.map((p) => p.id), performance.now(), Math.random, tune);
+  const rajas = new Map(), found = new Map(); // player id -> times Raja, times the Chor was found as Mantri
+  const add = (map, id) => map.set(id, (map.get(id) ?? 0) + 1);
 
   const count = h('p', { class: 'tag' });
   const clock = countdown((left) => { if (s.phase === 'guess' && left > 0 && left <= 5) ctx.sound.play('tick'); });
@@ -57,13 +59,19 @@ export default function start(ctx) {
   // ---------- the rounds ----------
 
   function news(what) {
+    if (what === 'show') {
+      add(rajas, R.holder(s, 'raja'));
+      if (s.right) add(found, R.holder(s, 'mantri'));
+    }
     ctx.sound.play(what === 'guess' ? 'start' : s.right ? 'win' : 'out');
     update();
   }
 
   function pump() {
     const what = R.tick(s, performance.now());
-    if (what === 'over') ctx.end(rankBy(s.totals));
+    if (what === 'over') {
+      ctx.end(rankBy(s.totals), statsFor(P, (p) => ({ Points: s.totals.get(p.id), 'Times Raja': rajas.get(p.id) ?? 0, 'Chor found': found.get(p.id) ?? 0 })));
+    }
     else if (what) news(what);
   }
   const timer = setInterval(pump, 100);

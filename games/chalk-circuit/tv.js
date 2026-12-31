@@ -1,6 +1,7 @@
 // Chalk Circuit on the TV: a circuit chalked onto the felt, seen whole from above. A cup is three races.
 // The rules live in rules.js; this file checks what the phones send, runs the steps, draws and makes the noise.
-import { h, initialOf, patch, places, rosterRow, tokenInfo } from '../../kit/pieces.js';
+import { h, faceOf, patch, places, rosterRow, tokenInfo } from '../../kit/pieces.js';
+import { statsFor } from '../../kit/rules.js';
 import { BOX, LAPS, RACES, STEP, TUNE, autoSteer, createCup, cupRanking, lapOf, stepCup, useItem } from './rules.js';
 import { TRACKS } from './tracks.js';
 
@@ -17,7 +18,7 @@ export default function start(ctx) {
   for (const p of ctx.players) {
     const letters = [...p.name];
     Object.assign(byId.get(p.id), {
-      p, name: p.name, initial: initialOf(p.name), ...tokenInfo(p.token), sent: '', buzzAt: -9,
+      p, name: p.name, initial: faceOf(p.token, p.name), ...tokenInfo(p.token), sent: '', buzzAt: -9,
       short: letters.length > 10 ? `${letters.slice(0, 9).join('')}\u2026` : p.name, // the name beside the grid
     });
   }
@@ -88,10 +89,16 @@ export default function start(ctx) {
     drawList();
   }
 
+  // For the results: each car's quickest lap. The first lap of a race counts from the grid.
+  function timeLap(car) {
+    car.best = Math.min(car.best ?? Infinity, cup.t - car.lapAt);
+    car.lapAt = cup.t;
+  }
+
   function happened(e) {
     const car = byId.get(e.id);
     switch (e.e) {
-      case 'go': say.textContent = `${raceName()} ${LAPS} laps. Go!`; ctx.sound.play('start'); tellAll(); break;
+      case 'go': for (const c of cup.cars) c.lapAt = 0; say.textContent = `${raceName()} ${LAPS} laps. Go!`; ctx.sound.play('start'); tellAll(); break;
       case 'grid': counted = 0; say.textContent = `${raceName()} Get ready.`; tellAll(); drawList(); break;
       case 'bump':
         if (cup.t - bumpAt > 0.08) { bumpAt = cup.t; ctx.sound.play('bump'); }
@@ -101,16 +108,19 @@ export default function start(ctx) {
       case 'use': ctx.sound.play(e.item === 'spring' ? 'burst' : 'tick'); tell(car); break;
       case 'skid': ctx.sound.play('skid'); buzz(car, 200); break;
       case 'back': buzz(car, 120); break;
-      case 'lap': if (car.place === 1) say.textContent = `${car.name} leads into lap ${e.lap} of ${LAPS}.`; break;
-      case 'finish': buzz(car, 300); break;
+      case 'lap': timeLap(car); if (car.place === 1) say.textContent = `${car.name} leads into lap ${e.lap} of ${LAPS}.`; break;
+      case 'finish': timeLap(car); buzz(car, 300); break;
       case 'closing': say.textContent = `${car.name} wins the race! ${TUNE.close} seconds for the rest.`; ctx.sound.play('win'); break;
       case 'raceEnd':
+        car.wins = (car.wins ?? 0) + 1;
         say.textContent = `${car.name} wins race ${cup.race + 1} of ${RACES}. ${cup.race + 1 < RACES ? `Next: ${cup.tracks[cup.race + 1].name}.` : 'That is the cup.'}`;
         clock.textContent = '';
         tellAll();
         drawList();
         break;
-      case 'over': stopped = true; ctx.end(cupRanking(cup)); break;
+      case 'over': stopped = true; ctx.end(cupRanking(cup), statsFor(cup.cars, (c) => ({
+        'Cup points': c.pts, 'Races won': c.wins ?? 0, 'Best lap': c.best ? `${c.best.toFixed(1)} s` : '-',
+      }))); break;
     }
   }
 

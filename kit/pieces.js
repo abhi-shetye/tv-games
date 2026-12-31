@@ -18,6 +18,25 @@ export function tokenInfo(n) {
 
 export const initialOf = (name) => ([...String(name || '?').trim()][0] || '?').toUpperCase();
 
+// A face for the middle of a piece, in place of the player's initial. They are emoji: every phone and TV has the
+// pictures already, so there is nothing to download. Two players may wear the same face; the piece tells them apart.
+export const FACES = [
+  '\u{1F98A}', '\u{1F43C}', '\u{1F42F}', '\u{1F981}', '\u{1F438}', '\u{1F435}', '\u{1F436}', '\u{1F431}', '\u{1F43B}', '\u{1F430}', '\u{1F428}', '\u{1F437}',
+  '\u{1F42E}', '\u{1F414}', '\u{1F427}', '\u{1F989}', '\u{1F984}', '\u{1F419}', '\u{1F422}', '\u{1F41D}', '\u{1F433}', '\u{1F996}', '\u{1F47B}', '\u{1F916}',
+  '\u{1F47D}', '\u{1F383}', '\u{1F60E}', '\u{1F920}', '\u{1F973}', '\u{1F608}', '\u{1F921}', '\u{1F451}', '\u{1F680}', '\u{26BD}', '\u{1F355}',
+];
+
+// Which face each piece wears. A piece belongs to one seat in a room, so the piece's number finds the face: the
+// games draw a piece with token(p.token, p.name) and need not know about faces. The TV and each phone call
+// wear() with the seats whenever the room changes.
+const worn = new Map();
+export function wear(seats) {
+  worn.clear();
+  for (const s of seats) if (s.face) worn.set(s.token, s.face);
+}
+// What stands in the middle of piece n: its face, or the player's initial.
+export const faceOf = (n, name) => worn.get(n) || initialOf(name);
+
 // h('button', { class: 'btn', onclick: fn }, 'Join'). Strings become text nodes, never HTML.
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
@@ -40,21 +59,25 @@ function svg(tag, attrs) {
 }
 
 // A player's piece. Decorative by default (the name sits next to it); pass alone = true where it stands by itself.
-export function token(n, name, alone = false) {
+// face: leave it out for the face that piece wears in this room; '' is the plain initial.
+export function token(n, name, alone = false, face = worn.get(n)) {
   const { hex, shape, label } = tokenInfo(n);
   const root = svg('svg', { viewBox: '0 0 100 100', class: 'token' });
   if (alone) { root.setAttribute('role', 'img'); root.setAttribute('aria-label', name ? `${name}, ${label}` : label); }
   else root.setAttribute('aria-hidden', 'true');
+  const wide = face && name != null; // a face needs more of the cream middle than a letter does
   if (shape === 'disc') {
     root.append(svg('circle', { cx: 50, cy: 50, r: 46, fill: hex, stroke: CREAM, 'stroke-width': 4 }));
-    root.append(svg('circle', { cx: 50, cy: 50, r: 28, fill: CREAM }));
+    root.append(svg('circle', { cx: 50, cy: 50, r: wide ? 35 : 28, fill: CREAM }));
   } else {
     root.append(svg('rect', { x: 6, y: 6, width: 88, height: 88, rx: 16, fill: hex, stroke: CREAM, 'stroke-width': 4 }));
-    root.append(svg('rect', { x: 24, y: 24, width: 52, height: 52, rx: 8, fill: CREAM }));
+    root.append(wide ? svg('rect', { x: 17, y: 17, width: 66, height: 66, rx: 10, fill: CREAM }) : svg('rect', { x: 24, y: 24, width: 52, height: 52, rx: 8, fill: CREAM }));
   }
   if (name != null) {
-    const t = svg('text', { x: 50, y: 52, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': '"Alfa Slab One", Georgia, serif', 'font-size': 36, fill: INK });
-    t.textContent = initialOf(name);
+    const t = face
+      ? svg('text', { x: 50, y: 54, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 52 })
+      : svg('text', { x: 50, y: 52, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-family': '"Alfa Slab One", Georgia, serif', 'font-size': 36, fill: INK });
+    t.textContent = face || initialOf(name);
     root.append(t);
   }
   return root;
@@ -75,6 +98,10 @@ export function patch(el, key, build) {
 export const QUICK = typeof location !== 'undefined' && new URLSearchParams(location.search).has('quick');
 
 export const places = (i) => ['1st', '2nd', '3rd'][i] ?? `${i + 1}th`;
+// How long a game took, from seconds: "48 s", "4 min 12 s".
+export const timeText = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`);
+// "Asha", "Asha and Ben", "Asha, Ben and Chitra".
+export const namesText = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '');
 
 // One row of a game's player list on the TV (<ol class="roster">): piece, name, a short tag and a number.
 // now = true marks the player whose turn it is.

@@ -1,7 +1,7 @@
 // Sevens on the TV: four rows, one for each suit, with a place for every card from the Ace to the King. The table
 // sees the runs grow from the sevens. Hands stay on the phones; the list says how many cards everyone holds.
 import { h, rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy, cardName, SUITS } from '../../kit/rules.js';
+import { rankBy, statsFor, cardName, SUITS } from '../../kit/rules.js';
 import { face } from '../../kit/cards.js';
 import * as S from './rules.js';
 
@@ -21,6 +21,7 @@ export default function start(ctx) {
     h('section', {}, say, table, h('p', { class: 'fine', text: 'Each suit starts with its 7 and grows down to the Ace and up to the King. Play a card that fits. With no card that fits, you pass. The first to play every card wins.' })),
     h('section', {}, h('h2', { text: 'Cards left' }), list)));
   let note = '', timer = 0;
+  const dealt = s.hands.map((hand) => hand.length), passes = Array(P.length).fill(0);
 
   const viewOf = (i) => ({ you: i, hand: s.hands[i], can: S.playable(s, i), turn: s.over ? null : s.turn, note });
 
@@ -50,13 +51,14 @@ export default function start(ctx) {
     if (s.over) {
       ctx.sound.play('win');
       update(text);
-      timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, -s.hands[i].length]))), END_MS); // fewest cards first
+      timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, -s.hands[i].length])), // fewest cards first
+        statsFor(P, (p, i) => ({ 'Cards left': s.hands[i].length, Played: dealt[i] - s.hands[i].length, Passes: passes[i] }))), END_MS);
       return;
     }
     const who = s.turn, name = P[who].name;
     if (S.playable(s, who).length) return update(`${text} ${name} plays.`);
     update(text);
-    timer = setTimeout(() => { if (S.pass(s, who)) go(`${name} has no card that fits and passes.`); }, PASS_MS);
+    timer = setTimeout(() => { if (!S.pass(s, who)) return; passes[who]++; go(`${name} has no card that fits and passes.`); }, PASS_MS);
   }
 
   ctx.onInput((id, msg) => {
@@ -77,6 +79,7 @@ export default function start(ctx) {
       const res = S.skip(s);
       if (!res) return;
       const name = P[res.who].name;
+      if (res.card == null) passes[res.who]++;
       go(res.card == null ? `${name} is skipped and passes.` : `Nobody else can play, so the ${cardName(res.card)} is played for ${name}.`);
     },
     stop() { clearTimeout(timer); },

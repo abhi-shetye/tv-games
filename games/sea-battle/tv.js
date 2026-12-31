@@ -1,6 +1,6 @@
 // Sea Battle on the TV: both seas, with every shot and every sunk ship. Fleets stay hidden until they are hit.
 import { h, rosterRow } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import { tvTable, grid, square } from '../../kit/board.js';
 import * as B from './rules.js';
 
@@ -16,6 +16,8 @@ export default function start(ctx) {
     phase: s.phase, you: i, ready: s.ready, turn: s.over || s.phase !== 'play' ? null : s.turn, over: s.over,
     mine: B.sea(s, i, true), theirs: B.sea(s, 1 - i, s.over), last, note, left: [B.afloat(s, i), B.afloat(s, 1 - i)],
   });
+
+  const hits = (i) => s.shots[i].filter((sq) => s.ships[1 - i].some((ship) => ship.includes(sq))).length;
 
   function update(text) {
     note = text;
@@ -51,7 +53,8 @@ export default function start(ctx) {
     if (s.over) {
       ctx.sound.play('win');
       update(`${name} sinks ${foe}'s last ship and wins.`);
-      timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.winner === i ? 1 : 0]))), 4500);
+      timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.winner === i ? 1 : 0])),
+        statsFor(P, (p, i) => ({ Result: s.winner === i ? 'Won' : 'Lost', 'Ships left': B.afloat(s, i), Hits: `${hits(i)} of ${s.shots[i].length}` }))), 4500);
     } else if (res.hit) update(`${name} shoots at ${at}: ${res.sunk ? `a hit, and ${foe}'s ship of ${res.sunk} squares goes down` : 'a hit'}. ${name} shoots again.`);
     else update(`${name} shoots at ${at}: a miss. ${foe} shoots.`);
   });

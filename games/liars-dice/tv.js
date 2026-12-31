@@ -2,6 +2,7 @@
 // every die face up when someone calls Liar. A player sees their own dice on their phone only.
 import { h, token, QUICK } from '../../kit/pieces.js';
 import { die } from '../../kit/die.js';
+import { statsFor } from '../../kit/rules.js';
 import * as L from './rules.js';
 
 const SHOW_MS = QUICK ? 1500 : 4000; // how long the dice stay face up after a call
@@ -12,6 +13,7 @@ export default function start(ctx) {
   // so two dice each for two players, and one die each for more.
   const s = L.newGame(P.length, !QUICK ? L.DICE : P.length > 2 ? 1 : 2);
   let line = '', timer = 0;
+  const calls = Array(P.length).fill(0), callsWon = Array(P.length).fill(0), held = Array(P.length).fill(0); // held: bids called that were true
 
   const bidBox = h('div', { class: 'ld-bid' });
   const byBox = h('p', { class: 'ld-by' });
@@ -62,11 +64,17 @@ export default function start(ctx) {
     const r = L.call(s, i);
     if (!r) return;
     const won = s.winner != null;
+    calls[i]++;
+    if (r.truth) held[r.bidder]++;
+    else callsWon[i]++;
     ctx.sound.play(won ? 'win' : r.truth ? 'out' : 'burst');
     update(`${name(i)} calls Liar on ${name(r.bidder)}'s ${L.bidText(r.n, r.face)}. The table shows ${L.bidText(r.count, r.face)}: the bid was ${r.truth ? 'true' : 'a lie'}. `
       + `${name(r.loser)} loses ${s.left[r.loser] ? 'a die' : 'the last die and is out'}.${won ? ` ${name(s.winner)} wins.` : ''}`);
     timer = setTimeout(() => {
-      if (won) return ctx.end(L.ranking(s).map((group) => group.map((k) => P[k].id)));
+      if (won) {
+        return ctx.end(L.ranking(s).map((group) => group.map((k) => P[k].id)),
+          statsFor(P, (p, k) => ({ 'Dice left': s.left[k], 'Calls won': `${callsWon[k]} of ${calls[k]}`, 'Bids held': held[k] })));
+      }
       L.nextRound(s);
       ctx.sound.play('start');
       update(`New dice for everyone. ${name(s.turn)} opens the bidding.`);

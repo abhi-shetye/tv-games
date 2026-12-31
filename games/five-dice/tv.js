@@ -1,7 +1,7 @@
 // Five Dice on the TV: the score sheet, one column for every player, and the clock of the round.
 // Everyone rolls their own dice on their phone at the same time. The TV rolls every die; a phone only asks.
 import { h, token, countdown, QUICK } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import * as F from './rules.js';
 
 const CLOCK_MS = QUICK ? 4000 : F.CLOCK_MS;
@@ -75,7 +75,12 @@ export default function start(ctx) {
     if (last) ctx.sound.play('win');
     update(last ? `${names} ${best.length > 1 ? 'win' : 'wins'} with ${top}.` : `Round ${s.round} is done. ${names} ${best.length > 1 ? 'lead' : 'leads'} with ${top}.`);
     timer = setTimeout(() => {
-      if (last) return ctx.end(rankBy(P.map((p, i) => [p.id, sums[i]])));
+      if (last) {
+        return ctx.end(rankBy(P.map((p, i) => [p.id, sums[i]])), statsFor(P, (p, i) => {
+          const boxes = Object.values(s.sheets[i]);
+          return { Total: sums[i], 'Best box': Math.max(...boxes), 'Zero boxes': boxes.filter((n) => !n).length };
+        }));
+      }
       F.nextRound(s);
       begin();
     }, last ? END_MS : SHOW_MS);

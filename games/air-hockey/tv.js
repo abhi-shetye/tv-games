@@ -1,5 +1,6 @@
 // Air Hockey on the TV: the table from above. One mallet for every phone; the first side to 7 wins.
 import { h, token, QUICK } from '../../kit/pieces.js';
+import { statsFor } from '../../kit/rules.js';
 import { loop, fit, inside, drawToken, STEP, CREAM, INK, PRINT, WOOD, VERMILION, SHADOW } from '../../kit/stage.js';
 import * as A from './rules.js';
 
@@ -56,7 +57,8 @@ export default function start(ctx) {
       say.textContent = `${names(out.goal)} ${team(out.goal).length > 1 ? 'win' : 'wins'} ${s.score[out.goal]} to ${s.score[1 - out.goal]}!`;
       ctx.sound.play('win');
       tellAll({ buzz: 200 });
-      setTimeout(() => ctx.end([team(out.goal).map((p) => p.id), team(1 - out.goal).map((p) => p.id)]), QUICK ? 1200 : 3500);
+      const stats = statsFor(P, (p, who) => ({ Goals: s.score[who % 2], 'Let in': s.score[1 - (who % 2)], Side: who % 2 ? 'Right' : 'Left' }));
+      setTimeout(() => ctx.end([team(out.goal).map((p) => p.id), team(1 - out.goal).map((p) => p.id)], stats), QUICK ? 1200 : 3500);
       return;
     }
     say.textContent = `Goal for ${names(out.goal)}! ${s.score[0]} to ${s.score[1]}.`;
