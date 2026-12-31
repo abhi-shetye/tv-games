@@ -11,6 +11,7 @@ import * as GF from '../games/go-fish/rules.js';
 import * as OM from '../games/old-maid/rules.js';
 import * as PR from '../games/president/rules.js';
 import * as SN from '../games/snap/rules.js';
+import * as HL from '../games/higher-lower/rules.js';
 
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
@@ -505,4 +506,19 @@ test('snap: a pair comes within eight cards, never in the first two, and a game 
     }
     assert.equal(pairs, SN.QUICK_TUNE.pairs);
   }
+});
+
+// ---------- Higher or Lower ----------
+
+test('higher or lower: the Ace is highest, a long shot pays more and the same rank pays nobody', () => {
+  assert.deepEqual(['2s', '7h', 'Kd', 'Ac'].map((x) => [HL.pays(c(x), 'higher'), HL.pays(c(x), 'lower')]), [[1, 0], [2, 2], [12, 1], [0, 1]]);
+  assert.deepEqual([HL.turnOf(c('Kd'), c('Ac')), HL.turnOf(c('2s'), c('Ah')), HL.turnOf(c('9s'), c('3h')), HL.turnOf(c('9s'), c('9h'))], ['higher', 'higher', 'lower', 'same']);
+  assert.equal(HL.gain(c('Kd'), c('Ac'), 'higher'), 12);
+  assert.equal(HL.gain(c('Kd'), c('Ac'), 'lower'), 0);
+  assert.equal(HL.gain(c('Kd'), c('Kc'), 'lower'), 0, 'the same rank');
+  for (const bad of [...BAD, 'same', 'Higher']) assert.equal(HL.gain(c('5d'), c('9c'), bad), 0);
+  // Every card pays something one way or the other, and a guess that cannot be right pays nothing.
+  for (let card = 0; card < 52; card++) assert.ok(HL.pays(card, 'higher') + HL.pays(card, 'lower') > 0);
+  const cards = HL.cardsFor(12, seeded(5));
+  assert.deepEqual([cards.length, new Set(cards).size], [13, 13], 'a first card and twelve to guess, no card twice');
 });

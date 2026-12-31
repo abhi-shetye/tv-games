@@ -14,7 +14,7 @@ network.
 
 ## In the box
 
-86 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
+87 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
 Party. Sports and Teams are the team games; Sports has the ones that come from a sport or a sports day.
 
 | Game | Kind | Players | What it is |
@@ -48,6 +48,7 @@ Party. Sports and Teams are the team games; Sports has the ones that come from a
 | Old Maid | Cards | 2 to 8 | Take a card from the hand before yours and lay down your pairs. One Queen has no partner: do not be left holding her. |
 | President | Cards | 3 to 8 | Beat the cards on the table with as many cards of a higher rank, or pass. The first to play every card is the President. |
 | Snap | Cards | 2 to 16 | Cards are turned onto a pile on the TV. When two in a row have the same rank, tap Snap first to take the pile. |
+| Higher or Lower | Cards | 2 to 16 | A card is face up. Everyone guesses if the next one is higher or lower. A long shot wins more points. |
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
 | Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
 | Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
@@ -198,6 +199,10 @@ House rules worth knowing:
   rank) comes about one card in five. The first to snap takes the pile, a point a card. A snap at no pair
   costs a point and freezes that phone for 3 seconds. A pair nobody snaps in 2.5 seconds is covered by the
   next card and the pile grows. The game is ten pairs.
+- **Higher or Lower** is twelve cards from one shuffled deck. Everyone guesses at once and in secret, with 10
+  seconds a card; the first guess counts. The Ace is highest and the Two lowest. A right guess wins 12 points
+  shared over the ranks that make it right, rounded: higher than a King wins 12, lower than a King wins 1, and
+  either way on a Seven wins 2. A card of the same rank wins nobody anything.
 - **Five Dice** has the Yacht score sheet: Ones to Sixes, Full House, Four of a Kind, Little Straight, Big
   Straight, Choice and Five of a Kind. When the clock runs out, a player gets their best open box.
 - **Pig**: a 1 loses the turn total and the turn. The roll that takes you to 50 wins at once.

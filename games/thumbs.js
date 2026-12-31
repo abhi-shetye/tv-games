@@ -502,6 +502,10 @@ const PICTURES = {
   // Two eights, one on the other, and the shout.
   snap: () => card(52, 54, -8, 1.75, face('8', 'd')) + card(84, 52, 6, 1.75, face('8', 's'))
     + each([[118, 20, 132, 10], [124, 34, 142, 31], [120, 48, 134, 56]], (a, b, c, d) => line(`M${a} ${b}L${c} ${d}`, HOT, 3.5)),
+
+  // The card to beat, the next card face down, and the two guesses between them.
+  'higher-lower': () => card(42, 52, -4, 1.75, face('7', 'h')) + back(118, 52, 4, 1.75)
+    + shape('M80 22l13 18h-26z', CREAM) + shape('M80 82l13-18h-26z', HOT),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);

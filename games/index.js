@@ -93,4 +93,5 @@ export const GAMES = [
   { id: 'old-maid', kind: 'cards', name: 'Old Maid', min: 2, max: 8, turns: true, blurb: 'Take a card from the hand before yours and lay down your pairs. One Queen has no partner: do not be left holding her.' },
   { id: 'president', kind: 'cards', name: 'President', min: 3, max: 8, turns: true, blurb: 'Beat the cards on the table with as many cards of a higher rank, or pass. The first to play every card is the President.' },
   { id: 'snap', kind: 'cards', name: 'Snap', min: 2, max: 16, blurb: 'Cards are turned onto a pile on the TV. When two in a row have the same rank, tap Snap first to take the pile.' },
+  { id: 'higher-lower', kind: 'cards', name: 'Higher or Lower', min: 2, max: 16, blurb: 'A card is face up. Everyone guesses if the next one is higher or lower. A long shot wins more points.' },
 ];

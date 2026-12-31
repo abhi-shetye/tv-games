@@ -1457,3 +1457,15 @@ button.man-sq:focus-visible { outline-offset: 0; }
 :root.tv .sn-cards .card { width: 13rem; height: 18.25rem; border-width: .1875rem; border-radius: 1rem; font-size: 5.5rem; }
 :root.tv .sn-cards .card .s { font-size: 6rem; }
 :root.tv .sn-cards .card + .card { margin-left: -4rem; }
+
+/* ---------- Higher or Lower ---------- */
+/* The TV: the card to beat and the next card side by side. The phone: the card, and two tall buttons that say what a guess wins. */
+.hl .sn-cards { gap: 2rem; }
+:root.tv .hl .rx-field { height: calc(100vh - 18rem); } /* the clock makes the head taller than Reflex's */
+.hl .sn-cards .card + .card, :root.tv .hl .sn-cards .card + .card { margin-left: 0; transform: none; }
+.hl-card { display: flex; justify-content: center; gap: var(--s3); margin: var(--s3) 0; min-height: 7.75rem; }
+.hl-card .card { width: 5.5rem; height: 7.75rem; border-radius: .5rem; font-size: 2.25rem; }
+.hl-card .card .s { font-size: 2.5rem; }
+.hl-acts .btn { display: grid; place-content: center; gap: var(--s1); min-height: 6rem; font-size: 1.5rem; }
+.hl-acts .btn .n { font: 700 .9375rem/1.2 var(--body); letter-spacing: .02em; }
+.hl-acts .btn[aria-pressed="true"] { color: var(--text); box-shadow: inset 0 0 0 .1875rem var(--text); } /* your guess: a frame, and the line above says it */
