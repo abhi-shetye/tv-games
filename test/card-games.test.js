@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { suitOf } from '../kit/rules.js';
 import * as T from '../kit/tricks.js';
 import * as CB from '../games/call-break/rules.js';
+import * as HT from '../games/hearts/rules.js';
 
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
@@ -102,5 +103,51 @@ test('call break: whole games play out for every table, and the scores add up fr
     assert.deepEqual(g.scores, totals, `${n} players`);
     assert.equal(sum(g.tricks), g.size * CB.DEALS);
     assert.equal(CB.skip(g), null, 'nothing to skip when the game is over');
+  }
+});
+
+// ---------- Hearts ----------
+
+test('hearts: a heart costs 1 and the Queen of spades 13, and the points of a hand go to whoever took them', () => {
+  assert.deepEqual(cards('2h Ah Qs Ks Qd').map(HT.cost), [1, 1, 13, 0, 0]);
+  const g = HT.newGame(3, seeded(3), 2, 2);
+  assert.deepEqual([g.phase, g.deal, g.hand.turn, g.hand.trump], ['play', 1, 1, null]);
+  g.hand = T.newHand([cards('Qs 3h'), cards('Ks 9h'), cards('2s 4d')], 1);
+  assert.ok(HT.play(g, 1, c('Ks')));
+  assert.equal(HT.play(g, 2, c('4d')), null, 'must follow the spade');
+  assert.ok(HT.play(g, 2, c('2s')));
+  assert.deepEqual(HT.play(g, 0, c('Qs')), { done: true, winner: 1 });
+  assert.deepEqual([0, 1, 2].map((i) => HT.taken(g, i)), [0, 13, 0]);
+  assert.ok(HT.play(g, 1, c('9h')));
+  assert.ok(HT.play(g, 2, c('4d')));
+  assert.ok(HT.play(g, 0, c('3h')));
+  // Player 1 took the Queen and both hearts: every point there was. That is shooting the moon.
+  assert.deepEqual([g.phase, g.moon, g.results, g.scores, g.over], ['scored', 1, [15, 0, 15], [15, 0, 15], false]);
+  assert.deepEqual([g.hearts, g.queens], [[0, 2, 0], [0, 1, 0]]);
+  assert.equal(HT.play(g, 1, c('9h')), null, 'the hand is over');
+  assert.equal(HT.skip(g), null);
+  HT.nextDeal(g);
+  g.hand = T.newHand([cards('Ah 3d'), cards('Kh 9d'), cards('2h 4d')], 2);
+  HT.play(g, 2, c('4d')); HT.play(g, 0, c('3d')); HT.play(g, 1, c('9d')); // no points in it
+  HT.play(g, 1, c('Kh')); HT.play(g, 2, c('2h')); HT.play(g, 0, c('Ah'));
+  assert.deepEqual([g.moon, g.results, g.scores, g.over], [0, [0, 3, 3], [15, 3, 18], true]);
+});
+
+test('hearts: whole games play out for every table, and each hand hands out every point in the pack', () => {
+  for (let n = 3; n <= 6; n++) {
+    const rnd = seeded(n * 11), g = HT.newGame(n, rnd);
+    let guard = 0;
+    while (!g.over) {
+      assert.ok(++guard < 2000, 'the game ends');
+      if (g.phase === 'scored') HT.nextDeal(g);
+      const inPack = sum(g.hand.hands.flat().map(HT.cost));
+      while (g.phase === 'play') {
+        const can = T.legal(g.hand, g.hand.turn);
+        assert.ok((guard++ % 4 ? HT.play(g, g.hand.turn, can[Math.floor(rnd() * can.length)]) : HT.skip(g)?.res), 'a card is played');
+      }
+      assert.equal(sum(g.results), g.moon === null ? inPack : inPack * (n - 1), `${n} players: the points of the hand`);
+    }
+    assert.equal(g.deal, HT.HANDS);
+    assert.ok(sum(g.queens) === HT.HANDS, 'the Queen of spades is always in the pack');
   }
 });

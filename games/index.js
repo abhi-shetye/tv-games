@@ -86,4 +86,5 @@ export const GAMES = [
   { id: 'bucket-line', kind: 'teams', name: 'Bucket Line', min: 2, max: 16, teams: true, blurb: 'Pass the bucket down your line. Tap as it reaches you; too early or too late and it spills. Fill the tank first.' },
   { id: 'dahi-handi', kind: 'teams', name: 'Dahi Handi', min: 2, max: 16, teams: true, blurb: 'Build a human pyramid. Everyone keeps their own tier steady with a thumb. The first team to reach the pot breaks it.' },
   { id: 'call-break', kind: 'cards', name: 'Call Break', min: 3, max: 6, turns: true, blurb: 'Call how many tricks you will take, then take them. Spades are trump. Miss your call and it costs you.' },
+  { id: 'hearts', kind: 'cards', name: 'Hearts', min: 3, max: 6, turns: true, blurb: 'Take tricks, but not the hearts: each one is a point against you, and the Queen of spades is 13. The fewest points wins.' },
 ];

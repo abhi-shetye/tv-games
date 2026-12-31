@@ -471,6 +471,10 @@ const PICTURES = {
   // A trick of four. Three hearts, and the small spade takes it (the ring): spades are trump.
   'call-break': () => each([[35, 'Q', 'h', 54], [65, '9', 'h', 54], [95, '3', 's', 44], [125, 'K', 'h', 54]], (x, rank, suit, y) => card(x, y, 0, 1.35, face(rank, suit)))
     + rect(76, 18.2, 38, 51.6, 'none', 5, edge(HOT, 2.5)),
+
+  // The cards nobody wants: a heart, and the Queen of spades.
+  hearts: () => shape(SUITS.h, HOT, `transform="translate(58 53) scale(5.4)" ${edge(INK, .3)}`)
+    + card(116, 52, 9, 1.75, face('Q', 's')),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);
