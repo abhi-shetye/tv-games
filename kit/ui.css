@@ -1424,3 +1424,21 @@ button.man-sq:focus-visible { outline-offset: 0; }
 .gf-asks .btn { min-height: 3.5rem; padding: var(--s2); overflow-wrap: anywhere; }
 .gf-asks ~ .fine { margin-top: var(--s3); }
 .bluff-hand button.card:disabled { cursor: default; }
+
+/* ---------- Old Maid ---------- */
+
+/* On the TV: Teen Patti's seats, as many to a row as fit the table, with the cards closer together because a
+   hand can be long. .now = takes a card next (a mark before the name), .packed = out of cards. */
+.om .tp-seats { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); }
+.om .tp-seat .card + .card { margin-left: -2.375rem; }
+:root.tv .om .tp-seats:not(:has(.tp-seat:nth-child(5))) .card + .card { margin-left: -3.375rem; }
+.om .tp-seat .big { font-size: 1.25rem; font-weight: 700; }
+.om .tp-seat.now .name::before { content: "\25B8\00A0"; }
+.om .tp-seat.now .tag { color: var(--text); }
+.om .tp-seat.away .token { opacity: .4; }
+/* On a phone: the other player's cards, face down, each one a button with its number; then your own hand.
+   .last = the card you have just taken. */
+.om-take { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.om-take:empty { display: none; }
+.bluff-hand .card.last { outline: .1875rem solid var(--accent); outline-offset: .125rem; }
+.bluff-hand + .fine { margin-top: var(--s3); }

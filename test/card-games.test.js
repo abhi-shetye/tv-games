@@ -8,6 +8,7 @@ import * as HT from '../games/hearts/rules.js';
 import * as JD from '../games/judgement/rules.js';
 import * as MK from '../games/mendikot/rules.js';
 import * as GF from '../games/go-fish/rules.js';
+import * as OM from '../games/old-maid/rules.js';
 
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
@@ -332,5 +333,53 @@ test('go fish: whole games end with all thirteen books made, for every table', (
     assert.equal(s.books.flat().length, 13);
     assert.equal(new Set(s.books.flat()).size, 13);
     assert.equal(GF.skip(s), null);
+  }
+});
+
+// ---------- Old Maid ----------
+
+test('old maid: 51 cards are dealt, the first pairs go down at once, and nobody holds two of a rank', () => {
+  for (let n = 2; n <= 8; n++) {
+    const s = OM.newGame(n, seeded(n));
+    assert.equal(s.hands.flat().length + 2 * sum(s.pairs), 51, `${n} players`);
+    assert.ok(!s.hands.flat().includes(OM.LEFT_OUT), 'the Queen of clubs is out of the game');
+    assert.ok(s.hands.every((hand) => new Set(hand.map(rankOf)).size === hand.length), 'no pair stays in a hand');
+    assert.equal(s.hands.flat().filter((card) => rankOf(card) === OM.QUEEN).length % 2, 1, 'one Queen has no partner');
+    assert.ok(s.hands[s.turn].length, 'the player on turn holds cards');
+  }
+});
+
+test('old maid: you take from the player before you, a pair goes down, and an empty hand is out', () => {
+  const s = OM.newGame(3, seeded(1));
+  s.hands = [cards('5h Qs'), cards('5d 9c'), cards('9h')];
+  s.out = []; s.turn = 1; s.pairs = [0, 0, 0];
+  assert.equal(OM.source(s), 0);
+  assert.equal(OM.draw(s, 0, 0), null, 'not your turn');
+  for (const bad of [2, -1, 0.5, '0', null, undefined]) assert.equal(OM.draw(s, 1, bad), null, `place ${JSON.stringify(bad)}`);
+  // Player 1 takes the five: a pair of fives goes down.
+  assert.deepEqual(OM.draw(s, 1, 0), { from: 0, card: c('5h'), pair: 4 });
+  assert.deepEqual([s.hands[0], s.hands[1], s.pairs, s.turn, OM.source(s)], [cards('Qs'), cards('9c'), [0, 1, 0], 2, 1]);
+  // Player 2 takes player 1's last card and pairs it: both are out, and player 0 is left with the Queen.
+  assert.deepEqual(OM.draw(s, 2, 0), { from: 1, card: c('9c'), pair: 8 });
+  assert.deepEqual([s.over, s.loser, s.out, s.hands[0]], [true, 0, [2, 1], cards('Qs')]);
+  assert.equal(OM.draw(s, 0, 0), null);
+  assert.equal(OM.skip(s), null);
+});
+
+test('old maid: whole games end with one player holding a Queen and everyone else out, for every table', () => {
+  for (let n = 2; n <= 8; n++) {
+    const rnd = seeded(n * 19), s = OM.newGame(n, rnd);
+    let guard = 0;
+    while (!s.over) {
+      assert.ok(++guard < 5000, 'the game ends');
+      const who = s.turn, from = OM.source(s);
+      assert.ok(from !== null && from !== who && s.hands[who].length && s.hands[from].length);
+      const res = guard % 5 ? OM.draw(s, who, Math.floor(rnd() * s.hands[from].length)) : OM.skip(s);
+      assert.ok(res);
+      assert.equal(s.hands.flat().length + 2 * sum(s.pairs), 51, 'no card is lost');
+    }
+    assert.equal(sum(s.pairs), 25);
+    assert.deepEqual([s.hands[s.loser].length, rankOf(s.hands[s.loser][0])], [1, OM.QUEEN], `${n} players`);
+    assert.deepEqual([...s.out, s.loser].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i), 'everyone is out or the loser, once');
   }
 });

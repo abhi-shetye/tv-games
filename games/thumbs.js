@@ -490,6 +490,9 @@ const PICTURES = {
   'go-fish': () => each([[30, 's'], [46, 'h'], [62, 'c'], [78, 'd']], (x, suit) => card(x, 58, 0, 1.3, face('7', suit)))
     + line('M128 0v52a9 9 0 0 1-18 0', CREAM, 2.5) + shape('M110 52l-5 3 5-11z', CREAM)
     + back(128, 76, 8, .95),
+
+  // A hand held out, face down, and the one card nobody wants half way out of it.
+  'old-maid': () => back(42, 62, -17, 1.45) + back(63, 57, -6, 1.45) + card(87, 43, 5, 1.45, face('Q', 's')) + back(109, 61, 17, 1.45),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);

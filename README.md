@@ -14,7 +14,7 @@ network.
 
 ## In the box
 
-83 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
+84 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
 Party. Sports and Teams are the team games; Sports has the ones that come from a sport or a sports day.
 
 | Game | Kind | Players | What it is |
@@ -45,6 +45,7 @@ Party. Sports and Teams are the team games; Sports has the ones that come from a
 | Judgement | Cards | 3 to 7 | Bid how many tricks you will take, then take exactly that many. Each deal has one card fewer and a new trump. |
 | Mendikot | Cards | 4 | Two pairs, partners across the table. Win the tricks that hold the four tens: the pair with more tens takes the deal. |
 | Go Fish | Cards | 2 to 6 | Ask a player for a rank you hold. They hand it over, or you fish in the pond. Four of a rank is a book; most books wins. |
+| Old Maid | Cards | 2 to 8 | Take a card from the hand before yours and lay down your pairs. One Queen has no partner: do not be left holding her. |
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
 | Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
 | Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
@@ -182,6 +183,10 @@ House rules worth knowing:
 - **Go Fish** deals 7 cards to two or three players and 5 to more. A catch gives another turn, and so does
   fishing the very rank you asked for. A card that is fished is shown only on the phone that drew it. A player
   with no cards takes one from the pond while it lasts. The game ends when all thirteen books are made.
+- **Old Maid** is played with 51 cards: the Queen of clubs stays in the box. Any two cards of a rank are a
+  pair, and the phone lays pairs down for you. You take from the player before you, by the number on the back
+  of a card; a card that is taken goes into the hand at a random place. Players rank in the order they ran out
+  of cards, and the one left with the Queen is last.
 - **Five Dice** has the Yacht score sheet: Ones to Sixes, Full House, Four of a Kind, Little Straight, Big
   Straight, Choice and Five of a Kind. When the clock runs out, a player gets their best open box.
 - **Pig**: a 1 loses the turn total and the turn. The roll that takes you to 50 wins at once.
