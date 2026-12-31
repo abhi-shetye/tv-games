@@ -14,7 +14,7 @@ network.
 
 ## In the box
 
-85 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
+86 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
 Party. Sports and Teams are the team games; Sports has the ones that come from a sport or a sports day.
 
 | Game | Kind | Players | What it is |
@@ -47,6 +47,7 @@ Party. Sports and Teams are the team games; Sports has the ones that come from a
 | Go Fish | Cards | 2 to 6 | Ask a player for a rank you hold. They hand it over, or you fish in the pond. Four of a rank is a book; most books wins. |
 | Old Maid | Cards | 2 to 8 | Take a card from the hand before yours and lay down your pairs. One Queen has no partner: do not be left holding her. |
 | President | Cards | 3 to 8 | Beat the cards on the table with as many cards of a higher rank, or pass. The first to play every card is the President. |
+| Snap | Cards | 2 to 16 | Cards are turned onto a pile on the TV. When two in a row have the same rank, tap Snap first to take the pile. |
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
 | Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
 | Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
@@ -193,6 +194,10 @@ House rules worth knowing:
   and the Two lowest. A pass lasts until the pile is cleared, which happens when everyone else has passed; the
   last to play then leads. Players rank in the order they ran out of cards. One deal is a game: there is no
   swapping of cards between deals.
+- **Snap** turns a card every 1.4 seconds, from a deck that never runs out. A pair (two cards in a row of one
+  rank) comes about one card in five. The first to snap takes the pile, a point a card. A snap at no pair
+  costs a point and freezes that phone for 3 seconds. A pair nobody snaps in 2.5 seconds is covered by the
+  next card and the pile grows. The game is ten pairs.
 - **Five Dice** has the Yacht score sheet: Ones to Sixes, Full House, Four of a Kind, Little Straight, Big
   Straight, Choice and Five of a Kind. When the clock runs out, a player gets their best open box.
 - **Pig**: a 1 loses the turn total and the turn. The roll that takes you to 50 wins at once.

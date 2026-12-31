@@ -498,6 +498,10 @@ const PICTURES = {
   president: () => card(44, 62, -14, 1.3, face('9', 's')) + card(62, 60, -4, 1.3, face('9', 'h'))
     + card(88, 50, 6, 1.5, face('K', 'c')) + card(112, 50, 14, 1.5, face('K', 'd'))
     + shape('M22 30l4-18 8 10 7-13 7 13 8-10 4 18z', OCHRE, edge(CREAM, 1.5)),
+
+  // Two eights, one on the other, and the shout.
+  snap: () => card(52, 54, -8, 1.75, face('8', 'd')) + card(84, 52, 6, 1.75, face('8', 's'))
+    + each([[118, 20, 132, 10], [124, 34, 142, 31], [120, 48, 134, 56]], (a, b, c, d) => line(`M${a} ${b}L${c} ${d}`, HOT, 3.5)),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);

@@ -92,4 +92,5 @@ export const GAMES = [
   { id: 'go-fish', kind: 'cards', name: 'Go Fish', min: 2, max: 6, turns: true, blurb: 'Ask a player for a rank you hold. They hand it over, or you fish in the pond. Four of a rank is a book; most books wins.' },
   { id: 'old-maid', kind: 'cards', name: 'Old Maid', min: 2, max: 8, turns: true, blurb: 'Take a card from the hand before yours and lay down your pairs. One Queen has no partner: do not be left holding her.' },
   { id: 'president', kind: 'cards', name: 'President', min: 3, max: 8, turns: true, blurb: 'Beat the cards on the table with as many cards of a higher rank, or pass. The first to play every card is the President.' },
+  { id: 'snap', kind: 'cards', name: 'Snap', min: 2, max: 16, blurb: 'Cards are turned onto a pile on the TV. When two in a row have the same rank, tap Snap first to take the pile.' },
 ];

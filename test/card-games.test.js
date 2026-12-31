@@ -10,6 +10,7 @@ import * as MK from '../games/mendikot/rules.js';
 import * as GF from '../games/go-fish/rules.js';
 import * as OM from '../games/old-maid/rules.js';
 import * as PR from '../games/president/rules.js';
+import * as SN from '../games/snap/rules.js';
 
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
@@ -456,5 +457,52 @@ test('president: whole games end with everyone in the order once, for every tabl
     }
     assert.deepEqual([...s.out].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i), `${n} players`);
     assert.equal(s.hands.filter((hand) => hand.length).length, 1, 'one player is left with cards');
+  }
+});
+
+// ---------- Snap ----------
+
+test('snap: the first snap at a pair takes the pile, a snap at no pair costs a point and a freeze', () => {
+  const tune = { pairs: 2, turn: 100, open: 300, frozen: 500, show: 200 };
+  const s = SN.newGame(['a', 'b'], 0, tune, seeded(3));
+  assert.equal(SN.tick(s, 150), null, 'not yet');
+  assert.equal(SN.snap(s, 'a', 160), null, 'no pile: a snap is not counted');
+  assert.equal(SN.tick(s, 200), 'turn');
+  assert.equal(SN.snap(s, 'a', 210), 'wrong');
+  assert.deepEqual([s.score.get('a'), s.wrong.get('a')], [-1, 1]);
+  assert.equal(SN.snap(s, 'a', 400), null, 'frozen');
+  assert.equal(SN.snap(s, 'x', 400), null, 'not a player');
+  let now = 200, what;
+  while ((what = SN.tick(s, now += 100)) === 'turn');
+  assert.equal(what, 'pair');
+  const n = s.pile.length;
+  assert.equal(rankOf(s.pile.at(-1)), rankOf(s.pile.at(-2)));
+  assert.notEqual(s.pile.at(-1), s.pile.at(-2), 'two cards, not one card twice');
+  assert.equal(SN.snap(s, 'b', now + 1), 'snap');
+  assert.deepEqual([s.score.get('b'), s.snaps.get('b'), s.pile.length, s.done], [n, 1, 0, 1]);
+  assert.equal(SN.snap(s, 'a', now + 800), null, 'the pile is gone: a late snap is not counted');
+  // The second pair is left alone: it passes, and that was the last pair.
+  now += 200;
+  while ((what = SN.tick(s, now += 100)) === 'turn');
+  assert.equal(what, 'pair');
+  assert.equal(SN.tick(s, now + 299), null, 'the pair stays open');
+  assert.equal(SN.tick(s, now + 300), 'over');
+  assert.equal(SN.snap(s, 'b', now + 301), null);
+});
+
+test('snap: a pair comes within eight cards, never in the first two, and a game is its number of pairs', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = SN.newGame(['a'], 0, SN.QUICK_TUNE, seeded(seed));
+    let now = 0, run = 0, pairs = 0, what;
+    while ((what = SN.tick(s, now += 2000)) !== 'over') {
+      assert.ok(now < 2e6, 'the game ends');
+      run++;
+      if (what !== 'pair') { assert.ok(run < 8, 'no long wait'); continue; }
+      assert.ok(run >= 3, 'two cards first');
+      pairs++;
+      run = 0;
+      if (seed % 2) SN.snap(s, 'a', now + 1);
+    }
+    assert.equal(pairs, SN.QUICK_TUNE.pairs);
   }
 });

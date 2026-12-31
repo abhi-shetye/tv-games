@@ -1448,3 +1448,12 @@ button.man-sq:focus-visible { outline-offset: 0; }
 /* On the TV it is Rummy's table (.bg.rm) with one pile: the cards to beat, side by side. */
 .pr .bluff-table { grid-template-columns: minmax(0, 1fr); }
 :root.tv .bg.pr .bluff-zone .cards.played .card + .card { margin-left: -4.5rem; }
+
+/* ---------- Snap ---------- */
+/* The pile is the whole table: its top two cards, the newest half over the one before it, as big as the field allows. */
+.sn-cards { display: flex; align-items: center; justify-content: center; min-height: 6rem; }
+.sn-cards .card + .card { margin-left: -1rem; transform: rotate(4deg); animation: sn-drop .18s ease-out; }
+@keyframes sn-drop { from { transform: translateY(-1.5rem) rotate(-3deg); } }
+:root.tv .sn-cards .card { width: 13rem; height: 18.25rem; border-width: .1875rem; border-radius: 1rem; font-size: 5.5rem; }
+:root.tv .sn-cards .card .s { font-size: 6rem; }
+:root.tv .sn-cards .card + .card { margin-left: -4rem; }
