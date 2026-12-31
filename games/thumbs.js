@@ -466,6 +466,11 @@ const PICTURES = {
     + each([[112, 30, 16, BRICK], [50, 34, -14, TEAL]], (x, y, turn, c) => at(x, y, turn, 1,
       line('M0 17l-4 6 6 6-4 6', CREAM, 1.5) + shape('M0-18 13 0 0 18-13 0z', c, edge(CREAM, 1.5)) + line('M0-18v36M-13 0h26', CREAM, 1)))
     + shape(`M${Array.from({ length: 8 }, (_, i) => `${n(79.5 + (i % 2 ? 4 : 10) * Math.cos(i * 45 * RAD))} ${n(63.5 + (i % 2 ? 4 : 10) * Math.sin(i * 45 * RAD))}`).join('L')}z`, HOT, edge(INK, 1)),
+
+  // ---------- more card games ----------
+  // A trick of four. Three hearts, and the small spade takes it (the ring): spades are trump.
+  'call-break': () => each([[35, 'Q', 'h', 54], [65, '9', 'h', 54], [95, '3', 's', 44], [125, 'K', 'h', 54]], (x, rank, suit, y) => card(x, y, 0, 1.35, face(rank, suit)))
+    + rect(76, 18.2, 38, 51.6, 'none', 5, edge(HOT, 2.5)),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);

@@ -17,7 +17,7 @@ const FAST = 'tvg-fast';
 // Raise this by one with every push that changes what the TV or a phone runs. A page left open, or one the
 // browser kept a copy of, still runs the old files: a phone like that showed an empty screen for a game it did
 // not know. The TV and each phone tell each other this number, and the older page calls freshen().
-export const VERSION = 11;
+export const VERSION = 12;
 
 // Fetch every file this page loaded again, past the browser's copies, then reload. False when that was tried in
 // the last 10 minutes, so two pages can never keep reloading each other.

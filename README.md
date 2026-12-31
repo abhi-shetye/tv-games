@@ -14,7 +14,7 @@ network.
 
 ## In the box
 
-78 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
+79 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
 Party. Sports and Teams are the team games; Sports has the ones that come from a sport or a sports day.
 
 | Game | Kind | Players | What it is |
@@ -40,6 +40,7 @@ Party. Sports and Teams are the team games; Sports has the ones that come from a
 | Memory Match | Cards | 2 to 6 | Turn over two cards a turn. Find a pair, keep it and go again. |
 | Sevens | Cards | 3 to 8 | Start from the sevens and build each suit up and down. The first to play every card wins. |
 | Twenty-One | Cards | 2 to 8 | Draw cards to get close to 21 without going over, and beat the dealer on the TV. Chips only, no money. |
+| Call Break | Cards | 3 to 6 | Call how many tricks you will take, then take them. Spades are trump. Miss your call and it costs you. |
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
 | Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
 | Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
@@ -159,6 +160,10 @@ House rules worth knowing:
 - **Twenty-One** is seven hands with a bet of 10 chips on each. Everyone hits or stands at the same time,
   within 20 seconds. The dealer draws to 17. A 21 with two cards wins 15, a win pays 10, and an equal total
   returns the bet. No splitting and no doubling. The chips exist only in that game.
+- **Call Break** is three deals. Everyone calls at the same time, in secret, from 1 up. You must follow suit,
+  but you need not beat the card on the table or trump it. A call that is made scores 10 for each trick called
+  and 1 for each extra trick; a call that is missed costs 10 for each trick called. Three or four players hold
+  13 cards each, five hold 10 and six hold 8; the lowest cards of the pack are left out to make the deal even.
 - **Five Dice** has the Yacht score sheet: Ones to Sixes, Full House, Four of a Kind, Little Straight, Big
   Straight, Choice and Five of a Kind. When the clock runs out, a player gets their best open box.
 - **Pig**: a 1 loses the turn total and the turn. The roll that takes you to 50 wins at once.
@@ -552,7 +557,8 @@ a status line and the player list). An action game starts from `rounds` in `kit/
 3-2-1 count, rounds and points) with `gamepad` or `buttonpad` from `kit/gamepad.js` on the phone; `kit/field.js`
 moves the pieces of a game with a stick (`body`, `steer`, `walk`, `keepIn`, `touching`, `apart`). A game on a
 grid passes `four: true` to `gamepad` for the swipe pad (and `hold: true` when lifting the thumb means stop). A
-card game uses `kit/cards.js` and a dice game `kit/die.js`. The smallest examples to copy are `games/tap-sprint` and `games/four-row`.
+card game uses `kit/cards.js`, a trick-taking one also `kit/tricks.js` (the rules of a trick) and
+`kit/tricktable.js` (the trick on the TV, the hand on a phone), and a dice game `kit/die.js`. The smallest examples to copy are `games/tap-sprint` and `games/four-row`.
 
 ## Where things are
 
@@ -567,6 +573,7 @@ kit/board.js   the TV layout of a board game, and boards made of squares
 kit/stage.js   the TV canvas of an action game: the loop, rounds and points
 kit/teams.js   the two teams: names, sides, rankings    kit/field.js   pieces that walk on an open floor
 kit/cards.js   playing cards    kit/die.js   a die
+kit/tricks.js  the rules of a trick-taking card game    kit/tricktable.js   how such a game looks
 kit/pieces.js  player pieces and small page builders    kit/rules.js   helpers for games' rules
 kit/sound.js   sound effects made in code
 kit/ui.css     the look: felt table, cream card stock, one vermilion accent

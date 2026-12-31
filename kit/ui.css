@@ -1382,3 +1382,36 @@ button.man-sq:focus-visible { outline-offset: 0; }
 @media (orientation: portrait) {
   .tca.arena-pads, .tca.arena-pads.flip { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 3fr) minmax(4.5rem, 2fr); grid-template-areas: "say" "stick" "dash"; }
 }
+
+/* ---------- Trick games: Call Break, Hearts, Judgement, Mendikot (kit/tricktable.js) ---------- */
+
+/* On the TV: the headline, a line of facts, then the trick: a place for each player in the order they play,
+   with a dashed outline where a card is still to come. .now = on turn (a full outline and "To play"),
+   .won = took the trick (a ring and "Takes the trick"). The scores stand beside it. */
+.tk { display: grid; gap: var(--s4); }
+@media (min-width: 900px) { .tk { grid-template-columns: minmax(0, 1fr) 21rem; gap: var(--s5); align-items: start; } }
+.tk-say { min-height: 2.5em; font: 400 1.625rem/1.25 var(--display); letter-spacing: .01em; }
+.tk-facts { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); margin: var(--s3) 0 0; }
+.tk-facts div { display: grid; gap: .125rem; }
+.tk-facts dd { margin: 0; font: 400 1.5rem/1.1 var(--display); }
+.tk-trick { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s4); }
+.tk-play { display: grid; justify-items: center; align-content: start; gap: var(--s2); min-width: 0; text-align: center; }
+:root.tv .tk-play .card { width: min(100%, 10rem); height: auto; aspect-ratio: 13 / 18; border-radius: .625rem; font-size: 4rem; }
+:root.tv .tk-play .card .s { font-size: 4.25rem; }
+:root.tv .tk-trick.many .card { font-size: 2.75rem; }
+:root.tv .tk-trick.many .card .s { font-size: 3rem; }
+.tk-play .who { display: flex; align-items: center; justify-content: center; gap: var(--s2); max-width: 100%; }
+.tk-play .who .token { flex: none; width: 2.25rem; height: 2.25rem; }
+.tk-play .name { font-size: 1.1875rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-play .tag { min-height: 1.3em; }
+.tk-play.now .card { border-style: solid; border-color: var(--text); }
+.tk-play.now .tag, .tk-play.won .tag { color: var(--text); }
+.tk-play.won .card { outline: .3125rem solid var(--accent); outline-offset: .125rem; }
+.tk-play.away .token { opacity: .4; }
+.tk .fine { margin-top: var(--s4); }
+
+/* On a phone: the buttons for a call, over the hand. The hand's rows are the rows of Sevens (.sv-hand). */
+.tk-calls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); }
+.tk-calls:empty { display: none; }
+.tk-calls .btn { min-height: 3.25rem; padding: var(--s1); font-size: 1.25rem; }
+.tk-calls + .sv-hand { margin-top: var(--s3); }
