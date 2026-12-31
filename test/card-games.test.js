@@ -5,6 +5,7 @@ import { suitOf } from '../kit/rules.js';
 import * as T from '../kit/tricks.js';
 import * as CB from '../games/call-break/rules.js';
 import * as HT from '../games/hearts/rules.js';
+import * as JD from '../games/judgement/rules.js';
 
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
@@ -149,5 +150,63 @@ test('hearts: whole games play out for every table, and each hand hands out ever
     }
     assert.equal(g.deal, HT.HANDS);
     assert.ok(sum(g.queens) === HT.HANDS, 'the Queen of spades is always in the pack');
+  }
+});
+
+// ---------- Judgement ----------
+
+test('judgement: bids go in turn from the player after the dealer, and the dealer may not make them add up', () => {
+  const g = JD.newGame(3, seeded(4));
+  assert.deepEqual([g.phase, g.deal, g.size, g.trump, g.dealer, g.bidder, g.hand.turn], ['bid', 1, 5, 0, 0, 1, 1]);
+  assert.deepEqual(g.hand.hands.map((hand) => hand.length), [5, 5, 5]);
+  assert.deepEqual(JD.bidsFor(g, 0), [], 'not your turn to bid');
+  assert.equal(JD.bid(g, 0, 1), false);
+  for (const bad of [-1, 6, 1.5, '2', null, undefined, NaN]) assert.equal(JD.bid(g, 1, bad), false, `a bid of ${JSON.stringify(bad)}`);
+  assert.equal(JD.play(g, 1, g.hand.hands[1][0]), null, 'no card before the bids are in');
+  assert.deepEqual(JD.bidsFor(g, 1), [0, 1, 2, 3, 4, 5]);
+  assert.equal(JD.bid(g, 1, 2), true);
+  assert.equal(JD.bid(g, 1, 3), false, 'a bid is made once');
+  assert.equal(JD.bid(g, 2, 2), true);
+  assert.deepEqual(JD.bidsFor(g, 0), [0, 2, 3, 4, 5], 'the dealer may not bid 1: that would make 5 for 5 tricks');
+  assert.equal(JD.bid(g, 0, 1), false);
+  // The host skips the dealer: the lowest bid that is allowed.
+  assert.deepEqual(JD.skip(g), { who: 0, bid: 0 });
+  assert.deepEqual([g.phase, g.bids], ['play', [0, 2, 2]]);
+  // When the others have bid every trick already, the dealer cannot bid 0.
+  const k = JD.newGame(3, seeded(4));
+  JD.bid(k, 1, 5); JD.bid(k, 2, 0);
+  assert.deepEqual(JD.bidsFor(k, 0), [1, 2, 3, 4, 5]);
+  assert.deepEqual(JD.skip(k), { who: 0, bid: 1 });
+});
+
+test('judgement: exactly what you bid scores 10 and the bid, and anything else nothing', () => {
+  assert.deepEqual([JD.points(0, 0), JD.points(2, 2), JD.points(5, 5), JD.points(2, 3), JD.points(1, 0)], [10, 12, 15, 0, 0]);
+});
+
+test('judgement: whole games play out for every table: five deals, one card fewer each time', () => {
+  for (let n = 3; n <= 7; n++) {
+    const rnd = seeded(n * 13), g = JD.newGame(n, rnd);
+    const seen = [];
+    let guard = 0;
+    while (!g.over || g.phase !== 'scored') {
+      assert.ok(++guard < 2000, 'the game ends');
+      if (g.phase === 'scored') { JD.nextDeal(g); continue; }
+      if (g.phase === 'bid') {
+        if (g.bidder === (g.dealer + 1) % n) seen.push([g.size, g.trump]);
+        const can = JD.bidsFor(g, g.bidder), who = g.bidder;
+        assert.ok(guard % 3 ? JD.bid(g, who, can[Math.floor(rnd() * can.length)]) : JD.skip(g));
+        if (g.phase === 'play') assert.notEqual(sum(g.bids), g.size, 'the bids never add up to the tricks');
+        continue;
+      }
+      const can = T.legal(g.hand, g.hand.turn);
+      assert.ok(guard % 4 ? JD.play(g, g.hand.turn, can[Math.floor(rnd() * can.length)]) : JD.skip(g).res);
+      if (g.phase === 'scored') {
+        assert.equal(sum(g.hand.won), g.size);
+        assert.ok(g.results.some((pts) => !pts), 'at least one player missed');
+      }
+    }
+    assert.deepEqual(seen, JD.SIZES.map((size, i) => [size, JD.TRUMPS[i]]), `${n} players`);
+    assert.equal(sum(g.tricks), sum(JD.SIZES));
+    assert.equal(JD.skip(g), null);
   }
 });

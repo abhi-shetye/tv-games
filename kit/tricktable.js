@@ -25,14 +25,15 @@ export function tvTricks(ctx, cls, hint, title = 'Scores') {
     facts(pairs) { facts.replaceChildren(...pairs.map(([label, text]) => h('div', {}, h('dt', { class: 'tag', text: label }), h('dd', { text })))); },
     // still: the trick that was just taken stays on the table (s.last), with its winner marked.
     // words(who): a line under a player's name, in place of "To play" and "Takes the trick".
-    trick(P, s, still, words) {
+    // turn: the player who is waited for, when that is not the one to play a card (a bidder).
+    trick(P, s, still, words, turn = s.turn) {
       const shown = still && s.last ? s.last.trick : s.trick, n = P.length;
       const first = shown.length ? shown[0][0] : s.turn;
       row.className = `tk-trick${n > 5 ? ' many' : ''}`;
       row.style.setProperty('--n', n);
       row.replaceChildren(...P.map((_, k) => {
         const who = (first + k) % n, p = P[who], played = shown.find(([w]) => w === who);
-        const won = still && s.last?.winner === who, now = !still && !s.over && s.turn === who;
+        const won = still && s.last?.winner === who, now = !still && !s.over && turn === who;
         return h('div', { class: ['tk-play', won && 'won', now && 'now', p.away && 'away'].filter(Boolean).join(' ') },
           played ? face(played[1]) : h('span', { class: 'card none' }),
           h('p', { class: 'who' }, token(p.token, p.name), h('span', { class: 'name', text: p.name })),

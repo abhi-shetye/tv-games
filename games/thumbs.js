@@ -475,6 +475,11 @@ const PICTURES = {
   // The cards nobody wants: a heart, and the Queen of spades.
   hearts: () => shape(SUITS.h, HOT, `transform="translate(58 53) scale(5.4)" ${edge(INK, .3)}`)
     + card(116, 52, 9, 1.75, face('Q', 's')),
+
+  // "I will take two": the bid in a bubble, and exactly two tricks lying under it.
+  judgement: () => card(34, 56, -12, 1.45, face('A', 's')) + card(58, 53, 2, 1.45, face('7', 'd'))
+    + rect(92, 8, 50, 32, CREAM, 8) + shape('M104 38l-8 13 18-13z', CREAM) + word(117, 24.5, '2', 22)
+    + each([[100, 72], [132, 72]], (x, y) => back(x - 4, y - 2, -8, .8) + back(x, y, 4, .8)),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);

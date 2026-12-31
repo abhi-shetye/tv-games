@@ -14,7 +14,7 @@ network.
 
 ## In the box
 
-80 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
+81 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
 Party. Sports and Teams are the team games; Sports has the ones that come from a sport or a sports day.
 
 | Game | Kind | Players | What it is |
@@ -42,6 +42,7 @@ Party. Sports and Teams are the team games; Sports has the ones that come from a
 | Twenty-One | Cards | 2 to 8 | Draw cards to get close to 21 without going over, and beat the dealer on the TV. Chips only, no money. |
 | Call Break | Cards | 3 to 6 | Call how many tricks you will take, then take them. Spades are trump. Miss your call and it costs you. |
 | Hearts | Cards | 3 to 6 | Take tricks, but not the hearts: each one is a point against you, and the Queen of spades is 13. The fewest points wins. |
+| Judgement | Cards | 3 to 7 | Bid how many tricks you will take, then take exactly that many. Each deal has one card fewer and a new trump. |
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
 | Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
 | Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
@@ -168,6 +169,10 @@ House rules worth knowing:
 - **Hearts** is three hands with no trump and no passing of cards. Any card may be led, a heart too. Each
   heart taken is 1 point and the Queen of spades 13. A player who takes every one of them scores nothing and
   everyone else gets them all. The deal is as in Call Break.
+- **Judgement** (Oh Hell, Kachuful) is five deals of 5, 4, 3, 2 and 1 cards from the whole pack. The trump
+  goes spades, diamonds, clubs, hearts, and the last deal has none. Bids go in turn, from 0 up, and the dealer
+  bids last and may not make the bids add up to the number of tricks. Exactly your bid scores 10 and the bid;
+  anything else scores nothing.
 - **Five Dice** has the Yacht score sheet: Ones to Sixes, Full House, Four of a Kind, Little Straight, Big
   Straight, Choice and Five of a Kind. When the clock runs out, a player gets their best open box.
 - **Pig**: a 1 loses the turn total and the turn. The roll that takes you to 50 wins at once.
