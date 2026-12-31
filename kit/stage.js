@@ -1,10 +1,12 @@
 // What the action games share on the TV: a loop with a fixed step, a canvas that matches its box, and the
 // players' pieces drawn on a canvas.
-import { h, token, tokenInfo, faceOf } from './pieces.js';
+import { h, token, tokenInfo, faceOf, namesText } from './pieces.js';
 import { addPoints, rankBy, statsFor } from './rules.js';
+import { TEAMS } from './teams.js';
 
 export const STEP = 1 / 60;
 export const CREAM = '#f6efdd', INK = '#1c1a16', VERMILION = '#c8391f', PRINT = '#d9cdaa', WOOD = '#b89468', SHADOW = 'rgba(14, 36, 28, .5)';
+export const HOT = '#f0745a'; // the accent as it is on the felt (--accent on the TV, in kit/ui.css)
 export const FONT = '"Alfa Slab One", Georgia, serif';
 
 // step() runs 60 times a second whatever the screen's frame rate; draw() runs once a frame. Returns stop().
@@ -63,6 +65,23 @@ export function drawToken(g, p, x, y, r, alpha = 1) {
   g.restore();
 }
 
+// The band of a player's team, round a piece of radius r at (x, y): cream for side 0, and red with a broken edge
+// for side 1, so the teams are told apart by more than colour. The ink under it shows on any ground.
+export function drawBand(g, side, x, y, r, alpha = 1) {
+  g.save();
+  g.globalAlpha = alpha;
+  g.beginPath();
+  g.arc(x, y, r * 1.34, 0, Math.PI * 2);
+  g.lineWidth = r * 0.34;
+  g.strokeStyle = INK;
+  g.stroke();
+  g.lineWidth = r * 0.22;
+  g.strokeStyle = side ? HOT : CREAM;
+  if (side) g.setLineDash([r * 0.5, r * 0.3]);
+  g.stroke();
+  g.restore();
+}
+
 // Sort things into groups, best first: things with the same key share a group. key(thing) is a number, smaller is better.
 export function groupsBy(list, key, id = (x) => x.id) {
   const out = [];
@@ -79,11 +98,14 @@ export function groupsBy(list, key, id = (x) => x.id) {
 // is happening, and a canvas. Each round counts 3, 2, 1, then plays until the game says who came where; points
 // are n for the best of n players down to 1, and the totals rank the game.
 // game: { label, rounds, go, begin(round), step(seconds into the round) -> null or groups of ids best first,
-//         draw(g, w, h, phase), view(id) -> what that phone should know, out(id) -> dim this player in the list }
+//         draw(g, w, h, phase), view(id) -> what that phone should know, out(id) -> dim this player in the list,
+//         tally(id) -> the words beside that player's name in place of the points (a team's score, say),
+//         stats(player) -> that player's facts for the results in place of points and rounds won }
+// rounds: 1 makes it one match: the lines then leave the round's number out.
 // Returns { say, tell(id, extra), tellAll(), phase, sync(id), stop() }.
 export function rounds(ctx, game) {
   const P = ctx.players;
-  const hud = h('ul', { class: `arena-hud${P.length > 8 ? ' many' : ''}`, 'aria-label': 'Points so far' });
+  const hud = h('ul', { class: `arena-hud${P.length > 8 ? ' many' : ''}${P.length > 12 ? ' crowd' : ''}`, 'aria-label': 'Points so far' });
   const say = h('p', { class: 'arena-say status', role: 'status' });
   const canvas = h('canvas', { role: 'img', 'aria-label': game.label });
   ctx.root.append(h('div', { class: 'arena' }, hud, say, canvas));
@@ -94,15 +116,21 @@ export function rounds(ctx, game) {
 
   const tell = (id, extra) => ctx.send(id, { phase, round, of: game.rounds, pts: totals.get(id), took, ...game.view?.(id), ...extra });
   const tellAll = () => P.forEach((p) => tell(p.id));
-  const paintHud = () => hud.replaceChildren(...P.map((p) => h('li', { class: game.out?.(p.id) ? 'out' : null },
-    token(p.token, p.name), h('span', { class: 'name', text: p.name }), h('span', { class: 'wins', text: `${totals.get(p.id)} ${totals.get(p.id) === 1 ? 'pt' : 'pts'}` }))));
+  // In a team game the list is the cream team, then the red team, and every piece wears its team's band.
+  const side = (p) => ctx.sides?.[P.indexOf(p)];
+  const listed = ctx.sides ? [...P].sort((a, b) => side(a) - side(b)) : P;
+  const paintHud = () => hud.replaceChildren(...listed.flatMap((p, i) => [
+    ctx.sides && (!i || side(p) !== side(listed[i - 1])) && h('li', { class: 'tag team-head', text: TEAMS[side(p)] }), // the team's name once, over its players: a name beside every player left no room for the names
+    h('li', { class: [game.out?.(p.id) && 'out', ctx.sides && `side${side(p)}`].filter(Boolean).join(' ') || null },
+      token(p.token, p.name), h('span', { class: 'name', text: p.name }), h('span', { class: 'wins', text: game.tally ? game.tally(p.id) : `${totals.get(p.id)} ${totals.get(p.id) === 1 ? 'pt' : 'pts'}` })),
+  ].filter(Boolean)));
 
   function begin() {
     round++;
     phase = 'count';
     clock = 0;
     game.begin(round);
-    say.textContent = `Round ${round} of ${game.rounds}. Get ready.`;
+    say.textContent = game.rounds > 1 ? `Round ${round} of ${game.rounds}. Get ready.` : 'Get ready.';
     paintHud();
     tellAll();
   }
@@ -111,10 +139,17 @@ export function rounds(ctx, game) {
     addPoints(totals, order);
     for (const id of order[0]) won.set(id, won.get(id) + 1);
     const names = order[0].map((id) => P.find((p) => p.id === id)?.name ?? 'Someone');
-    took = names.join(' and ');
+    // A team game names the team, not its players: the winners are one whole side, or everyone when it is shared.
+    const sideOf = (id) => ctx.sides[P.findIndex((p) => p.id === id)], first = ctx.sides && sideOf(order[0][0]);
+    const team = !ctx.sides ? null : order.length === 1 ? 'Both teams'
+      : order[0].length === ctx.sides.filter((s) => s === first).length && order[0].every((id) => sideOf(id) === first) ? `The ${TEAMS[first]}` : null;
+    const drawn = order.length === 1 && P.length > 1; // nobody did better than anybody
+    const all = !team && drawn && names.length > 2; // three or more share it: one word, not a list of names
+    const many = team ? drawn : names.length > 1 && !all;
+    took = team ?? (all ? 'Everyone' : namesText(names));
     phase = 'pause';
     clock = 0;
-    say.textContent = `${took} ${names.length > 1 ? 'share' : 'takes'} round ${round}.`;
+    say.textContent = game.rounds > 1 ? `${took} ${many ? 'share' : all ? 'shares' : 'takes'} round ${round}.` : drawn ? 'A draw.' : `${took} ${many ? 'win' : 'wins'}.`;
     ctx.sound.play('win');
     paintHud();
     tellAll();
@@ -126,7 +161,7 @@ export function rounds(ctx, game) {
       if (clock < 3) return;
       phase = 'play';
       clock = 0;
-      say.textContent = game.go ?? `Round ${round}. Go!`;
+      say.textContent = game.go ?? (game.rounds > 1 ? `Round ${round}. Go!` : 'Go!');
       ctx.sound.play('start');
       tellAll();
     } else if (phase === 'play') {
@@ -134,7 +169,7 @@ export function rounds(ctx, game) {
       if (order) finish(order);
     } else if (phase === 'pause' && clock >= 3) {
       if (round < game.rounds) begin();
-      else { phase = 'over'; ctx.end(rankBy([...totals]), statsFor(P, (p) => ({ Points: totals.get(p.id), 'Rounds won': `${won.get(p.id)} of ${game.rounds}` }))); }
+      else { phase = 'over'; ctx.end(rankBy([...totals]), statsFor(P, game.stats ?? ((p) => ({ Points: totals.get(p.id), 'Rounds won': `${won.get(p.id)} of ${game.rounds}` })))); }
     }
   }, () => {
     const [w, hgt] = fit(canvas);

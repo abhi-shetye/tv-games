@@ -1,6 +1,7 @@
 // Tank Battle: tanks in a maze, shots that bounce off the walls, one hit and you are out.
 // One maze square is 1 by 1. No DOM and no timers, so Node can test it (test/games.test.js).
 import { shuffle } from '../../kit/rules.js';
+export { teamRound } from '../snake-arena/rules.js'; // in teams a round ends as it does for the snakes: when one team is left
 
 export const TANK = 0.2, SHOT = 0.05; // radii
 export const WALL = 0.1; // how thick a wall is
@@ -38,7 +39,8 @@ export function touches(maze, x, y, r) {
 }
 
 // Tanks start far from each other: every next tank takes the square furthest from the tanks already placed.
-export function newRound(players, cols, rows, rnd = Math.random) {
+// sides (teams only): 0 or 1 for each tank. A shot then never hurts the tank that fired it or a team-mate's tank.
+export function newRound(players, cols, rows, rnd = Math.random, sides = null) {
   const maze = newMaze(cols, rows, rnd);
   const cells = shuffle(Array.from({ length: cols * rows }, (_, k) => [k % cols, Math.floor(k / cols)]), rnd), picked = [cells[0]];
   while (picked.length < players) {
@@ -46,7 +48,7 @@ export function newRound(players, cols, rows, rnd = Math.random) {
     picked.push(cells.reduce((best, cell) => (gap(cell) > gap(best) ? cell : best)));
   }
   return {
-    maze, t: 0, shots: [],
+    maze, sides, t: 0, shots: [],
     tanks: picked.map(([c, r]) => ({ x: c + 0.5, y: r + 0.5, a: Math.atan2(rows / 2 - r - 0.5, cols / 2 - c - 0.5), sx: 0, sy: 0, alive: true, firedAt: -9 })),
   };
 }
@@ -90,7 +92,8 @@ export function step(s, dt) {
     if (touches(s.maze, nx, shot.y, SHOT)) { shot.vx = -shot.vx; shot.bounces++; out.bounced = true; } else shot.x = nx;
     if (touches(s.maze, shot.x, ny, SHOT)) { shot.vy = -shot.vy; shot.bounces++; out.bounced = true; } else shot.y = ny;
     if (shot.age > SHOT_LIFE || shot.bounces > MAX_BOUNCES) return false;
-    const hit = s.tanks.findIndex((tank, who) => tank.alive && !(who === shot.owner && shot.age < SAFE) && Math.hypot(tank.x - shot.x, tank.y - shot.y) < TANK + SHOT);
+    const spared = (who) => (s.sides ? s.sides[who] === s.sides[shot.owner] : who === shot.owner && shot.age < SAFE); // in teams it passes through its own side
+    const hit = s.tanks.findIndex((tank, who) => tank.alive && !spared(who) && Math.hypot(tank.x - shot.x, tank.y - shot.y) < TANK + SHOT);
     if (hit < 0) return true;
     s.tanks[hit].alive = false;
     out.died.push(hit);

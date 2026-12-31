@@ -2,6 +2,7 @@
 import { joinRoom, cleanCode, VERSION, freshen } from './net.js';
 import { h, token, tokenInfo, patch, places, FACES, wear, initialOf, timeText, namesText } from './pieces.js';
 import * as pads from './pads.js';
+import { TEAMS, SHORT, winnerSide } from './teams.js';
 import { GAMES, KINDS } from '../games/index.js';
 import { thumb } from '../games/thumbs.js';
 
@@ -310,7 +311,7 @@ const SCREENS = {
         h('div', { id: 'shelf-panel', role: 'tabpanel', 'aria-labelledby': `tab-${shelf}` }, h('ul', { class: 'pick-list' }, GAMES.filter((g) => g.kind === shelf).map((g) => {
           const short = here < g.min;
           const seats = g.counts ? Math.max(0, ...g.counts.filter((c) => c <= here)) : g.max;
-          const range = g.min === g.max ? `${g.min} players` : g.counts ? `${g.counts.join(' or ')} players` : `${g.min} to ${g.max} players`;
+          const range = g.min === g.max ? `${g.min} players` : g.counts ? (g.counts.length > 2 ? `${g.min} to ${g.max} players, in pairs` : `${g.counts.join(' or ')} players`) : `${g.min} to ${g.max} players`;
           // What the game is always shows. A note is added only when this table changes something about it.
           const note = short ? (here < 2 && g.min === 2 ? '' : `Needs ${g.min} players. ${here} ${here === 1 ? 'is' : 'are'} here.`)
             : here > seats ? `${seats} play at a time. Whoever has waited longest plays next.` : '';
@@ -320,7 +321,9 @@ const SCREENS = {
               h('p', { class: 'fine', text: range }),
               h('p', { class: 'why', text: g.blurb }),
               note && h('p', { class: 'note', text: note })),
-            amHost && h('button', { class: 'btn', type: 'button', disabled: short, 'data-f': `pick-${g.id}`, 'aria-label': `Play ${g.name}`, text: 'Play', onclick: () => cmd('start', { game: g.id }) }));
+            amHost && h('button', { class: 'btn', type: 'button', disabled: short, 'data-f': `pick-${g.id}`, 'aria-label': `Play ${g.name}`, text: 'Play', onclick: () => cmd('start', { game: g.id }) }),
+            // A game that can be played both ways: this one starts it with the two teams of the lobby.
+            amHost && g.teams === 'either' && h('button', { class: 'btn quiet', type: 'button', disabled: short, 'data-f': `pickt-${g.id}`, 'aria-label': `Play ${g.name} in teams`, text: 'Play in teams', onclick: () => cmd('start', { game: g.id, teams: true }) }));
         }))),
         amHost && h('p', {}, muteButton()),
       ]);
@@ -329,7 +332,7 @@ const SCREENS = {
       patch($('r-seats'), JSON.stringify([amHost, view.you, view.host, view.seats, wipe]), () => [
         h('h2', { class: 'rule', text: `At the table (${view.seats.length})` }),
         h('ul', { class: 'seats' }, view.seats.map((s) => {
-          const tags = [s.id === view.host && 'Host', s.id === view.you && 'You', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ');
+          const tags = [SHORT[s.team], s.id === view.host && 'Host', s.id === view.you && 'You', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ');
           const row = h('div', { class: 'seat-row' }, token(s.token, s.name), h('span', { class: 'name', text: s.name }), h('span', { class: 'tag', text: tags }));
           if (!amHost) return h('li', { class: s.away ? 'away' : null }, row);
           const other = s.id !== view.you;
@@ -344,13 +347,19 @@ const SCREENS = {
       ]);
 
       // Tonight's scores are on the TV only, so this line is the piece and the name.
-      patch($('r-me'), JSON.stringify([mine.token, mine.name, mine.face]), () => [token(mine.token, mine.name), h('span', { class: 'name', text: mine.name })]);
+      patch($('r-me'), JSON.stringify([mine.token, mine.name, mine.face, mine.team]), () => [token(mine.token, mine.name), h('span', { class: 'name', text: mine.name }), h('span', { class: 'tag', text: TEAMS[mine.team ?? 0] })]); // the team shows here, so "Change" is seen to change it too
 
       const taken = view.seats.filter((s) => s.id !== view.you).map((s) => s.token);
       // The piece is the colour and the shape, one of each in the room. The face in its middle is free: the
       // player's initial, or one of the faces, and two players may wear the same one.
       const face = mine.face || '';
-      patch($('r-pieces'), JSON.stringify([mine.token, mine.name, face, taken]), () => [
+      patch($('r-pieces'), JSON.stringify([mine.token, mine.name, face, taken, mine.team]), () => [
+        // The team is for the team games only. Both teams may be any size; a game evens out what it can.
+        h('fieldset', { class: 'pieces sides' },
+          h('legend', { text: 'Your team, for the team games' }),
+          TEAMS.map((label, n) => h('label', {},
+            h('input', { type: 'radio', name: 'team', value: String(n), 'data-f': `team-${n}`, checked: (mine.team ?? 0) === n, onchange: () => session?.send({ t: 'me', team: n }) }),
+            h('span', { class: `side-chip s${n}`, text: label })))),
         h('fieldset', { class: 'pieces' },
           h('legend', { text: 'Your piece' }),
           Array.from({ length: 16 }, (_, n) => h('label', {},
@@ -403,7 +412,9 @@ const SCREENS = {
         const draw = top.length > 1 && top.length === ranked.length;
         const my = ranked.find(([, s]) => s.id === view.you)?.[0];
         const shared = ranked.filter(([i]) => i === my).length > 1;
+        const wonBy = winnerSide(view.sides, top.map((s) => s.id)); // a team game names the team
         const lead = draw ? 'A draw.'
+          : wonBy != null ? (my === 0 ? `Your team wins: the ${TEAMS[wonBy]}.` : `The ${TEAMS[wonBy]} wins.`)
           : my === 0 ? (shared ? 'You share the win.' : 'You win.')
           : my != null ? `You came ${shared ? 'joint ' : ''}${places(my)}. ${namesText(top.map((s) => s.name))} ${top.length > 1 ? 'share the win' : 'wins'}.`
           : top.length ? `${namesText(top.map((s) => s.name))} ${top.length > 1 ? 'share the win' : 'wins'}.` : '';
@@ -419,7 +430,7 @@ const SCREENS = {
       });
       patch($('res-host'), JSON.stringify([amHost, view.game, view.muted, heirs()]), () => (amHost
         ? [h('div', { class: 'row-actions' },
-          info && h('button', { class: 'btn', type: 'button', 'data-f': 'again', text: `Play ${info.name} again`, onclick: () => cmd('start', { game: info.id }) }),
+          info && h('button', { class: 'btn', type: 'button', 'data-f': 'again', text: `Play ${info.name} again`, onclick: () => cmd('start', { game: info.id, teams: !!view.teams }) }),
           h('button', { class: 'btn quiet', type: 'button', 'data-f': 'shelf', text: 'Back to the shelf', onclick: () => cmd('quit') })), handOver()]
         : h('p', { class: 'lead-text', text: `${seat(view.host)?.name ?? 'The host'} picks what is next.` })));
     },

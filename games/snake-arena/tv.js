@@ -1,6 +1,7 @@
 // Snake Arena on the TV (and, through play(), Light Trails): the board, the rounds and the drawing.
 import { QUICK, tokenInfo } from '../../kit/pieces.js';
-import { rounds, groupsBy, inside, drawToken, CREAM, INK, PRINT, SHADOW } from '../../kit/stage.js';
+import { rounds, groupsBy, inside, drawToken, drawBand, CREAM, INK, PRINT, SHADOW } from '../../kit/stage.js';
+import { matesOf } from '../../kit/teams.js';
 import * as S from './rules.js';
 
 const LIMIT = 90; // seconds: a round never lasts longer; the longest snake still alive takes it
@@ -8,6 +9,7 @@ const LIMIT = 90; // seconds: a round never lasts longer; the longest snake stil
 // mode: { trails, cols, rows, rounds, go, label, wait(t) -> seconds between ticks, food(players) }
 export function play(ctx, mode) {
   const P = ctx.players, hex = P.map((p) => tokenInfo(p.token).hex);
+  const sides = ctx.sides; // null: everyone for themselves. In teams every wall and snake still kills, a team-mate's too
   let s = null, owed = 0, last = 0, deaths = [];
 
   const run = rounds(ctx, {
@@ -15,7 +17,10 @@ export function play(ctx, mode) {
     rounds: QUICK ? 1 : mode.rounds,
     go: mode.go,
     out: (id) => !!s && !s.snakes[P.findIndex((p) => p.id === id)].alive,
-    view: (id) => { const me = s?.snakes[P.findIndex((p) => p.id === id)]; return { alive: !!me?.alive, len: me?.cells.length ?? 0 }; },
+    view: (id) => {
+      const who = P.findIndex((p) => p.id === id), me = s?.snakes[who];
+      return { alive: !!me?.alive, len: me?.cells.length ?? 0, ...(sides && { side: sides[who], mates: matesOf(P, sides, who) }) };
+    },
     begin() {
       s = S.newRound(P.length, mode.cols, mode.rows, { trails: mode.trails, food: mode.food?.(P.length) ?? 0 });
       owed = 0;
@@ -36,6 +41,11 @@ export function play(ctx, mode) {
           ctx.sound.play('out');
           died.forEach((who) => run.tell(P[who].id, { buzz: 200 }));
           run.paintHud();
+        }
+        if (sides) { // the round is over when one team is left, or at the limit for the team with more snakes
+          const order = S.teamRound(s.snakes, sides, t >= LIMIT);
+          if (!order) continue;
+          return order.map((group) => group.map((who) => P[who].id));
         }
         const up = s.snakes.map((snake, who) => ({ id: P[who].id, len: snake.cells.length, alive: snake.alive })).filter((x) => x.alive);
         if (up.length > 1 && t < LIMIT) continue;
@@ -72,7 +82,10 @@ export function play(ctx, mode) {
         line(c * (mode.trails ? 0.62 : 0.86), mode.trails ? CREAM : INK); // an edge, so every colour reads on its ground
         line(c * (mode.trails ? 0.36 : 0.6), hex[who]);
         g.globalAlpha = 1;
-        if (snake.alive || mode.trails) drawToken(g, P[who], ...mid(...snake.cells[0]), c * (mode.trails ? 0.95 : 0.8), snake.alive ? (P[who].away ? 0.6 : 1) : 0.45);
+        if (!snake.alive && !mode.trails) return;
+        const at = [...mid(...snake.cells[0]), c * (mode.trails ? 0.95 : 0.8), snake.alive ? (P[who].away ? 0.6 : 1) : 0.45];
+        if (sides) drawBand(g, sides[who], ...at);
+        drawToken(g, P[who], ...at);
       });
     },
   });

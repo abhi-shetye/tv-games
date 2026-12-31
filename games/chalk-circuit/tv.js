@@ -2,7 +2,9 @@
 // The rules live in rules.js; this file checks what the phones send, runs the steps, draws and makes the noise.
 import { h, faceOf, patch, places, rosterRow, tokenInfo } from '../../kit/pieces.js';
 import { statsFor } from '../../kit/rules.js';
-import { BOX, LAPS, RACES, STEP, TUNE, autoSteer, createCup, cupRanking, lapOf, stepCup, useItem } from './rules.js';
+import { drawBand } from '../../kit/stage.js';
+import { SHORT, matesOf } from '../../kit/teams.js';
+import { BOX, LAPS, RACES, STEP, TUNE, autoSteer, createCup, cupRanking, lapOf, stepCup, teamPoints, teamRanking, useItem } from './rules.js';
 import { TRACKS } from './tracks.js';
 
 const CREAM = '#f6efdd', INK = '#1c1a16', VERMILION = '#c8391f', PRINT = '#d9cdaa', CORK = '#b89468';
@@ -15,9 +17,12 @@ const AUTO = new URLSearchParams(location.search).has('autodrive');
 export default function start(ctx) {
   const cup = createCup(ctx.players.map((p) => p.id), TRACKS);
   const byId = new Map(ctx.players.map((p) => [p.id, cup.cars.find((c) => c.id === p.id)]));
+  const sides = ctx.sides; // null: everyone for themselves. In teams the racing is the same; only the cup points are the team's
+  const teamText = (car) => String(+teamPoints(cup, sides)[car.side].toFixed(2)); // a team's cup points: an average, so "7.5" or "6.67"
   for (const p of ctx.players) {
-    const letters = [...p.name];
+    const letters = [...p.name], seat = ctx.players.indexOf(p);
     Object.assign(byId.get(p.id), {
+      side: sides?.[seat], mates: sides && matesOf(ctx.players, sides, seat),
       p, name: p.name, initial: faceOf(p.token, p.name), ...tokenInfo(p.token), sent: '', buzzAt: -9,
       short: letters.length > 10 ? `${letters.slice(0, 9).join('')}\u2026` : p.name, // the name beside the grid
     });
@@ -41,6 +46,7 @@ export default function start(ctx) {
     phase: cup.phase, race: cup.race + 1, races: RACES, track: track().name, lap: lapOf(cup, car), laps: LAPS,
     place: car.place, of: cup.cars.length, item: car.item, wrong: car.wrong, off: car.off,
     finished: car.done != null, closing: cup.closing != null, points: car.got, total: car.pts,
+    ...(sides && { side: car.side, mates: car.mates, team: teamText(car) }),
   });
   function tell(car, extra) {
     const view = viewOf(car);
@@ -57,8 +63,8 @@ export default function start(ctx) {
   function drawList() {
     const racing = cup.phase === 'race', key = cup.order.map((c) => `${c.id}.${lapOf(cup, c)}.${c.done != null}.${c.away}.${c.pts}`).join() + cup.phase;
     patch(list, key, () => cup.order.map((c) => rosterRow(c.p, {
-      tag: cup.phase === 'result' ? `${places(c.place - 1)}, +${c.got}` : c.done != null ? 'Finished' : racing ? `Lap ${lapOf(cup, c)} of ${LAPS}` : '',
-      pts: c.pts,
+      tag: [sides && SHORT[c.side], cup.phase === 'result' ? `${places(c.place - 1)}, +${c.got}` : c.done != null ? 'Finished' : racing ? `Lap ${lapOf(cup, c)} of ${LAPS}` : ''].filter(Boolean).join(' \u00b7 '),
+      pts: sides ? teamText(c) : c.pts,
     })));
   }
 
@@ -118,8 +124,9 @@ export default function start(ctx) {
         tellAll();
         drawList();
         break;
-      case 'over': stopped = true; ctx.end(cupRanking(cup), statsFor(cup.cars, (c) => ({
-        'Cup points': c.pts, 'Races won': c.wins ?? 0, 'Best lap': c.best ? `${c.best.toFixed(1)} s` : '-',
+      case 'over': stopped = true; ctx.end(sides ? teamRanking(cup, sides) : cupRanking(cup), statsFor(cup.cars, (c) => ({
+        ...(sides ? { 'Team points': teamText(c), 'Own points': c.pts } : { 'Cup points': c.pts, 'Races won': c.wins ?? 0 }),
+        'Best lap': c.best ? `${c.best.toFixed(1)} s` : '-',
       }))); break;
     }
   }
@@ -227,6 +234,7 @@ export default function start(ctx) {
     }
     // The player's piece rides on the roof and stays upright, so its letter can always be read.
     const px = car.x - Math.cos(a) * 5, py = car.y - Math.sin(a) * 5;
+    if (sides) drawBand(g, car.side, px, py, 13, alpha); // the team's band round the piece: cream, or red with a broken edge
     g.fillStyle = CREAM;
     if (car.shape === 'disc') { circle(px, py, 11); g.fill(); } else { box(g, px - 10, py - 10, 20, 20, 3); g.fill(); }
     g.fillStyle = INK;

@@ -14,7 +14,8 @@ network.
 
 ## In the box
 
-43 games, on four shelves. The host's phone shows them by kind.
+78 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
+Party. Sports and Teams are the team games; Sports has the ones that come from a sport or a sports day.
 
 | Game | Kind | Players | What it is |
 |---|---|---|---|
@@ -40,19 +41,54 @@ network.
 | Sevens | Cards | 3 to 8 | Start from the sevens and build each suit up and down. The first to play every card wins. |
 | Twenty-One | Cards | 2 to 8 | Draw cards to get close to 21 without going over, and beat the dealer on the TV. Chips only, no money. |
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
-| Tap Sprint | Action | 2 to 12 | A sprint down the track. Tap left, right, left, right as fast as you can. |
-| Flap Race | Action | 2 to 10 | Tap to flap through the gaps in the towers. The last one in the air wins the round. |
 | Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
 | Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
-| Air Hockey | Action | 2 or 4 | Slide your mallet, smack the puck into the other goal. One against one or two against two; first to 7. |
 | Tank Battle | Action | 2 to 8 | Tanks in a maze. Shots bounce off the walls, and one hit knocks you out. |
 | Bomb Maze | Action | 2 to 4 | Blow up crates, find longer blasts, and box the others in. The last one standing wins the round. |
-| Chalk Circuit | Action | 2 to 12 | Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet. |
 | Four Walls | Action | 2 to 4 | Guard your wall with a paddle. Let the ball through and you lose a life. The last wall standing wins. |
 | Rock Fall | Action | 2 to 10 | Rocks rain down, faster and faster. Dodge them. The last one standing takes the round. |
-| Tug of War | Action | 2 to 16 | Two teams, one rope. Tap left, right, left, right to pull the flag over your line. |
-| Mole Patch | Action | 2 to 8 | A mole pops out of a hole on the TV. Be the first to tap that hole on your phone. Do not tap the hedgehog. |
-| Reflex | Action | 2 to 16 | Wait for the signal, then tap first. Tap too soon and you come last. |
+| Tag | Action | 3 to 16 | Three kinds of tag in one game: pass the hot coal, catch everyone, then freeze and thaw. |
+| Thin Ice | Action | 2 to 10 | Every tile you step on cracks and falls. Leap the gaps. The last one dry wins the round. |
+| Paint the Floor | Action | 2 to 8 | Roll paint over the floor. The tiles you cover are yours until someone rolls over them. Most tiles wins. |
+| Kite Fight | Action | 2 to 8 | Fly your kite across the other strings. Where two cross, the faster kite cuts. The last kite flying wins. |
+| Sheep Dog | Action | 2 to 6 | Sheep run from every dog. Drive the most into your pen, and scare them out of the others'. |
+| Crowd | Action | 3 to 10 | Thirty walkers look the same and one is you. Find yourself, touch the four lamp posts, and do not get pointed out. |
+| Cat and Mice | Action | 3 to 8 | One cat, a maze and a lot of cheese. The mice eat, the cat hunts, and everyone gets a turn as the cat. |
+| Tap Sprint | Skill | 2 to 12 | A sprint down the track. Tap left, right, left, right as fast as you can. |
+| Flap Race | Skill | 2 to 10 | Tap to flap through the gaps in the towers. The last one in the air wins the round. |
+| Chalk Circuit | Skill | 2 to 12 | Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet. |
+| Mole Patch | Skill | 2 to 8 | A mole pops out of a hole on the TV. Be the first to tap that hole on your phone. Do not tap the hedgehog. |
+| Reflex | Skill | 2 to 16 | Wait for the signal, then tap first. Tap too soon and you come last. |
+| Rising Tide | Skill | 2 to 8 | The ledges sink and the sea is waiting. Jump from ledge to ledge. The last one dry wins the round. |
+| Skip Rope | Skill | 2 to 16 | One long rope, everyone in a row. Tap to jump as it comes round, faster and faster. The last one skipping wins. |
+| Statues | Skill | 2 to 16 | Hold to run, let go to freeze. Anyone still moving when the watcher turns round goes back to the start. |
+| Gully Cricket | Skill | 2 to 16 | The TV bowls and everyone bats the same ball. Time your swing: a six, a four, or caught out. Twelve balls. |
+| Keep It Up | Skill | 2 to 16 | Everyone together: slide your hand under the balloons and keep them in the air. Three may land. |
+| Tin Can Alley | Skill | 2 to 8 | A fairground stall. Move your crosshair, shoot the cans first, and do not hit the stall-keeper's cat. |
+| Mini Golf | Skill | 2 to 8 | Nine holes, and everyone putts at once. Pull back, let go, and knock the others off line. |
+| Air Hockey | Sports | 2 or 4 | Slide your mallet, smack the puck into the other goal. One against one or two against two; first to 7. |
+| Tug of War | Sports | 2 to 16 | Two teams, one rope. Tap left, right, left, right to pull the flag over your line. |
+| Head Volley | Sports | 2 to 6 | Volleyball with heads. Run, jump and keep the ball off your own floor. First to 7. |
+| Dodge Ball | Sports | 2 to 12 | Nobody crosses the line. Pick up a ball and throw it; a hit puts a player out. The last team in court wins. |
+| Seven Stones | Sports | 2 to 12 | Lagori. One team stacks the seven stones again while the other team throws the ball at them. |
+| Kabaddi | Sports | 2 to 10 | Raid the other half, touch defenders and get home before your breath runs out. Two defenders can hold a raider. |
+| Kho Kho | Sports | 4 to 12 | One chaser at a time. Give the Kho to a seated team-mate to hand over the chase, and tag the runners. |
+| Kick About | Sports | 2 to 8 | Football from above. Run, dribble and shoot; the button kicks. Most goals in two and a half minutes. |
+| Big Ball | Sports | 4 to 16 | One huge ball that only moves well when you push together. Roll it over the other team's line. |
+| Try Line | Sports | 2 to 12 | Carry the ball over the other team's line. A touch from a defender and the ball is theirs. |
+| Boat Race | Sports | 2 to 16 | Snake boats and a drum. Tap Row on the beat, all together, and your boat flies. |
+| Three-Legged Race | Sports | 4 to 16, in pairs | Two players, one runner. One is the left leg and one the right: step in turn or stumble. |
+| Holi | Teams | 2 to 12 | Throw colour balloons. Every splash paints the floor and slows the other team. Most floor after 90 seconds wins. |
+| Crew Ships | Teams | 2 to 12 | One ship for each team and a job for everyone: steer, fire the left guns, fire the right guns, repair. |
+| Castle Siege | Teams | 2 to 8 | Catapults and two walls. Set the angle, hold to charge, let go. Knock a way through and hit the other flag. |
+| Tied Together | Teams | 4 to 8, in pairs | Each pair is joined by a stretchy rope. Sweep the other pairs off the island with it. |
+| Hold the Hill | Teams | 2 to 12 | Three circles. Have more players in a circle than the other team and it scores for you every second. |
+| Guard the King | Teams | 4 to 12 | Each team has a slow king. Touch the other king to win the round, and shove their guards away from yours. |
+| Flag Dash | Teams | 2 to 12 | Take the other team's flag and carry it home. Get tagged in their half and you start again from your base. |
+| Chor Police | Teams | 4 to 14 | Robbers carry loot to their hideout, the police tag them into jail, and a free robber lets everyone out. Then swap. |
+| Brick Relay | Teams | 2 to 12 | Carry bricks from the pile to your tower. Dash into a carrier and the brick drops. The first tower of twelve wins. |
+| Bucket Line | Teams | 2 to 16 | Pass the bucket down your line. Tap as it reaches you; too early or too late and it spills. Fill the tank first. |
+| Dahi Handi | Teams | 2 to 16 | Build a human pyramid. Everyone keeps their own tier steady with a thumb. The first team to reach the pot breaks it. |
 | Quiz | Party | 2 to 16 | Ten questions, four answers, fifteen seconds each. Right and fast scores most. |
 | Draw & Guess | Party | 3 to 16 | One player draws a secret word on their phone. Everyone else races to guess it. |
 | Five Dice | Party | 2 to 8 | Everyone rolls at once: three rolls to fill a box on the score sheet. Twelve boxes, the best total wins. |
@@ -81,6 +117,23 @@ The score sheet's last column says what the place adds to tonight's scores: 3, 2
 Tonight's scores themselves are on the TV's shelf screen, between games: once a game has given points, the
 list of players there turns into the score board, best first. The host can clear tonight's scores from the
 lobby on their phone ("Clear tonight's scores", under the list of players); the phone asks twice.
+
+### Teams
+
+Every player is in one of two teams, the Cream team or the Red team. A new player joins the smaller team, and
+anyone can change sides in the lobby: open "Change" on the phone and pick under "Your team, for the team
+games". The TV and the phones show each player's team beside their name.
+
+- The games on the Sports and Teams shelves are always played in teams, except Three-Legged Race and Tied
+  Together, which pair the players off by themselves.
+- 8 more games can be played both ways: Bumper Arena, Tap Sprint, Snake Arena, Light Trails, Tank Battle,
+  Bomb Maze, Chalk Circuit and Paint the Floor. The host has two buttons for them, "Play" and "Play in teams".
+- In a team game a piece wears its team's band: a cream ring, or a red ring with a broken edge, so the two are
+  told apart by shape as well as by colour. On a field the Cream team has the left end and the Red team the right.
+- The whole team takes the place its side earns: the winners all score 3 on tonight's scores.
+- If everyone in a game is in the same team, the game splits them in turn, so there are always two sides.
+  Uneven teams are allowed. Many team games give the smaller side some help (more speed, a stronger push,
+  a bigger share); the house rules below say where.
 
 House rules worth knowing:
 
@@ -116,8 +169,9 @@ House rules worth knowing:
   faster with every paddle hit.
 - **Rock Fall**: a faint mark on the edge shows where a rock comes in, half a second before it does. Later
   in a round some rocks come in from the sides.
-- **Tug of War**: seats go left, right, left, right, and a team's pull is the average of its players, so
-  uneven teams are fair. The same hand twice is a slip. After 40 seconds the side the flag is on takes the round.
+- **Tug of War**: The Cream team pulls left and the Red team pulls right, as the players chose in the lobby. A
+  team pulls with the average of its players, so uneven teams are fair. The same hand twice is a slip. After
+  40 seconds the side the flag is on takes the round.
 - **Mole Patch**: 25 pops. The first tap on the mole scores 1, the first on the hedgehog loses 2, and an
   empty hole loses 1 and locks your pad for a moment.
 - **Reflex**: five rounds. The time is measured on the TV, and the phones are never told of the signal. A
@@ -126,7 +180,193 @@ House rules worth knowing:
   wrong guess costs nothing.
 - **Raja Mantri Chor Sipahi**: six rounds. The chits are worth Raja 1000, Mantri 800, Sipahi 500, Chor 0.
   The Mantri names the Chor: right, and every chit pays its worth; wrong, and the Chor takes the Mantri's 800.
-- The action games other than Air Hockey and Chalk Circuit are a few short rounds with points.
+- **Rising Tide**: Ledges slide down into the sea, slowly at first and then faster; run with the stick and
+  jump from ledge to ledge to stay above it. You land on a ledge from above and pass through it from below,
+  and pieces shove each other sideways. Touch the sea and you are out; the last one dry wins the round, and
+  there are three rounds.
+- **Head Volley**: Two teams with a net between them: run with the stick and jump with the button to head the
+  ball over the net. A ball that lands on your floor is a point for the other team, and the next ball drops
+  above them. The first team to 7 points wins, or the team ahead after 3 minutes.
+- **Tag**: Three rounds, a different game of tag each; a star marks whoever is "it", and they run a little
+  faster than the rest. Hot Coal: a touch passes the coal (not straight back at once), whoever holds it when
+  it burns out is out and a new, shorter coal goes to someone else, and the last one in wins. Catch: everyone
+  caught becomes a catcher, the last one free wins the round, and after them the catchers rank by how many
+  they caught; Freeze: a catcher's touch freezes a runner and a free runner's touch thaws one, the catchers
+  win when every runner is frozen at once and the runners win when 45 seconds are gone.
+- **Thin Ice**: The floor is 16 by 9 ice tiles: the tile under your piece cracks and falls 0.9 seconds later,
+  and whoever stands on open water is out. The Leap button jumps two tiles the way your stick points (1.5
+  seconds between leaps), over a hole, and cracks only the tile you land on. After 25 seconds the tiles at the
+  edge go by themselves, from the outside in, and the last one dry wins the round (three rounds); players who
+  fall in at the same moment share their place.
+- **Paint the Floor**: Everyone pushes a paint roller over a floor of small tiles for 60 seconds: the tiles
+  under your roller take your mark, also when they had another, and whoever holds the most tiles at the end
+  wins. A pickup lands at 4 seconds and then every 8: a wide roller or speed for 5 seconds, or a bucket that
+  paints a big round patch where it stood. In a team game the tiles count for the team (Cream paints cream,
+  Red the accent with a dot), and the smaller team's rollers are wider so that both teams paint about as fast.
+- **Kite Fight**: Fly your kite with the stick; its string runs from your place on the ground up to it. Where
+  two strings cross, the kite that moves faster saws at the other string, and about 0.6 s of sawing cuts it:
+  that kite drifts away, out. A gust pushes every kite for 2 s about every 8 s (a kite that flies with it is
+  faster); the last kite flying wins the round, the kites still up after 60 s share it, and there are three
+  rounds.
+- **Skip Rope**: Tap Jump to be in the air (0.42 s) when the rope passes your feet; a tap in the air or in the
+  first tenth of a second after landing does nothing. The rope starts at one turn every 1.6 s, each turn is 5
+  percent quicker down to 0.55 s, and from the sixth turn about one turn in three is a quick one or a slow
+  one. Whoever is on the ground when it passes is out, the last one skipping takes the round (caught by the
+  same turn: a shared place), and after 50 s those still skipping share it.
+- **Statues**: Hold Run to run and let go to stand still (0.2 s to stop). The watcher looks away for 1.5 to 4
+  s, starts to turn with a tick for 0.45 s, then watches for 1.2 to 2.5 s; whoever still moves a quarter of a
+  second after the turn goes back to the start and waits there until it looks away again. The round ends when
+  three are home (all but one in a game of two or three) or after 60 s, and the order is who got home first,
+  then who got furthest.
+- **Gully Cricket**: The TV bowls 12 balls and everyone bats each one, with one swing a ball: tap as the ball
+  reaches the bat. Within 60 ms is a six, 110 ms a four, 170 ms two, 240 ms one; up to 400 ms out is an edge
+  and you are caught; further out is a miss. About half the balls are on the stumps (a ring round the stumps
+  and the words say so): leave or miss one of those and you are bowled. Three wickets end your innings; most
+  runs wins, then fewer wickets.
+- **Keep It Up**: Everyone plays together: slide your finger to put your hand under a balloon and it bounces
+  up; after a bounce a hand rests for a second. One balloon at first and another every 12 s (one for every
+  four players each time); a balloon that lands costs one of the room's three lives. The game ends with the
+  last life or after 120 s, the TV shows the room's bounces and the best it has seen, and the final order is
+  by each player's own bounces.
+- **Tin Can Alley**: Slide your finger to move your crosshair over the stall and tap Shoot (0.35 s between
+  shots). Cans pop up on three shelves for a moment; the first hit takes a can for a point, the star can is 3,
+  and the stall-keeper's cat costs 2. A round lasts 45 s and most points wins it; there are three rounds.
+- **Mini Golf**: Nine holes, and everyone putts at once with their own ball: pull back on the pad and let go,
+  but only when your ball lies still. The balls knock each other, and a ball that rolls slowly over the cup
+  drops. A hole lasts 45 s, a ball not in by then counts its strokes plus 3 (never fewer than 6), and the
+  fewest strokes over all the holes wins.
+- **Dodge Ball**: Two teams, each in its own half; nobody crosses the middle line. Walk over a ball to pick it
+  up and throw it the way your stick points: a flying ball that hits an opponent puts them out, and a ball
+  that has hit a wall or a player is dead until someone picks it up. A player who is out moves behind the
+  other team's back line and still picks up and throws from there; the round ends when a team has nobody left
+  in court, or after 60 seconds for the team with the bigger share of its players left, and there are five
+  rounds.
+- **Holi**: The floor is a grid of tiles. You hold up to three colour balloons and get one back every 1.5
+  seconds; the button throws one to land 3.5 units ahead of you, where it paints the tiles in your team's
+  colour and slows the enemies it catches to half speed for 2 seconds. After 90 seconds the team with more
+  tiles wins.
+- **Seven Stones**: The teams build in turn, two rounds each. Builders stand in the ring in the middle to lay
+  the seven stones: a whole team in the ring lays one stone a second, and fewer builders are slower in
+  proportion. The defenders stay outside the dashed guard line and have one ball: a defender who holds it
+  cannot walk, only turn and throw (it leaves the hand by itself after 4 seconds), a hit puts a builder out
+  for the round, and the ball is dead after a bounce until a defender walks onto it. Seven stones win the
+  round for the builders; no builders left, or 60 seconds gone, wins it for the defenders.
+- **Crew Ships**: Each team crews one ship; the jobs (helm, gunners, carpenter) go round the crew every round,
+  and one player alone has the stick and one Fire button. The ship always sails: the helm points the stick
+  where it should go and pushes further to go faster; a broadside is three balls of 12 hull and takes 2.5 s to
+  load, a rock takes 8, and a carpenter mends 2 hull for a plank (4 planks, a new one every 2 s). Sink the
+  other ship (hull 100), or have more hull after 75 s; three rounds.
+- **Castle Siege**: Each team has a wall of bricks (3 wide, 6 high) with its flag behind it, and a catapult
+  for each player. Slide to set the angle, hold Charge while the power swings up and down on the TV, and let
+  go to fire; a stone knocks out the brick it hits and the bricks above drop. Hit the other flag to win the
+  round; after 90 s the wall with more bricks wins. Three rounds.
+- **Tied Together**: Players are tied two and two by a stretchy rope on a round island: the rope pulls its two
+  discs together when it is long, and sweeps along any other disc it touches. A disc that leaves the island is
+  out and its rope is gone; the last pair with a disc on the island wins the round, and both of a pair share
+  its place. After 40 s the island shrinks. Three rounds.
+- **Sheep Dog**: Every player is a dog with a pen at the edge of the meadow. Sheep run from a dog that comes
+  near, so get behind them and drive them into your own pen; the Bark button makes the sheep near you bolt (3
+  seconds between barks), and a dog in a pen drives its sheep out again. After 90 seconds the pen with most
+  sheep wins.
+- **Crowd**: About thirty walkers that all look the same stroll round a square, and every player steers one of
+  them without being told which. Touch all four lamp posts to win the round; only your own phone says which
+  you still need. The Point button points at the walker nearest in front of you: if it is a player they are
+  out and you carry on, but if it is a stranger you are out. After 90 seconds the player with most lamp posts
+  takes the round; three rounds.
+- **Cat and Mice**: Every round one player is the cat and the others are mice in a new maze; one swipe and
+  your piece keeps going that way. The mice eat the cheese, which lies a few pieces at a time, the cat is a
+  little faster and catches a mouse by touch, and a mouse that eats one of the two catnips puts the cat to
+  sleep for 3 seconds. A round ends when the cheese is gone, every mouse is caught or 60 seconds are up: the
+  cat is first if it caught every mouse, else the free mice by cheese eaten, then the cat, then the caught
+  mice.
+- **Kabaddi**: The teams raid in turn, six raids each, and a raid lasts 9 seconds of breath. The raider
+  crosses the line, touches defenders and runs home: everyone touched is out, a point each; a raider still in
+  the other half when the breath is gone is out, a point for the defenders. Defenders press Grab when the
+  raider is close (two must hold at once, one when the team has two or fewer left; keep pressing to hold, and
+  a grab at the air costs a second); each point brings one of your players back, and a team with nobody left
+  gives 2 points and comes back whole.
+- **Kho Kho**: Two innings of 60 seconds, and the teams swap. One player of the chasing team chases, fast but
+  slow to turn, and the rest sit in a row across the court; next to a seated team-mate the chaser presses Kho,
+  and that mate springs up on the far side of the seat with a one-second burst while the old chaser sits down.
+  The other team runs three at a time, and when all three are tagged the next three come in; a tag is a touch
+  and a point, and most tags wins.
+- **Hold the Hill**: Three hills (circles) on a walled floor. A team owns a hill while it has more players in
+  it than the other team, and each owned hill gives a point a second; the players bump, and Dash shoves. First
+  to 100 wins, or the higher score after 120 seconds.
+- **Guard the King**: Five rounds. Each round every team has one king, and the players take turns: the king is
+  slow, has no dash and wears a crown; the others are guards, who bump and whose Dash shoves. A guard who
+  touches the other team's king wins the round for the team; nobody touched after 45 seconds, and the round is
+  shared.
+- **Kick About**: Football from above for two teams: Cream attacks the goal on the right, Red the goal on the
+  left. Run into the ball to push it along; next to the ball the button kicks it hard the way you face, and
+  away from the ball it is a short dash (2 s wait). One match of 150 s; if it is level, the next goal wins (up
+  to 45 s more), and after that it is a draw.
+- **Big Ball**: Two teams push one huge, heavy ball: Cream pushes it to the right, Red to the left. The ball
+  moves by the sum of the pushes of the players who touch it, so one player alone moves it at a crawl and a
+  team together moves it well; players do not pass through each other. Push the ball wholly over the other
+  team's end line for a point, and it goes back to the middle; the first team to 2 points wins, or after 150 s
+  the team with more points, and if they are level the team that has the ball in the other team's half.
+- **Try Line**: Touch rugby for two teams: Cream carries the ball to the right and Red to the left. Carry the
+  ball over the other team's try line for a try; with the ball you are a little slower and the button passes
+  it the way you point, without it the button is a short dash. A touch on the carrier takes the ball: the
+  tagged player stands for 1 s and the new carrier is safe for 0.8 s. Most tries in 150 s wins.
+- **Flag Dash**: Each team has a base circle with its flag at its own end of the field: touch the other team's
+  flag to take it, and carry it into your own base to score. In the other team's half an enemy's touch sends
+  you back to your base, where you stand for 2 seconds, and a flag you carried goes home at once; inside the
+  other team's base circle you are safe. The button is a short dash (2 s wait). The first team to 3 captures
+  wins, or the team with more after 180 s; level is a draw.
+- **Chor Police**: Two halves of 75 s: first the Cream team robs and the Red team is the police, then they
+  swap. A robber touches the bank to take one bag and carries it into the hideout at their own end for one
+  loot; a police touch sends a robber to the jail in the middle and the bag back, and a free robber who
+  touches the jail lets everyone out, back to the hideout. The police cannot enter the hideout or the bank's
+  yard and are a little slower than a robber with free hands (a robber with a bag is slower still); every
+  robber in jail ends the half, the button is a short dash (2 s wait), and the team with more loot wins.
+- **Brick Relay**: The pile of bricks stands in the middle and each team's tower site at its own end: touch
+  the pile to take one brick (10 percent slower with it) and touch your own site to lay it. The pile keeps up
+  to two bricks ready for each team and makes each team a new one every 4 seconds; an enemy who dashes into a
+  carrier knocks the brick to the floor, where anyone can pick it up and lay it on their own tower. The button
+  is a short dash (2 s wait); the first tower of 12 wins, or the taller one after 180 s, and level is a draw.
+- **Boat Race**: Two teams, two snake boats and one drum. Tap Row on every drum beat: a tap on the beat is a
+  full stroke, a tap off it is a splash worth a quarter, and one tap counts for each beat. A boat is as fast
+  as the average of its crew, a beat that the whole crew hits is worth a third more, and the first boat over
+  the line takes the round (after 60 s, the boat in front).
+- **Three-Legged Race**: The players run in pairs tied at the leg: one is the left leg and the other the right
+  leg, each with one button. A step counts only in turn (left, right, left); a step out of turn, or faster
+  than legs can go, is a stumble of half a second. The first pair home wins the round, and both players of a
+  pair share its place.
+- **Bucket Line**: Each team stands in a line from its well to its tank, and a bucket slides down the line.
+  Tap Pass while the bucket is over your piece (about half a second): too early or too late spills it, and it
+  starts again at the well; when everyone in the line has passed it on, it goes into the tank. The first tank
+  with 6 buckets wins the round, and after 40 s the fuller tank does; the buckets get quicker as a tank fills.
+- **Dahi Handi**: Each team is a human pyramid under its own pot, and every player is one person in it, who
+  leans by themselves. Hold your person upright with the slider: while everyone in a pyramid is nearly upright
+  it climbs, and a person who leans right over drops it a third of the way. The first pyramid to reach its pot
+  breaks it and wins the round; after 40 s the higher pyramid does.
+- **Bumper Arena in teams**: The round goes to the team with the last disc on the island, and the
+  first team to 3 rounds wins. Team-mates still bump each other.
+- **Tap Sprint in teams**: It is a relay: each team's runners run one leg each, one after another,
+  and a smaller team sends its runners round again, so both teams run as many legs as the bigger team has
+  runners. The first team to finish its last leg wins the round; if nobody is home in time, the team that is
+  further takes it.
+- **Snake Arena in teams**: Any wall or snake still kills, a team-mate's too. The round ends when one
+  team has no snake left; after 90 seconds the team with more snakes takes it, and with as many on both sides
+  the round is shared.
+- **Light Trails in teams**: Every line still kills, a team-mate's too. The round ends when one team
+  has nobody left drawing; after 90 seconds the team with more left takes it, and with as many on both sides
+  the round is shared.
+- **Tank Battle in teams**: A shot passes through the tank that fired it and through its team-mates'
+  tanks. The round ends when one team is left; after 75 seconds the team with more tanks takes it, and with as
+  many they share it.
+- **Bomb Maze in teams**: A blast still takes out everyone it reaches, team-mates too. The round ends
+  when one team has nobody standing; after 120 seconds the team with more standing takes it, and with as many
+  on both sides the round is shared. With four players the two of a team start in opposite corners.
+- **Chalk Circuit in teams**: The racing is the same, and a team's cup points are the average of its
+  drivers' points, so uneven teams are fair. The team with more cup points wins the cup; equal points share
+  it.
+- **Air Hockey**: The Cream team defends the left goal and the Red team the right goal, as the players chose
+  in the lobby. With four players it can be two against two or three against one.
+- Most of the games on the Action and Skill shelves are a few short rounds with points; the house rules above
+  say where a game is one match.
 
 In the games with a stick and a button (Bumper Arena, Tank Battle, Bomb Maze) the stick starts on the left
 with the button on the right. "Move the stick to the right" swaps them, and the phone remembers
@@ -260,7 +500,7 @@ A game is one folder plus one line.
    reports what the player does).
 3. Add one line to `games/index.js`:
    `{ id: 'your-game', kind: 'board', name: 'Your Game', min: 2, max: 8, blurb: 'One line about it.' },`
-   (`kind` is the shelf: `board`, `cards`, `action` or `party`)
+   (`kind` is the shelf: `board`, `cards`, `action`, `skill`, `sports`, `teams` or `party`)
 4. Draw its picture in `games/thumbs.js`, under the same id. Without one, the game's lid shows its initial and
    `npm test` fails.
 
@@ -270,10 +510,19 @@ What a game gets:
 |---|---|
 | `ctx.root`: your part of the page | `ctx.root`: your part of the page |
 | `ctx.players`: `[{ id, name, token, away }]` | `ctx.me`: `{ id, name, token }` |
+| `ctx.sides`: the team of each player, `0` or `1`, or `null` | |
 | `ctx.send(playerId, msg)`, `ctx.broadcast(msg)` | `ctx.send(msg)`, or `ctx.send(msg, true)` for the state of a stick |
 | `ctx.onInput((playerId, msg) => {})` | `ctx.onMessage((msg) => {})` |
 | `ctx.end(ranking, stats)`, `ctx.sound.play(name)` | `ctx.pads` (stick, dpad, slide, press, hold, draw), `ctx.buzz(ms)` |
 | return `{ sync(playerId), stop(), skip() }` | return `{ stop() }` |
+
+`ctx.sides` is set for a team game: one number for each of `ctx.players`, in the same order, 0 for the Cream
+team and 1 for the Red team, and both teams have at least one player. A game that is always played in teams
+adds `teams: true` to its line in `games/index.js`; one that can be played both ways adds `teams: 'either'`,
+and then `ctx.sides` is `null` when the host picked plain "Play". `kit/teams.js` has the names of the teams and
+the helpers a team game needs (`membersOf`, `teamOrder` for the ranking, `edgeOf` for uneven teams,
+`teamLine` for the phone), and `drawBand` in `kit/stage.js` draws a team's band round a piece. A game for
+pairs lists every count it takes: `counts: [4, 6, 8]`.
 
 `skip()` is optional. A game with turns adds `turns: true` to its line in `games/index.js`; the host then
 gets a "Skip this turn" button, for a player who has wandered off, and the TV calls `skip()`.
@@ -300,7 +549,8 @@ ranking), and `kit/pieces.js` has `rosterRow` (a row of the player list on the T
 
 Most of a new game is already in the kit. A board game starts from `tvTable` in `kit/board.js` (the board,
 a status line and the player list). An action game starts from `rounds` in `kit/stage.js` (the canvas, the
-3-2-1 count, rounds and points) with `gamepad` or `buttonpad` from `kit/gamepad.js` on the phone. A game on a
+3-2-1 count, rounds and points) with `gamepad` or `buttonpad` from `kit/gamepad.js` on the phone; `kit/field.js`
+moves the pieces of a game with a stick (`body`, `steer`, `walk`, `keepIn`, `touching`, `apart`). A game on a
 grid passes `four: true` to `gamepad` for the swipe pad (and `hold: true` when lifting the thumb means stop). A
 card game uses `kit/cards.js` and a dice game `kit/die.js`. The smallest examples to copy are `games/tap-sprint` and `games/four-row`.
 
@@ -315,6 +565,7 @@ kit/pads.js    ready-made phone inputs: stick, swipe pad, touchpad, button, hold
 kit/gamepad.js a stick or a swipe pad with a button (or buttons alone), with the left or right switch and the sideways layout
 kit/board.js   the TV layout of a board game, and boards made of squares
 kit/stage.js   the TV canvas of an action game: the loop, rounds and points
+kit/teams.js   the two teams: names, sides, rankings    kit/field.js   pieces that walk on an open floor
 kit/cards.js   playing cards    kit/die.js   a die
 kit/pieces.js  player pieces and small page builders    kit/rules.js   helpers for games' rules
 kit/sound.js   sound effects made in code

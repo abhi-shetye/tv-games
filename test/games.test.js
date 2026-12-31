@@ -924,7 +924,7 @@ test('snakes: a fair start, walls and bodies kill, seeds grow, and careful snake
 // ---------- Air Hockey ----------
 
 test('air hockey: the puck bounces off the boards, goes in through the goal mouth only, and a mallet sends it away', () => {
-  const s = AH.newGame(2);
+  const s = AH.newGame([0, 1]);
   assert.deepEqual(s.mallets.map((m) => m.side), [0, 1]);
   Object.assign(s.puck, { x: 1, y: 0.2, vx: 0, vy: -1 });
   for (let k = 0; k < 30; k++) AH.step(s, 1 / 60);
@@ -947,7 +947,7 @@ test('air hockey: the puck bounces off the boards, goes in through the goal mout
   assert.ok(s.puck.vx > 0.5 && s.puck.x > 0.6);
   assert.ok(s.mallets[0].x <= 1, 'a mallet stays in its own half');
   // two wild mallets for a minute: the puck stays on the table and never runs away
-  const rnd = seeded(4), g = AH.newGame(4);
+  const rnd = seeded(4), g = AH.newGame([0, 1, 0, 1]);
   for (let k = 0; k < 3600; k++) {
     if (k % 10 === 0) g.mallets.forEach((m, who) => AH.aim(g, who, rnd(), rnd()));
     AH.step(g, 1 / 60);

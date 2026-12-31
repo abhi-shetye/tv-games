@@ -1,7 +1,10 @@
 // Bumper Arena on the TV. Everyone steers a disc on a round island that keeps shrinking.
 // Push the others over the edge; the last disc on the island takes the round. First to 3 rounds wins.
+// In teams the round goes to the team with the last disc on the island, and every disc counts its team's rounds.
 import { h, token, tokenInfo, faceOf } from '../../kit/pieces.js';
 import { statsFor } from '../../kit/rules.js';
+import { drawBand } from '../../kit/stage.js';
+import { TEAMS, SHORT, matesOf } from '../../kit/teams.js';
 
 // Tuning. Distances are in island radii: the island starts with radius 1.
 const TARGET = 3; // round wins needed
@@ -16,8 +19,9 @@ const CREAM = '#f6efdd', INK = '#1c1a16', VERMILION = '#c8391f', PRINT = '#d9cda
 const FONT = '"Alfa Slab One", Georgia, serif';
 
 export default function start(ctx) {
-  const discs = ctx.players.map((p) => ({
-    p, id: p.id, name: p.name, token: p.token, initial: faceOf(p.token, p.name), ...tokenInfo(p.token),
+  const sides = ctx.sides; // null: everyone for themselves
+  const discs = ctx.players.map((p, i) => ({
+    p, id: p.id, name: p.name, token: p.token, initial: faceOf(p.token, p.name), ...tokenInfo(p.token), side: sides?.[i],
     x: 0, y: 0, vx: 0, vy: 0, sx: 0, sy: 0, dashAt: -99, alive: true, fall: 0, flash: 0, wins: 0, buzzAt: -99,
     hitBy: null, hitAt: -99, outs: 0, kos: 0,
   }));
@@ -33,13 +37,18 @@ export default function start(ctx) {
 
   // ---------- what each phone is told ----------
 
-  const viewOf = (d) => ({ phase, round, alive: d.alive, wins: d.wins, target: TARGET, winner: winner ? winner.name : null, won: winner === d });
+  const took = (d) => !!winner && (sides ? d.side === winner.side : d === winner); // the round went to this disc, or to its team
+  const taker = () => (sides ? `The ${TEAMS[winner.side]}` : winner.name);
+  const viewOf = (d) => ({
+    phase, round, alive: d.alive, wins: d.wins, target: TARGET, winner: winner ? taker() : null, won: took(d),
+    ...(sides && { side: d.side, mates: matesOf(ctx.players, sides, discs.indexOf(d)) }),
+  });
   const tell = (d, extra) => ctx.send(d.id, { ...viewOf(d), ...extra });
   const tellAll = () => discs.forEach((d) => tell(d));
 
   function drawHud() {
-    hud.replaceChildren(...discs.map((d) => h('li', { class: d.alive ? null : 'out' },
-      token(d.token, d.name), h('span', { class: 'name', text: d.name }), h('span', { class: 'wins', text: `${d.wins} of ${TARGET}` }))));
+    hud.replaceChildren(...discs.map((d) => h('li', { class: [!d.alive && 'out', sides && `side${d.side}`].filter(Boolean).join(' ') || null },
+      token(d.token, d.name), h('span', { class: 'name', text: d.name }), sides && h('span', { class: 'tag', text: SHORT[d.side] }), h('span', { class: 'wins', text: `${d.wins} of ${TARGET}` }))));
   }
 
   // ---------- input from the phones (untrusted: check everything) ----------
@@ -88,10 +97,10 @@ export default function start(ctx) {
   function endRound() {
     const alive = discs.filter((d) => d.alive);
     winner = alive[0] || null;
-    if (winner) winner.wins++;
+    for (const d of discs) if (took(d)) d.wins++;
     phase = 'pause';
     clock = 0;
-    say.textContent = winner ? `${winner.name} takes round ${round}.` : `Nobody takes round ${round}.`;
+    say.textContent = winner ? `${taker()} takes round ${round}.` : `Nobody takes round ${round}.`;
     drawHud();
     tellAll();
   }
@@ -160,7 +169,8 @@ export default function start(ctx) {
       tell(d, { buzz: 200 });
       drawHud();
     }
-    if (discs.filter((d) => d.alive).length <= 1) endRound();
+    const up = discs.filter((d) => d.alive);
+    if (sides ? !up.some((d) => d.side !== up[0].side) : up.length <= 1) endRound(); // in teams: when one team is left
   }
 
   // ---------- drawing ----------
@@ -206,6 +216,7 @@ export default function start(ctx) {
       if (size <= 0) continue;
       const px = cx + d.x * unit, py = cy + d.y * unit, br = BODY * unit * size;
       g.globalAlpha = d.alive && d.p.away ? 0.5 : 1;
+      if (sides) drawBand(g, d.side, px, py, br, g.globalAlpha);
       g.fillStyle = SHADOW; circle(px, py + br * 0.2, br); g.fill();
       g.fillStyle = d.hex; circle(px, py, br); g.fill();
       g.strokeStyle = CREAM; g.lineWidth = Math.max(2, br * 0.1); g.stroke();

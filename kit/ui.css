@@ -158,7 +158,8 @@ input.code { min-height: 4rem; font-family: var(--display); font-size: 1.75rem; 
 .row-actions { display: flex; flex-wrap: wrap; gap: var(--s2); padding: 0 0 var(--s3); }
 
 /* The shelf's tabs, one for each kind of game. The chosen one is filled and underlined, not only coloured. */
-.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1); margin-top: var(--s3); border-bottom: .125rem solid var(--line); }
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1); margin-top: var(--s3); border-bottom: .125rem solid var(--line); } /* seven kinds: a row of four and a row of three on a phone */
+@media (min-width: 34rem) { .tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 .tabs [role="tab"] { min-height: 3rem; padding: var(--s1); border: 0; border-radius: .5rem .5rem 0 0; background: transparent; color: var(--soft); font: 700 1rem/1.2 var(--body); cursor: pointer; touch-action: manipulation; }
 .tabs [role="tab"] .n { display: block; font-weight: 400; font-size: .875rem; } /* the count sits under the name: "Action 14" is too long for one line on a phone */
 .tabs [role="tab"][aria-selected="true"] { background: var(--lead); color: var(--on-lead); text-decoration: underline; text-underline-offset: .25em; }
@@ -1337,3 +1338,47 @@ button.man-sq:focus-visible { outline-offset: 0; }
   .rmc-mine .role { font-size: 2rem; }
 }
 @media (min-width: 900px) { .rmc { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s5); align-items: start; } }
+
+/* ---------- Teams ---------- */
+
+/* The lobby's team switch on a phone: two chips, each with its band as the TV draws it (cream with an ink edge,
+   red with a broken edge). The picked chip has the same ring round it as a picked piece. */
+.pieces.sides { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.side-chip { display: flex; align-items: center; justify-content: center; gap: var(--s2); width: 100%; min-height: 3.25rem; padding: var(--s2); border-radius: .5rem; white-space: nowrap; background: var(--panel); box-shadow: inset 0 0 0 .125rem var(--line); font-weight: 700; }
+.side-chip::before { content: ""; flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: .3125rem solid var(--cream); outline: .125rem solid var(--text); }
+.side-chip.s1::before { border: .3125rem dashed var(--accent); outline: 0; }
+.pieces input:checked + .side-chip { outline: .1875rem solid var(--text); outline-offset: .1875rem; }
+.pieces input:focus-visible + .side-chip { outline: .1875rem solid var(--focus); outline-offset: .1875rem; }
+.pick-list .btn + .btn { margin-top: calc(var(--s2) - var(--s3)); } /* "Play in teams" sits close under "Play": the two belong together */
+
+/* A team game's list of players on the TV: every piece wears its team's band, and the team's name stands by it. */
+.arena-hud li.side0 .token, .arena-hud li.side1 .token { border-radius: 50%; box-shadow: 0 0 0 .1875rem var(--cream); }
+.arena-hud li.side1 .token { box-shadow: 0 0 0 .1875rem var(--accent); }
+.arena-hud .team-head { color: var(--soft); }
+.arena-hud .team-head:not(:first-child) { margin-top: var(--s2); }
+.arena-hud.crowd { gap: var(--s1) var(--s4); } /* 13 to 16 players, and two team names, still end above the bottom edge */
+
+/* ---------- The games of version 9: each builder keeps to its own block below ---------- */
+/* -- batch A: kick-about, big-ball, try-line -- */
+/* -- batch B: flag-dash, chor-police, brick-relay -- */
+/* -- batch C: dodge-ball, holi, seven-stones -- */
+/* -- batch D: kabaddi, kho-kho, hold-the-hill, guard-the-king -- */
+/* -- batch E: boat-race, three-legged-race, bucket-line, dahi-handi -- */
+/* Dahi Handi on the phone: the piece on the slider keeps to the one way that counts, left and right. */
+.dh-pads .stick.slide .knob { top: 50% !important; }
+/* -- batch F: crew-ships, castle-siege, tied-together -- */
+/* Castle Siege on the phone: the piece on the slider keeps to the one way that counts, and the Charge button shows that it is held. */
+.cs-pads .stick.slide .knob { left: 50% !important; }
+.cs-pads .hold[aria-pressed="true"] { background: var(--lead-edge); transform: translateY(.125rem); box-shadow: inset 0 0 0 .25rem var(--focus); }
+/* -- batch G: rising-tide, head-volley -- */
+/* -- batch H: skip-rope, statues, gully-cricket, keep-it-up -- */
+/* Statues: the Run button while it is held. Keep It Up: the piece under the finger keeps to the one way that counts. */
+.st-pads .hold[aria-pressed="true"] { background: var(--lead-edge); transform: translateY(.125rem); box-shadow: inset 0 0 0 .25rem var(--focus); }
+.kiu-pad .stick.slide .knob { top: 50% !important; }
+/* -- batch I: tag, thin-ice, paint-the-floor -- */
+/* -- batch J: sheep-dog, crowd, cat-and-mice -- */
+/* -- batch K: kite-fight, tin-can-alley, mini-golf -- */
+/* Tin Can Alley on a phone held upright: the touchpad is the stall, so it runs the whole width, with Shoot under it. */
+@media (orientation: portrait) {
+  .tca.arena-pads, .tca.arena-pads.flip { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 3fr) minmax(4.5rem, 2fr); grid-template-areas: "say" "stick" "dash"; }
+}

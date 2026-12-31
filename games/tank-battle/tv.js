@@ -1,6 +1,7 @@
 // Tank Battle on the TV: a new maze every round, tanks that fire bouncing shots. The last tank takes the round.
 import { QUICK, tokenInfo } from '../../kit/pieces.js';
-import { rounds, inside, drawToken, STEP, CREAM, INK, PRINT, VERMILION, SHADOW } from '../../kit/stage.js';
+import { rounds, inside, drawToken, drawBand, STEP, CREAM, INK, PRINT, VERMILION, SHADOW } from '../../kit/stage.js';
+import { matesOf } from '../../kit/teams.js';
 import * as T from './rules.js';
 
 const LIMIT = 75; // seconds: after this the tanks still standing share the round
@@ -8,6 +9,7 @@ const LIMIT = 75; // seconds: after this the tanks still standing share the roun
 export default function start(ctx) {
   const P = ctx.players, hex = P.map((p) => tokenInfo(p.token).hex);
   const [cols, rows] = P.length > 5 ? [11, 6] : [9, 5];
+  const sides = ctx.sides; // null: everyone for themselves. In teams a shot passes through its own side
   let s = null, deaths = [], soundAt = 0;
 
   const run = rounds(ctx, {
@@ -15,8 +17,11 @@ export default function start(ctx) {
     rounds: QUICK ? 1 : 3,
     go: 'Go! Shots bounce off the walls. One hit and you are out.',
     out: (id) => !!s && !s.tanks[P.findIndex((p) => p.id === id)].alive,
-    view: (id) => { const who = P.findIndex((p) => p.id === id); return { alive: !!s?.tanks[who].alive, left: s ? T.MAX_SHOTS - T.shotsOf(s, who) : T.MAX_SHOTS }; },
-    begin() { s = T.newRound(P.length, cols, rows); deaths = []; soundAt = 0; }, // the round clock starts again, so the tick's own clock must too
+    view: (id) => {
+      const who = P.findIndex((p) => p.id === id);
+      return { alive: !!s?.tanks[who].alive, left: s ? T.MAX_SHOTS - T.shotsOf(s, who) : T.MAX_SHOTS, ...(sides && { side: sides[who], mates: matesOf(P, sides, who) }) };
+    },
+    begin() { s = T.newRound(P.length, cols, rows, Math.random, sides); deaths = []; soundAt = 0; }, // the round clock starts again, so the tick's own clock must too
     step(t) {
       P.forEach((p, who) => { if (p.away) T.drive(s, who, 0, 0); }); // a phone that dropped out stands still
       const { died, bounced } = T.step(s, STEP);
@@ -28,6 +33,7 @@ export default function start(ctx) {
         died.forEach((who) => run.tell(P[who].id, { buzz: 200 }));
         run.paintHud();
       }
+      if (sides) return T.teamRound(s.tanks, sides, t >= LIMIT)?.map((group) => group.map((who) => P[who].id)) ?? null; // one team is left, or the limit: the team with more tanks, and with as many they share
       const up = P.filter((_, who) => s.tanks[who].alive).map((p) => p.id);
       if (up.length > 1 && t < LIMIT) return null;
       return [...(up.length ? [up] : []), ...[...deaths].reverse()];
@@ -51,6 +57,7 @@ export default function start(ctx) {
         g.fillStyle = hex[who]; g.fillRect(-r * 0.85, -r * 0.68, r * 1.7, r * 1.36); // the hull
         if (tank.alive) { g.fillStyle = INK; g.fillRect(0, -r * 0.16, r * 1.5, r * 0.32); } // the gun
         g.restore();
+        if (sides) drawBand(g, sides[who], x, y, r * 0.62, tank.alive ? (P[who].away ? 0.5 : 1) : 0.3);
         drawToken(g, P[who], x, y, r * 0.62, tank.alive ? (P[who].away ? 0.5 : 1) : 0.3);
       });
       for (const shot of s.shots) {

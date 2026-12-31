@@ -275,6 +275,197 @@ const PICTURES = {
     [128, 52, 6, 20, rect(-11, -6, 22, 11, INK, 5.5) + disc(-5, -.5, 2.3, CREAM) + disc(5, -.5, 2.3, CREAM)],
   ], (x, y, turn, half, art) => at(x, y, turn, 1, rect(-16, -half, 32, half * 2, CREAM, 2, edge(EDGE, 1)) + art))
     + disc(128, 52, 27, 'none', edge(HOT, 2.5)),
+
+  // ---------- the games of version 9: each builder adds its pictures under its own line ----------
+  // -- batch A: kick-about, big-ball, try-line --
+  // A try zone at each end. The carrier has taken a pass and is a step from the line, with a defender behind.
+  'try-line': () => rect(-100, -2, 122, 104, LIGHT) + rect(138, -2, 122, 104, LIGHT) + line('M22 4v92', CREAM, 2.5) + line('M138 4v92', HOT, 2.5, 'stroke-dasharray="5 4"')
+    + line('M58 72 96 50', CREAM, 1.5, 'stroke-dasharray="1 5"') + piece(48, 76, 9.5, OCHRE) + piece(78, 28, 9.5, TEAL)
+    + piece(106, 46, 9.5, BRICK) + oval(119, 41, 6.5, 4.2, HOT, `${edge(INK, 1)} transform="rotate(-25 119 41)"`),
+  // The huge ball between the two end lines: two push it one way and one pushes back.
+  'big-ball': () => line('M20 6v88', CREAM, 2.5) + line('M140 6v88', HOT, 2.5, 'stroke-dasharray="5 4"')
+    + disc(86, 50, 27, HOT, edge(INK, 1.5)) + disc(86, 50, 18, 'none', edge(INK, 1.2))
+    + line('M29 36h9M27 62h9', CREAM, 2) + piece(52, 36, 9, BRICK) + piece(50, 62, 9, OCHRE) + piece(122, 50, 9, TEAL),
+  // The pitch in chalk with a goal at each end, and the ball on its way from a kick into the right one.
+  'kick-about': () => rect(10, 8, 140, 84, 'none', 0, edge(PALE, 1.2)) + line('M80 8v84', PALE, 1.2) + disc(80, 50, 14, 'none', edge(PALE, 1.2))
+    + line('M10 34H3v32h7M150 34h7v32h-7', CREAM, 2.5)
+    + line('M66 60 122 46', CREAM, 1.5, 'stroke-dasharray="1 5"') + disc(127, 45, 5, HOT, edge(INK, 1))
+    + piece(52, 63, 9.5, BRICK) + piece(132, 62, 9.5, TEAL),
+  // -- batch B: flag-dash, chor-police, brick-relay --
+  // The two bases and the halfway line. The cream flag stands at home; the red one is on its way across, with a chaser behind.
+  'flag-dash': () => line('M80 6v88', PALE, 1.2, 'stroke-dasharray="4 4"')
+    + disc(22, 50, 17, 'none', edge(CREAM, 2)) + disc(138, 50, 17, 'none', `${edge(HOT, 2)} stroke-dasharray="5 3"`)
+    + rect(54, 8, 8, 24, WOOD, 1) + rect(54, 68, 8, 24, WOOD, 1)
+    + line('M22 60V38', WOOD, 2) + shape('M22 38l17 5.5L22 49z', CREAM, edge(INK, .8))
+    + line('M108 44h8M109 50h6', CREAM, 1.5) + piece(94, 47, 9, TEAL) + piece(116, 70, 9, BRICK)
+    + line('M100 40V19', WOOD, 2) + shape('M100 19h17l-5 5.5 5 5.5h-17z', HOT, edge(INK, .8)),
+
+  // A robber runs for the hideout on the left with a bag from the bank; the police, in a cap, is behind. One robber is in the jail.
+  'chor-police': () => rect(-100, 0, 122, 100, LIGHT) + line('M22 0v100', CREAM, 1.5)
+    + rect(62, 8, 30, 30, SAND, 2, edge(INK, 1.5)) + piece(77, 23, 7, PLUM) + line('M69.5 8v30M77 8v30M84.5 8v30', INK, 2)
+    + rect(120, 28, 30, 46, CREAM, 2, edge(INK, 1.5)) + shape('M124 45l11-9 11 9z', INK) + line('M128 50v11M135 50v11M142 50v11', INK, 2.5) + disc(135, 67.5, 3.5, RED, edge(INK, .8))
+    + line('M65 72h8M66 78h6', CREAM, 1.5) + piece(50, 72, 9, TEAL) + rect(58.5, 55, 4, 4, HOT, .5, edge(INK, .8)) + disc(60.5, 63, 5, HOT, edge(INK, 1))
+    + piece(98, 78, 9, SLATE) + shape('M91.5 72l2-6h9l2 6z', INK) + line('M89 72h18', INK, 2.5),
+
+  // The pile on its pallet in the middle and a tower at each end, the left one further on. A runner brings a brick; one lies on the floor.
+  'brick-relay': () => each([[8, 7], [118, 4]], (x, laid) => rect(x, 22, 34, 56, CREAM, 2, edge(INK, 1.5))
+    + times(laid, (i) => rect(x + 3.5 + (i % 3) * 9.5, 65 - Math.floor(i / 3) * 12, 8, 10, RED, 1, edge(INK, .8))))
+    + rect(64, 36, 32, 28, WOOD, 2, edge(INK, 1.5)) + each([[68, 41], [82, 41], [75, 52]], (x, y) => rect(x, y, 10, 7, RED, 1, edge(INK, .8)))
+    + line('M63 77h7M64 83h5', CREAM, 1.5) + piece(52, 77, 8, TEAL) + rect(52, 63.5, 10, 6.5, HOT, 1, edge(INK, .8))
+    + rect(98, 80, 10, 6.5, HOT, 1, edge(INK, .8)) + piece(105, 28, 8, PLUM),
+  // -- batch C: dodge-ball, holi, seven-stones --
+  // The middle line, a player on each side, one ball in the air and one at rest on the line.
+  'dodge-ball': () => line('M80 6v88', CREAM, 2.5) + piece(34, 62, 13, TEAL) + piece(132, 32, 13, PLUM)
+    + line('M57 55 92 44.5', PALE, 3, 'stroke-dasharray="1 7"') + disc(104, 40.5, 7.5, HOT, edge(INK, 1.5)) + disc(80, 82, 6.5, HOT, edge(INK, 1.5)),
+
+  // Tiles painted by the two teams (the red ones carry an ink mark, as on the TV), a player and a balloon in the air.
+  holi: () => board(['c..rr.', 'cc.rrr', 'ccc.rr', '.cc...'], (ch, c, r) => rect(15 + c * 22, 7 + r * 22, 20, 20, ch === 'c' ? CREAM : ch === 'r' ? HOT : LIGHT, 2)
+      + (ch === 'r' ? rect(22 + c * 22, 14 + r * 22, 6, 6, INK, 1) : ''))
+    + piece(47, 61, 9, TEAL) + shape('M78 43l-3.5 5h7z', CREAM, edge(INK, 1.2)) + disc(78, 37, 7, CREAM, edge(INK, 1.5)),
+
+  // The pile of seven stones in its ring, and the ball on its way.
+  'seven-stones': () => oval(66, 88, 46, 8, DARK, `${edge(PALE, 2)} stroke-dasharray="7 5"`)
+    + times(7, (i) => rect(n(66 - (50 - i * 5) / 2), 79 - i * 10, 50 - i * 5, 9, i % 2 ? SAND : WOOD, 4, edge(INK, 1.2)))
+    + line('M150 22 138 28', PALE, 3, 'stroke-dasharray="1 7"') + disc(126, 34, 8, HOT, edge(INK, 1.5)),
+  // -- batch D: kabaddi, kho-kho, hold-the-hill, guard-the-king --
+  // A king with a crown at each end of the walled floor, and the guards between them: one is nearly through to the right-hand king.
+  'guard-the-king': () => rect(6, 6, 148, 88, 'none', 3, edge(INK, 6)) + rect(6, 6, 148, 88, 'none', 3, edge(WOOD, 3.5))
+    + each([[28, OCHRE], [132, PLUM]], (x, c) => piece(x, 54, 10, c) + at(x, 34, 0, 1, shape('M-10 6V-7l5 6 5-9 5 9 5-6V6z', HOT, edge(INK, 1.2))))
+    + piece(60, 34, 8.5, TEAL) + piece(84, 70, 8.5, SLATE)
+    + line('M88 44 99 47', CREAM, 1.5, 'stroke-dasharray="1 4"') + piece(108, 50, 8.5, BRICK),
+  // The three hills inside the wall: the Cream team holds one (a whole rim), the Red team one (a broken rim), and two players meet in the third.
+  'hold-the-hill': () => rect(6, 6, 148, 88, 'none', 3, edge(INK, 6)) + rect(6, 6, 148, 88, 'none', 3, edge(WOOD, 3.5))
+    + disc(80, 32, 19, SAND, `${edge(INK, 1.5)} stroke-dasharray="1 5" fill-opacity=".55"`)
+    + disc(38, 66, 19, CREAM, edge(INK, 2)) + disc(122, 66, 19, HOT, `${edge(INK, 2)} stroke-dasharray="7 4"`)
+    + piece(38, 66, 9, TEAL) + piece(124, 63, 9, PLUM) + piece(70, 31, 8.5, OCHRE) + piece(91, 35, 8.5, SLATE),
+  // The row of seats across the court: the chaser, with the pointer, is about to give the Kho to the ringed team-mate; a runner is on the far side.
+  'kho-kho': () => rect(12, 10, 136, 80, CREAM, 2, edge(INK, 1.5)) + rect(26, 48, 108, 4, SAND)
+    + each([[46, OCHRE], [80, PLUM], [114, OCHRE]], (x, c) => rect(x - 10, 40, 20, 20, SAND, 2) + piece(x, 50, 7.5, c))
+    + disc(80, 50, 11.5, 'none', edge(RED, 2.5))
+    + piece(88, 27, 8, BRICK) + shape('M83.5 10.5h9l-4.5 6.5z', RED, edge(INK, 1))
+    + piece(70, 76, 8, TEAL),
+  // The court and its middle line: the raider is over it, a defender's arm is out, and the breath bar is running down.
+  kabaddi: () => rect(30, 6, 100, 7, SAND, 1, edge(INK, 1)) + rect(30, 6, 58, 7, RED, 1, edge(INK, 1))
+    + rect(12, 22, 136, 70, CREAM, 2, edge(INK, 1.5)) + line('M80 22v70', INK, 2)
+    + line('M124 44 106 54', INK, 4) + piece(126, 43, 9, TEAL) + piece(122, 76, 9, SLATE) // the defenders
+    + piece(100, 57, 9, BRICK) + shape('M95 41h10l-5 7z', RED, edge(INK, 1)) // the raider, with the pointer over the head
+    + piece(38, 44, 9, OCHRE),
+  // -- batch E: boat-race, three-legged-race, bucket-line, dahi-handi --
+  // Two snake boats on their way to the line, and the drum between them with the ring that closes on the beat.
+  'boat-race': () => line('M10 8q4-4 8 0t8 0M100 93q4-4 8 0t8 0M112 54q4-4 8 0t8 0', PALE, 1.5)
+    + cells(2, 20, (c, r) => rect(140 + c * 4, 10 + r * 4, 4, 4, (c + r) % 2 ? CREAM : INK))
+    + each([[40, 26, [BRICK, OCHRE, SLATE]], [12, 74, [TEAL, PLUM, BRICK]]], (x, y, crew) => line(`M${x + 16} ${y - 9}v-7M${x + 33} ${y + 9}v7M${x + 50} ${y - 9}v-7`, WOOD, 2.5)
+      + shape(`M${x} ${y - 5}l4-4h52q16 0 22 9-6 9-22 9h-52l-4-4z`, WOOD, edge(INK, 1.2))
+      + crew.map((colour, i) => piece(x + 16 + i * 17, y, 6.5, colour)).join(''))
+    + disc(80, 50, 13, 'none', edge(HOT, 2.5)) + disc(80, 50, 8.5, WOOD, edge(INK, 1.2)) + disc(80, 50, 5.5, CREAM),
+
+  // Two pairs on the track, each tied at the leg. The mark stands in front of the leg that steps next.
+  'three-legged-race': () => line('M-100 6h360M-100 50h360M-100 94h360', PALE, 1)
+    + cells(2, 22, (c, r) => rect(140 + c * 4, 6 + r * 4, 4, 4, (c + r) % 2 ? CREAM : INK))
+    + each([[96, 28, BRICK, TEAL, -1], [58, 72, OCHRE, PLUM, 1]], (x, y, a, b, way) => piece(x - 3 * way, y - 9.5, 9, a) + piece(x + 3 * way, y + 9.5, 9, b)
+      + oval(x, y, 5, 3, CREAM, edge(INK, 1.2)) + shape(`M${x + 10} ${y - way * 9.5 - 4}l6 4-6 4z`, HOT, edge(INK, 1))),
+
+  // One line from the well to the tank: the bucket is over the second player, who reaches up, and the tank is half full.
+  'bucket-line': () => line('M18 44H130', PALE, 1.5) + disc(18, 64, 11, WOOD, edge(INK, 1.2)) + disc(18, 64, 7, INK)
+    + rect(130, 28, 24, 50, WOOD, 2, edge(INK, 1.2)) + rect(133, 31, 18, 44, INK) + rect(133, 53, 18, 22, CREAM)
+    + each([[44, BRICK], [68, TEAL], [92, OCHRE], [116, PLUM]], (x, colour) => line(`M${x} 41v6`, PALE, 1.5) + piece(x, x === 68 ? 61 : 64, 9, colour))
+    + line('M62 30a6 6 0 0 1 12 0', INK, 1.5) + shape('M60.5 30h15l-2.5 12h-10z', HOT, edge(INK, 1.2)),
+
+  // A pyramid of six under the pot that hangs from the rope. The one at the top leans.
+  'dahi-handi': () => line('M-100 4h360M80 4v7', PALE, 1.5)
+    + rect(74, 10.5, 12, 5, HOT, 1, edge(INK, 1.2)) + disc(80, 24.5, 10, HOT, edge(INK, 1.2))
+    + each([[60, 87, BRICK], [80, 87, TEAL], [100, 87, OCHRE], [70, 69, PLUM], [90, 69, SLATE], [85, 51, BRICK]], (x, y, colour) => piece(x, y, 9, colour)),
+  // -- batch F: crew-ships, castle-siege, tied-together --
+  // Two ships side to side: the Cream ship, with one sail, has fired a broadside of three balls at the Red ship. A rock lies near.
+  'crew-ships': () => line('M12 40q4-4 8 0t8 0M22 88q4-4 8 0t8 0M112 90q4-4 8 0t8 0', PALE, 1.5)
+    + shape('M124 50l10-2 8 7-1 10-10 4-9-7z', SAND, edge(INK, 1.2))
+    + each([[64, 74, -8, CREAM, [[-4, 24]], ''], [72, 24, 172, HOT, [[-12, 20], [4, 20]], 'stroke-dasharray="3 2"']], (x, y, turn, sail, masts, dash) =>
+      at(x, y, turn, 1, shape('M26 0Q12-12-18-9l-6 4v10l6 4Q12 12 26 0z', WOOD, edge(INK, 1.5)) + each(masts, (mx, tall) => rect(mx, -tall / 2, 7, tall, sail, 2, `${edge(INK, 1.2)} ${dash}`))))
+    + each([[45, 51], [59, 49], [73, 47]], (x, y) => disc(x, y, 3.2, HOT, edge(INK, 1))),
+  // Two castles from the side, each with its flag behind its wall. A stone from the Cream side is on its way to the Red wall, which has lost bricks.
+  'castle-siege': () => rect(-100, 86, 360, 14, WOOD, 0, edge(INK, 1))
+    + cells(3, 6, (c, r) => rect(22 + c * 7, 44 + r * 7, 7, 7, SAND, 0, edge(INK, .8)) + (r >= [3, 2, 0][c] ? rect(117 + c * 7, 44 + r * 7, 7, 7, SAND, 0, edge(INK, .8)) : ''))
+    + line('M12 86V58M148 86V58', INK, 2) + shape('M12 58l11 5-11 5z', CREAM, edge(INK, 1)) + shape('M148 58l-11 5 11 5z', HOT, `${edge(INK, 1)} stroke-dasharray="3 2"`)
+    + each([[58, 1, TEAL], [102, -1, BRICK]], (x, way, c) => line(`M${x + way * 7} 69l${way * 12}-14`, INK, 4.5) + line(`M${x + way * 7} 69l${way * 12}-14`, CREAM, 2) + piece(x, 77, 8, c))
+    + line('M79 53Q92 16 108 32', PALE, 1.2, 'stroke-dasharray="1 4"') + disc(109, 33, 4, HOT, edge(INK, 1)),
+  // The island with two pairs on it, each tied by a rope. The long rope moves to the right and sweeps a disc of the other pair along.
+  'tied-together': () => disc(80, 53, 43, DARK) + disc(80, 50, 42, CREAM, edge(RED, 3))
+    + line('M56 38h9M53 50h11M56 62h9', EDGE, 2)
+    + each([['M78 24 84 76'], ['M92 47 110 68']], (d) => line(d, INK, 5) + line(d, WOOD, 2.6))
+    + piece(78, 24, 9, BRICK) + piece(84, 76, 9, OCHRE) + piece(92, 47, 9, TEAL) + piece(110, 68, 9, PLUM),
+  // -- batch G: rising-tide, head-volley --
+  'rising-tide': () => rect(8, 8, 144, 84, CREAM, 2)
+    + each([[20, 30, 40], [96, 24, 44], [56, 46, 46], [104, 64, 36]], (x, y, wide) => rect(x, y, wide, 5, WOOD, 1, edge(INK, 1))) // ledges on their way down
+    + line('M84 36q10-20 24-20', EDGE, 1.2, 'stroke-dasharray="1 4"') + piece(112, 16.5, 7, PLUM) + piece(70, 38.5, 7, TEAL) // one has jumped up a row
+    + shape('M8 80q9-7 18 0t18 0 18 0 18 0 18 0 18 0 18 0 18 0v12H8z', INK) + line('M8 80q9-7 18 0t18 0 18 0 18 0 18 0 18 0 18 0 18 0', RED, 2), // the sea
+  'head-volley': () => rect(8, 8, 144, 84, CREAM, 2) + rect(8, 82, 144, 10, WOOD) + line('M8 82h144', INK, 1.5) // the floor
+    + rect(78, 48, 4, 34, INK, 2) // the net
+    + line('M52 54q26-44 50-12', EDGE, 1.2, 'stroke-dasharray="1 4"') + disc(104, 40, 6, RED, edge(INK, 1)) // the ball has gone over
+    + piece(44, 62, 10, TEAL) + piece(116, 72, 10, SLATE), // one head jumped for it, the other waits under it
+  // -- batch H: skip-rope, statues, gully-cricket, keep-it-up --
+  // One long rope between two posts and a row of three: the middle one is in the air as the rope sweeps under.
+  'skip-rope': () => rect(22, 36, 5, 50, WOOD, 1.5, edge(INK, 1)) + rect(133, 36, 5, 50, WOOD, 1.5, edge(INK, 1))
+    + line('M24.5 40C24.5 100 135.5 100 135.5 40', HOT, 3.5) + rect(12, 86, 136, 4, WOOD, 1, edge(INK, 1))
+    + piece(52, 75, 10.5, BRICK) + piece(80, 54, 10.5, TEAL) + piece(108, 75, 10.5, OCHRE),
+  // The watcher's face at the far end, the home line under it, and three runners in their lanes.
+  statues: () => line('M53 36v60M107 36v60', PALE, 1) + line('M-100 35h360', CREAM, 3, 'stroke-dasharray="4 8"')
+    + disc(80, 17, 14, CREAM, edge(INK, 2)) + disc(74.5, 15, 2.8, INK) + disc(85.5, 15, 2.8, INK) + rect(75, 22, 10, 2.4, INK, 1)
+    + piece(28, 80, 10.5, SLATE) + piece(80, 54, 10.5, BRICK) + piece(132, 68, 10.5, PLUM),
+  // The stumps, the bat, and the ball coming in off the pitch.
+  'gully-cricket': () => rect(-100, 80, 360, 7, SAND)
+    + each([[26], [34], [42]], (x) => rect(x, 42, 4, 38, CREAM, 1, edge(INK, 1))) + rect(24, 38, 24, 4, WOOD, 1.5, edge(INK, 1))
+    + at(66, 62, 24, 1, rect(-2, -40, 4, 14, INK, 1) + rect(-5.5, -28, 11, 44, WOOD, 3, edge(INK, 1.5)))
+    + line('M150 22 112 77 98 63', PALE, 1.5, 'stroke-dasharray="1 5"') + disc(93, 58, 7.5, HOT, edge(INK, 1.5)),
+  // Two balloons over two hands: one has just been bounced up, the other is coming down.
+  'keep-it-up': () => each([[54, 28, CREAM], [112, 48, HOT]], (x, y, c) => line(`M${x} ${y + 20}q4 5 0 11`, PALE, 1.5)
+      + shape(`M${x - 3} ${y + 21}l3-5 3 5z`, c, edge(INK, 1)) + oval(x, y, 13.5, 16.5, c, edge(INK, 1.5)))
+    + line('M54 69v-5M45 71l-4-4M63 71l4-4', CREAM, 2) + piece(54, 83, 9.5, TEAL) + piece(116, 83, 9.5, OCHRE) + rect(-100, 93.5, 360, 4, WOOD),
+  // -- batch I: tag, thin-ice, paint-the-floor --
+  // A chalked floor: the star is behind whoever is "it", close on the heels of a runner.
+  tag: () => rect(8, 8, 144, 84, 'none', 6, edge(PALE, 1.5))
+    + shape(`M${Array.from({ length: 20 }, (_, i) => `${n(58 + (i % 2 ? 14.5 : 19) * Math.cos(i * 18 * RAD))} ${n(58 + (i % 2 ? 14.5 : 19) * Math.sin(i * 18 * RAD))}`).join('L')}z`, HOT, edge(INK, 1))
+    + piece(58, 58, 10.5, BRICK) + line('M30 50h-9M27 58H16M30 66h-9', CREAM, 2)
+    + piece(88, 46, 9.5, TEAL) + piece(132, 74, 9.5, OCHRE) + piece(124, 24, 9.5, SLATE),
+  // The ice: whole tiles, holes where some fell, and behind each piece the cracked tile it has just left.
+  'thin-ice': () => board(['###  ###', '##x #  #', '# ## x##', '##  ####', '### ## #'], (ch, c, r) => (ch === ' ' ? '' : rect(16.5 + c * 16, 10.5 + r * 16, 15, 15, ch === 'x' ? SAND : CREAM, 2)
+      + (ch === 'x' ? line(`M${19 + c * 16} ${15 + r * 16}l4.5 2-1.5 3.5 5 1 2.5 2.5`, RED, 1.5) : '')))
+    + piece(40, 34, 6.5, BRICK) + piece(120, 50, 6.5, TEAL),
+  // Two rollers and the stripes they have painted, a bucket to pick up, and on top the bar that shows who has more.
+  'paint-the-floor': () => rect(14, 8, 132, 9, INK) + rect(14, 8, 60, 9, BRICK) + rect(74, 8, 38, 9, TEAL)
+    + line('M28 84V48h44', BRICK, 16) + piece(72, 48, 8.5, BRICK) + line('M136 36v38H98', TEAL, 16) + piece(98, 74, 8.5, TEAL)
+    + disc(110, 46, 7, CREAM, edge(INK, 1)) + shape('M106 43.5h8l-1.4 6.5h-5.2z', RED),
+  // -- batch J: sheep-dog, crowd, cat-and-mice --
+  // A wooden pen at the top edge with two sheep in it, two more on their way, and the dog behind them.
+  'sheep-dog': () => line('M52 40V8h56v32', WOOD, 5)
+    + each([[68, 22], [93, 25], [84, 54], [60, 62]], (x, y) => oval(x, y, 9, 7.5, CREAM, edge(INK, 1.5)) + disc(x, y - 7, 3.6, INK))
+    + piece(90, 84, 11, SLATE),
+  // Walkers that all look the same and a lamp post; one walker points, and the one it points at turns out to be a piece.
+  crowd: () => disc(82, 20, 8, INK) + disc(82, 20, 4.5, HOT)
+    + line('M46 44 91 66m-6-8 6 8-10 1', CREAM, 3)
+    + each([[36, 39, 6, 3], [28, 76, 6, 0], [122, 30, -6, 0], [136, 70, 0, -6], [66, 82, 4, -4]], (x, y, nx, ny) => disc(x, y, 10, CREAM, edge(INK, 1.5)) + disc(x + nx, y + ny, 2.8, INK))
+    + piece(102, 71, 11, PLUM),
+  // A corner of the maze: the cat, with pointed ears, a mouse with round ears beyond the wall, and a wedge of cheese.
+  'cat-and-mice': () => rect(22, 10, 116, 80, CREAM, 3)
+    + line('M22 54h36M58 54v18M84 10v40M84 50h12M96 90V70', INK, 3.5)
+    + shape('M108 82h22V66z', WOOD, edge(INK, 1.5)) + disc(124, 77, 2, INK)
+    + shape('M36.7 25.5 34.5 14.7 44.6 19.4zM59.3 25.5 61.5 14.7 51.4 19.4z', INK) + piece(48, 32, 13, BRICK)
+    + disc(105, 32, 4.5, INK) + disc(119, 32, 4.5, INK) + piece(112, 40, 9, TEAL),
+  // -- batch K: kite-fight, tin-can-alley, mini-golf --
+  // A hole: the ball and the way it will go, a wall, a patch of sand, and the cup with its flag.
+  'mini-golf': () => rect(14, 10, 132, 80, CREAM, 4) + rect(74, 10, 8, 48, INK) + oval(112, 73, 17, 8, SAND)
+    + line('M52 68 94 75', INK, 2.2, 'stroke-dasharray="5 5"') + piece(40, 66, 8, TEAL)
+    + disc(118, 40, 7, INK) + line('M118 40V15', INK, 2) + shape('M118 14l17 6.5-17 6.5z', RED, edge(INK, 1)),
+  // The stall: two cans and the cat on a shelf, and a crosshair on one can.
+  'tin-can-alley': () => rect(20, 8, 120, 84, CREAM, 3)
+    + each([[46], [80]], (x) => rect(x - 10, 38, 20, 28, SAND, 0, edge(EDGE, 1)) + line(`M${x - 10} 46h20M${x - 10} 58h20`, EDGE, 1.2) + oval(x, 38, 10, 3, CREAM, edge(EDGE, 1)))
+    + oval(114, 56, 10, 10.5, INK) + disc(114, 42, 7.5, INK) + shape('M107.2 42 108.5 31 113.5 36zM120.8 42 119.5 31 114.5 36z', INK) + disc(111, 41.5, 1.6, CREAM) + disc(117, 41.5, 1.6, CREAM)
+    + rect(20, 66, 120, 7, WOOD, 0, edge(INK, .8))
+    + disc(80, 52, 13, 'none', edge(RED, 2.5)) + line('M80 33v10M80 61v10M61 52h10M89 52h10', RED, 2.5),
+  // Two kites whose strings cross, and the spark where one saws at the other.
+  'kite-fight': () => line('M44 100 112 30M116 100 50 34', CREAM, 2.2)
+    + each([[112, 30, 16, BRICK], [50, 34, -14, TEAL]], (x, y, turn, c) => at(x, y, turn, 1,
+      line('M0 17l-4 6 6 6-4 6', CREAM, 1.5) + shape('M0-18 13 0 0 18-13 0z', c, edge(CREAM, 1.5)) + line('M0-18v36M-13 0h26', CREAM, 1)))
+    + shape(`M${Array.from({ length: 8 }, (_, i) => `${n(79.5 + (i % 2 ? 4 : 10) * Math.cos(i * 45 * RAD))} ${n(63.5 + (i % 2 ? 4 : 10) * Math.sin(i * 45 * RAD))}`).join('L')}z`, HOT, edge(INK, 1)),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);

@@ -1,17 +1,19 @@
 // Air Hockey on the TV: the table from above. One mallet for every phone; the first side to 7 wins.
-import { h, token, QUICK } from '../../kit/pieces.js';
+import { h, token, namesText, QUICK } from '../../kit/pieces.js';
 import { statsFor } from '../../kit/rules.js';
 import { loop, fit, inside, drawToken, STEP, CREAM, INK, PRINT, WOOD, VERMILION, SHADOW } from '../../kit/stage.js';
+import { matesOf, TEAMS } from '../../kit/teams.js';
 import * as A from './rules.js';
 
 const TARGET = QUICK ? 2 : 7;
-const SIDES = ['Left side', 'Right side'];
+const SIDES = [`${TEAMS[0]}, left`, `${TEAMS[1]}, right`]; // the lobby's teams, and the goal each one guards
 
 export default function start(ctx) {
   const P = ctx.players;
-  const s = A.newGame(P.length);
-  const team = (side) => P.filter((_, who) => who % 2 === side);
-  const names = (side) => team(side).map((p) => p.name).join(' and ');
+  const sides = ctx.sides ?? P.map((_, who) => who % 2); // 0: the Cream team, which defends the left goal; 1: the Red team
+  const s = A.newGame(sides);
+  const team = (side) => P.filter((_, who) => sides[who] === side);
+  const names = (side) => namesText(team(side).map((p) => p.name)); // a side may have three
   const score = h('ul', { class: 'arena-hud ah-score', 'aria-label': 'The score' });
   const say = h('p', { class: 'arena-say status', role: 'status' });
   const canvas = h('canvas', { role: 'img', 'aria-label': 'The air hockey table. The line above it says what is happening.' });
@@ -19,7 +21,7 @@ export default function start(ctx) {
   const g = canvas.getContext('2d');
   let wait = 2, over = false, flash = 0, soundAt = 0, t = 0; // wait: seconds before the puck is live again
 
-  const viewOf = (who) => ({ side: who % 2, score: s.score, target: TARGET, over, won: over && s.score[who % 2] >= TARGET, mate: P.length > 2 ? P[(who + 2) % 4].name : null });
+  const viewOf = (who) => ({ side: sides[who], score: s.score, target: TARGET, over, won: over && s.score[sides[who]] >= TARGET, mates: matesOf(P, sides, who) });
   const tellAll = (extra) => P.forEach((p, who) => ctx.send(p.id, { ...viewOf(who), ...extra }));
 
   function paint() {
@@ -57,7 +59,7 @@ export default function start(ctx) {
       say.textContent = `${names(out.goal)} ${team(out.goal).length > 1 ? 'win' : 'wins'} ${s.score[out.goal]} to ${s.score[1 - out.goal]}!`;
       ctx.sound.play('win');
       tellAll({ buzz: 200 });
-      const stats = statsFor(P, (p, who) => ({ Goals: s.score[who % 2], 'Let in': s.score[1 - (who % 2)], Side: who % 2 ? 'Right' : 'Left' }));
+      const stats = statsFor(P, (p, who) => ({ Goals: s.score[sides[who]], 'Let in': s.score[1 - sides[who]], Side: sides[who] ? 'Right' : 'Left' }));
       setTimeout(() => ctx.end([team(out.goal).map((p) => p.id), team(1 - out.goal).map((p) => p.id)], stats), QUICK ? 1200 : 3500);
       return;
     }

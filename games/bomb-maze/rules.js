@@ -1,5 +1,6 @@
 // Bomb Maze: walk a grid of pillars and crates, put down a bomb, get out of the way. A blast runs along the
 // row and the column; it breaks crates and takes out anyone it reaches. No DOM, no timers: Node can test it.
+export { teamRound } from '../snake-arena/rules.js'; // in teams a round ends as it does for the snakes: when one team is left
 
 export const COLS = 13, ROWS = 9;
 export const FREE = 0, PILLAR = 1, CRATE = 2;
@@ -13,7 +14,11 @@ const inside = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
 
 // Pillars stand on every second square. Crates fill most of the rest, but never a corner or the squares beside it.
 // Some crates hide a find: 'more' (carry one more bomb) or 'far' (the blast reaches one square further).
-export function newRound(players, rnd = Math.random) {
+// sides (teams only): 0 or 1 for each player. The Cream team takes its corners first, then the Red team, so with
+// four players the two of a team start in opposite corners.
+export function newRound(players, rnd = Math.random, sides = null) {
+  const seats = Array.from({ length: players }, (_, who) => who);
+  if (sides) seats.sort((a, b) => sides[a] - sides[b]);
   const cells = Array(COLS * ROWS).fill(FREE), hidden = new Map();
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
     if (x % 2 && y % 2) { cells[at(x, y)] = PILLAR; continue; }
@@ -22,7 +27,7 @@ export function newRound(players, rnd = Math.random) {
   }
   return {
     cells, hidden, finds: new Map(), bombs: [], blasts: [], t: 0,
-    players: START.slice(0, players).map(([x, y]) => ({ x, y, px: x, py: y, to: null, want: -1, owed: -1, alive: true, max: 1, range: 2 })),
+    players: seats.map((_, who) => START[seats.indexOf(who)]).map(([x, y]) => ({ x, y, px: x, py: y, to: null, want: -1, owed: -1, alive: true, max: 1, range: 2 })),
   };
 }
 

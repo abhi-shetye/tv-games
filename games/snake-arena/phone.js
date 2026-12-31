@@ -1,5 +1,6 @@
 // Snake Arena on a phone (and, through pad(), Light Trails): a swipe pad. Swipe the way you want to go.
 import { gamepad } from '../../kit/gamepad.js';
+import { teamLine } from '../../kit/teams.js';
 
 // words: { play, out, hint }
 export function pad(ctx, words) {
@@ -9,7 +10,7 @@ export function pad(ctx, words) {
     if (!v || typeof v !== 'object') return;
     if (v.buzz) ctx.buzz(v.buzz);
     ui.off(v.phase === 'play' && !v.alive);
-    ui.say.textContent = v.phase === 'count' ? `Round ${v.round} of ${v.of}. Get ready.`
+    ui.say.textContent = v.phase === 'count' ? `${v.side == null ? '' : `${teamLine(v.side, v.mates)} `}Round ${v.round} of ${v.of}. Get ready.`
       : v.phase === 'play' ? (v.alive ? words.play : words.out)
         : `${v.took} won that round. You have ${v.pts} ${v.pts === 1 ? 'point' : 'points'}.`;
   });

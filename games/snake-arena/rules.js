@@ -1,6 +1,7 @@
 // Snake Arena and Light Trails share this engine: snakes on a grid that all move one square at each tick.
 // A snake dies on a wall or on any body. In trails mode nothing ever leaves the board: every snake draws a
 // line that stays. No DOM and no timers, so Node can test it (test/games.test.js).
+import { teamOrder } from '../../kit/teams.js';
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
 const key = (x, y) => `${x},${y}`;
@@ -74,4 +75,12 @@ export function tick(s, rnd = Math.random) {
   }
   for (let k = 0; k < ate.length; k++) addFood(s, rnd);
   return { died, ate };
+}
+
+// A round in teams. pieces: one { alive } for each player; sides: 0 or 1 for each of them; over: the time is up.
+// null while both sides have someone alive. Then the order of the round, as groups of positions: the side with
+// more left alive, then the other side; with as many left on both sides, everyone shares it.
+export function teamRound(pieces, sides, over = false) {
+  const left = [0, 1].map((side) => pieces.filter((p, who) => p.alive && sides[who] === side).length);
+  return left[0] && left[1] && !over ? null : teamOrder(pieces.map((_, who) => who), sides, left);
 }

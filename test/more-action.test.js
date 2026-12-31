@@ -290,6 +290,8 @@ test('rock fall: whole games of random play end before the minute is up, and a q
 
 // ---------- Tug of War ----------
 
+// Sides as the lobby gives them when nobody picks: cream, red, cream, red in seat order.
+const seats = (n) => Array.from({ length: n }, (_, who) => who % 2);
 // Everyone in `who` taps hands in turn every `every` steps; returns the side that won, or -1 after `seconds`.
 function pullFor(s, seconds, who, every = 10, away) {
   for (let k = 0; k < seconds * 60; k++) {
@@ -301,7 +303,7 @@ function pullFor(s, seconds, who, every = 10, away) {
 }
 
 test('tug of war: hands in turn pull, the same hand twice slips, and taps no human could make add nothing', () => {
-  const s = TW.newRound(2), p = s.hands[0];
+  const s = TW.newRound(seats(2)), p = s.hands[0];
   assert.equal(TW.tap(s, 0, 0, 1000), 'pull');
   assert.equal(TW.tap(s, 0, 1, 1100), 'pull');
   assert.equal(p.pull, TW.KICK * 2);
@@ -316,19 +318,18 @@ test('tug of war: hands in turn pull, the same hand twice slips, and taps no hum
   assert.ok(p.pull < before * 0.3 && p.pull > before * 0.2, 'a pull fades in about a second without taps');
 
   // two buttons hammered every 5 ms: one tap in every MIN_GAP_MS counts, no more
-  const t = TW.newRound(2);
+  const t = TW.newRound(seats(2));
   let good = 0;
   for (let ms = 0; ms < 1000; ms += 5) if (TW.tap(t, 0, (ms / 5) % 2, ms) === 'pull') good++;
   assert.ok(good > 0 && good <= Math.ceil(1000 / TW.MIN_GAP_MS), String(good));
   // one button hammered: slips, and next to no pull
-  const u = TW.newRound(2);
+  const u = TW.newRound(seats(2));
   for (let ms = 0; ms < 1000; ms += 60) TW.tap(u, 0, 0, ms);
   assert.ok(u.hands[0].pull < TW.KICK * 0.01);
 });
 
 test('tug of war: the flag goes to the side that pulls harder, with some weight, and over the line takes the round', () => {
-  const s = TW.newRound(2);
-  assert.deepEqual([0, 1, 2, 3, 4].map(TW.sideOf), [0, 1, 0, 1, 0], 'seats go left, right, left, right');
+  const s = TW.newRound(seats(2));
   TW.tap(s, 1, 0, 0);
   TW.step(s, DT);
   const first = s.v;
@@ -341,18 +342,18 @@ test('tug of war: the flag goes to the side that pulls harder, with some weight,
   assert.deepEqual(TW.order(s), [[1], [0]]);
 
   // the lines of a quick game are half as far away
-  const far = TW.newRound(2), near = TW.newRound(2, 0.5);
+  const far = TW.newRound(seats(2)), near = TW.newRound(seats(2), 0.5);
   assert.equal(pullFor(far, 40, [0]), 0);
   assert.equal(pullFor(near, 40, [0]), 0);
   assert.ok(near.x === -0.5 && far.x === -1 && near.t < far.t);
 
   // both sides pull the same: the flag stays where it is, and at the end of the time both share
-  const level = TW.newRound(2);
+  const level = TW.newRound(seats(2));
   assert.equal(pullFor(level, 40, [0, 1]), -1);
   assert.equal(level.x, 0);
   assert.deepEqual(TW.order(level), [[0, 1]]);
   // otherwise the side the flag is on takes it
-  const t = TW.newRound(5);
+  const t = TW.newRound(seats(5));
   t.x = -0.2;
   assert.deepEqual(TW.order(t), [[0, 2, 4], [1, 3]]);
   t.x = 0.01;
@@ -360,22 +361,22 @@ test('tug of war: the flag goes to the side that pulls harder, with some weight,
 });
 
 test('tug of war: a bigger team is no stronger, a player who is away does not count, and an empty side pulls nothing', () => {
-  const s = TW.newRound(3); // left: players 0 and 2; right: player 1
+  const s = TW.newRound(seats(3)); // left: players 0 and 2; right: player 1
   assert.equal(pullFor(s, 10, [0, 1, 2]), -1);
   assert.equal(s.x, 0, 'two against one, all pulling the same: level');
   assert.equal(TW.teamPull(s, 0), TW.teamPull(s, 1));
 
-  const idle = TW.newRound(3); // player 2 is there but does not pull: the left side is only half as strong
+  const idle = TW.newRound(seats(3)); // player 2 is there but does not pull: the left side is only half as strong
   pullFor(idle, 1, [0, 1]);
   assert.equal(TW.teamPull(idle, 0), TW.teamPull(idle, 1) / 2);
   assert.equal(pullFor(idle, 40, [0, 1]), 1);
 
-  const away = (who) => who === 2, gone = TW.newRound(3); // player 2's phone has dropped out: the left side is not punished for it
+  const away = (who) => who === 2, gone = TW.newRound(seats(3)); // player 2's phone has dropped out: the left side is not punished for it
   assert.equal(pullFor(gone, 10, [0, 1], 10, away), -1);
   assert.equal(gone.x, 0);
   assert.equal(TW.teamPull(gone, 0, away), TW.teamPull(gone, 1, away));
 
-  const alone = TW.newRound(2), nobody = (who) => who === 1; // the whole right side is away, and its pull with it
+  const alone = TW.newRound(seats(2)), nobody = (who) => who === 1; // the whole right side is away, and its pull with it
   pullFor(alone, 0.5, [0, 1]);
   assert.ok(alone.hands[1].pull > 0);
   assert.equal(TW.teamPull(alone, 1, nobody), 0);
@@ -383,7 +384,7 @@ test('tug of war: a bigger team is no stronger, a player who is away does not co
 });
 
 test('tug of war: what a phone sends is checked', () => {
-  const s = TW.newRound(2);
+  const s = TW.newRound(seats(2));
   for (const hand of [2, -1, '0', null, undefined, 0.5, true]) assert.equal(TW.tap(s, 0, hand, 1000), false, String(hand));
   for (const who of [2, -1, 'a', undefined]) assert.equal(TW.tap(s, who, 0, 1000), false, String(who));
   for (const now of [NaN, undefined, '5', Infinity]) assert.equal(TW.tap(s, 0, 0, now), false, String(now));
@@ -393,7 +394,7 @@ test('tug of war: what a phone sends is checked', () => {
 test('tug of war: whole games of random tapping end, every round with a side in front or at the end of its time', () => {
   for (const [n, line, limit, rounds] of [[2, 1, 40, 3], [3, 1, 40, 3], [7, 1, 40, 3], [16, 1, 40, 3], [16, 0.5, 10, 1], [2, 0.5, 10, 1]]) {
     wholeGame(n, rounds, (seed) => {
-      const rnd = seeded(seed * 13 + n), s = TW.newRound(n, line), keen = Array.from({ length: n }, () => 0.05 + rnd() * 0.15);
+      const rnd = seeded(seed * 13 + n), s = TW.newRound(seats(n), line), keen = Array.from({ length: n }, () => 0.05 + rnd() * 0.15);
       let side = -1;
       while (side < 0 && s.t < limit) {
         for (let who = 0; who < n; who++) {
@@ -409,7 +410,7 @@ test('tug of war: whole games of random tapping end, every round with a side in 
       if (s.x === 0) assert.equal(order.length, 1);
       else {
         assert.equal(order.length, 2);
-        assert.ok(order[0].every((who) => TW.sideOf(who) === (s.x < 0 ? 0 : 1)) && order[1].every((who) => TW.sideOf(who) === (s.x < 0 ? 1 : 0)), 'the side the flag is on, then the other');
+        assert.ok(order[0].every((who) => s.sides[who] === (s.x < 0 ? 0 : 1)) && order[1].every((who) => s.sides[who] === (s.x < 0 ? 1 : 0)), 'the side the flag is on, then the other');
         assert.ok(Math.abs(order[0].length - order[1].length) <= 1, 'the teams are as even as they go');
       }
       return order;

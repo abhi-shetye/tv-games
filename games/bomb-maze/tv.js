@@ -1,12 +1,14 @@
 // Bomb Maze on the TV: the grid of pillars and crates. The last player standing takes the round.
 import { QUICK } from '../../kit/pieces.js';
-import { rounds, inside, drawToken, STEP, CREAM, INK, PRINT, WOOD, VERMILION, SHADOW } from '../../kit/stage.js';
+import { rounds, inside, drawToken, drawBand, STEP, CREAM, INK, PRINT, WOOD, VERMILION, SHADOW } from '../../kit/stage.js';
+import { matesOf } from '../../kit/teams.js';
 import * as B from './rules.js';
 
 const LIMIT = 120; // seconds: after this the players still standing share the round
 
 export default function start(ctx) {
   const P = ctx.players;
+  const sides = ctx.sides; // null: everyone for themselves. In teams a blast still takes out a team-mate
   let s = null, deaths = [];
 
   const run = rounds(ctx, {
@@ -14,8 +16,11 @@ export default function start(ctx) {
     rounds: QUICK ? 1 : 3,
     go: 'Go! Break the crates, and keep out of every blast, your own too.',
     out: (id) => !!s && !s.players[P.findIndex((p) => p.id === id)].alive,
-    view: (id) => { const me = s?.players[P.findIndex((p) => p.id === id)]; return { alive: !!me?.alive, max: me?.max ?? 1, range: me?.range ?? 2 }; },
-    begin() { s = B.newRound(P.length); deaths = []; },
+    view: (id) => {
+      const who = P.findIndex((p) => p.id === id), me = s?.players[who];
+      return { alive: !!me?.alive, max: me?.max ?? 1, range: me?.range ?? 2, ...(sides && { side: sides[who], mates: matesOf(P, sides, who) }) };
+    },
+    begin() { s = B.newRound(P.length, Math.random, sides); deaths = []; },
     step(t) {
       P.forEach((p, who) => { if (p.away) B.walk(s, who, -1); }); // a phone that dropped out stands still
       const { died, boom, got } = B.step(s, STEP);
@@ -28,6 +33,7 @@ export default function start(ctx) {
         died.forEach((who) => run.tell(P[who].id, { buzz: 200 }));
         run.paintHud();
       }
+      if (sides) return B.teamRound(s.players, sides, t >= LIMIT)?.map((group) => group.map((who) => P[who].id)) ?? null; // one team is left, or the limit: the team with more standing
       const up = P.filter((_, who) => s.players[who].alive).map((p) => p.id);
       if (up.length > 1 && t < LIMIT) return null;
       return [...(up.length ? [up] : []), ...[...deaths].reverse()];
@@ -68,7 +74,12 @@ export default function start(ctx) {
         g.fillStyle = VERMILION; g.fillRect(X(x) + u * 0.05, Y(y) + u * 0.05, u * 0.9, u * 0.9);
         g.fillStyle = CREAM; g.fillRect(X(x) + u * 0.3, Y(y) + u * 0.3, u * 0.4, u * 0.4);
       }
-      s.players.forEach((p, who) => { if (p.alive) drawToken(g, P[who], X(p.px + 0.5), Y(p.py + 0.5), u * 0.4, P[who].away ? 0.5 : 1); });
+      s.players.forEach((p, who) => {
+        if (!p.alive) return;
+        const at = [X(p.px + 0.5), Y(p.py + 0.5), u * 0.4, P[who].away ? 0.5 : 1];
+        if (sides) drawBand(g, sides[who], ...at);
+        drawToken(g, P[who], ...at);
+      });
     },
   });
 

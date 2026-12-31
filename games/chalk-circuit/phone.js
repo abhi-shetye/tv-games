@@ -1,6 +1,7 @@
 // Chalk Circuit on a phone. The car drives itself. Steer with two buttons (hold Left or Right, both to brake) or
 // with a stick (drag sideways to steer, pull down to brake); one more button uses your item.
 import { h, places, token } from '../../kit/pieces.js';
+import { teamLine } from '../../kit/teams.js';
 import { ITEMS } from './rules.js';
 
 const KEYS = { ArrowLeft: 1, a: 1, ArrowRight: 2, d: 2, ArrowDown: 3, s: 3 }; // 1 steers left, 2 right, 3 is both: brake
@@ -83,8 +84,9 @@ export default function start(ctx) {
     pads.classList.toggle('idle', v.phase === 'result' || v.finished);
     item.el.textContent = racing && ITEMS[v.item] ? `Use ${ITEMS[v.item]}` : 'No item';
     item.el.setAttribute('aria-disabled', String(!(racing && ITEMS[v.item])));
-    say.textContent = v.phase === 'grid' ? `Race ${v.race} of ${v.races}: ${v.track}. You start ${place}. Get ready.`
-      : v.phase === 'result' ? `Race ${v.race} of ${v.races}: you came ${place} and get ${v.points} ${v.points === 1 ? 'point' : 'points'}. Cup total: ${v.total}.`
+    const inTeam = v.side != null; // a cup in teams: the team's cup points are the average of its drivers' points
+    say.textContent = v.phase === 'grid' ? `${inTeam ? `${teamLine(v.side, v.mates)} ` : ''}Race ${v.race} of ${v.races}: ${v.track}. You start ${place}. Get ready.`
+      : v.phase === 'result' ? `Race ${v.race} of ${v.races}: you came ${place} and get ${v.points} ${v.points === 1 ? 'point' : 'points'}. Cup total: ${v.total}.${inTeam ? ` Your team has ${v.team} ${v.team === '1' ? 'point' : 'points'}.` : ''}`
       : v.finished ? `You finished ${place}. ${v.closing ? 'Waiting for the rest.' : ''}`
       : `Lap ${v.lap} of ${v.laps}. You are ${places(v.place - 1)}.`;
     alarm.textContent = !racing ? '' : v.wrong ? 'Wrong way. Turn round.' : v.off ? 'Off the road. Slow here.'

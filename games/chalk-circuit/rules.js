@@ -1,5 +1,6 @@
 // Chalk Circuit rules: the track, the cars, the items and the cup. No DOM in here, so Node can test it.
 import { shuffle, rankBy } from '../../kit/rules.js';
+import { teamOrder } from '../../kit/teams.js';
 
 export const BOX = { w: 1600, h: 840 }; // every track is drawn in this box; the TV scales the box to fit
 export const LAPS = 3, RACES = 3, STEP = 1 / 60;
@@ -158,6 +159,14 @@ export function standings(cars) {
 export const lapOf = (cup, car) => Math.min(LAPS, Math.max(1, Math.floor(car.total / cup.tracks[cup.race].len) + 1));
 export const racePoints = (cars, place) => cars - place + 1; // with 8 cars: 8 for the winner, 1 for the last
 export const cupRanking = (cup) => rankBy(cup.cars.map((c) => [c.id, c.pts]));
+
+// A cup in teams. sides: 0 or 1 for each of cup.cars. A team's cup points are the average of its drivers' points,
+// so three drivers against one is fair: [cream, red].
+export const teamPoints = (cup, sides) => [0, 1].map((side) => {
+  const pts = cup.cars.filter((_, i) => sides[i] === side).map((c) => c.pts);
+  return pts.reduce((sum, n) => sum + n, 0) / pts.length;
+});
+export const teamRanking = (cup, sides) => teamOrder(cup.cars.map((c) => c.id), sides, teamPoints(cup, sides));
 
 // One step of the whole game. Before calling it, set each car's `turn` (-1 is full left, 1 full right, anything
 // between steers gently), `brake` and `away`. What happened lands in cup.events for the TV to turn into sound, buzz and words.

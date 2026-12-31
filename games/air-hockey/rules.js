@@ -1,5 +1,5 @@
-// Air Hockey: the table is 2 wide and 1 high. The left side defends the goal at x = 0, the right side the goal
-// at x = 2. No DOM and no timers, so Node can test it (test/games.test.js).
+// Air Hockey: the table is 2 wide and 1 high. The left side (side 0, the Cream team) defends the goal at x = 0,
+// the right side (side 1, the Red team) the goal at x = 2. No DOM and no timers, so Node can test it (test/games.test.js).
 
 export const PUCK = 0.035, MALLET = 0.065; // radii
 export const GOAL = [0.31, 0.69]; // the goal mouth on both end boards, from y to y
@@ -7,13 +7,14 @@ export const MAX_SPEED = 3.4; // of the puck, table heights a second
 const MALLET_SPEED = 9; // a mallet follows the finger this fast at most. With the two half steps below it cannot jump through the puck
 const DRAG = 0.25, BOUNCE = 0.92;
 
-// Players sit in turn: 0 left, 1 right, 2 left, 3 right.
-export function newGame(players) {
+// sides: 0 (left) or 1 (right) for each player (ctx.sides). A side's mallets start in a row down its half.
+export function newGame(sides) {
   const s = { score: [0, 0], puck: { x: 1, y: 0.5, vx: 0, vy: 0 }, mallets: [] };
-  for (let who = 0; who < players; who++) {
-    const side = who % 2, row = players > 2 ? (who < 2 ? 0.3 : 0.7) : 0.5;
+  sides.forEach((side, who) => {
+    const n = sides.filter((x) => x === side).length, i = sides.slice(0, who).filter((x) => x === side).length; // this one is number i of n on its side
+    const row = n > 1 ? 0.3 + (0.4 * i) / (n - 1) : 0.5;
     s.mallets.push({ side, x: side ? 1.75 : 0.25, y: row, tx: side ? 1.75 : 0.25, ty: row, vx: 0, vy: 0 });
-  }
+  });
   serve(s, Math.random() < 0.5 ? 0 : 1);
   return s;
 }

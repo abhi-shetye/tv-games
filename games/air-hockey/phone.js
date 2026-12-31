@@ -1,5 +1,6 @@
 // Air Hockey on a phone: a touchpad. It is your half of the table; your mallet goes where your finger is.
 import { h, token } from '../../kit/pieces.js';
+import { teamLine } from '../../kit/teams.js';
 
 export default function start(ctx) {
   const say = h('p', { class: 'arena-say', role: 'status', text: 'Get ready.' });
@@ -11,7 +12,7 @@ export default function start(ctx) {
     if (v.buzz) ctx.buzz(v.buzz);
     const mine = v.score[v.side], theirs = v.score[1 - v.side];
     say.textContent = v.over ? (v.won ? `You win ${mine} to ${theirs}!` : `You lose ${mine} to ${theirs}.`)
-      : `You defend the ${v.side ? 'right' : 'left'} goal${v.mate ? ` with ${v.mate}` : ''}. ${mine} to ${theirs}, first to ${v.target}.`;
+      : `${teamLine(v.side, Array.isArray(v.mates) ? v.mates : [])} You defend the ${v.side ? 'right' : 'left'} goal. ${mine} to ${theirs}, first to ${v.target}.`;
   });
 
   return { stop() { zone.destroy(); } };

@@ -249,3 +249,59 @@ test('pickPlayers: a two-player game works its way round the room, and counts se
   R.join(room, hello(4), 0);
   assert.equal(R.pickPlayers(room, { max: 4, counts: [2, 4] }).length, 4);
 });
+
+// ---------- teams and the open floor ----------
+
+test('teams: a new seat joins the smaller team, a phone may switch, and the choice is saved', async () => {
+  const room = R.createRoom('BCDF');
+  for (let n = 1; n <= 5; n++) R.join(room, hello(n), 0);
+  assert.deepEqual(room.seats.map((s) => s.team), [0, 1, 0, 1, 0]);
+  assert.ok(R.setMe(room, 'p2', { team: 0 }));
+  R.setMe(room, 'p3', { team: 7 }); // not a team: nothing changes
+  R.setMe(room, 'p4', { team: '1' });
+  assert.deepEqual(room.seats.map((s) => s.team), [0, 0, 0, 1, 0]);
+  assert.deepEqual(R.view(room, 'p1').seats.map((s) => s.team), [0, 0, 0, 1, 0]);
+  const again = R.createRoom('BCDF');
+  R.restore(again, JSON.parse(JSON.stringify(R.snapshot(room))), 0);
+  assert.deepEqual(again.seats.map((s) => s.team), [0, 0, 0, 1, 0]);
+});
+
+test('teams: sides are what the players chose unless a side is empty; the smaller side gets an edge', async () => {
+  const T = await import('../kit/teams.js');
+  assert.deepEqual(T.fairSides([1, 0, 0, 0]), [1, 0, 0, 0]);
+  assert.deepEqual(T.fairSides([0, 0, 0, 0, 0]), [0, 1, 0, 1, 0]);
+  assert.deepEqual(T.fairSides([1, 1]), [0, 1]);
+  assert.deepEqual(T.fairSides([undefined, 1, 'x']), [0, 1, 0]);
+  assert.deepEqual(T.membersOf([1, 0, 0, 1], 1), [0, 3]);
+  assert.equal(T.edgeOf([0, 1, 0, 1], 0), 1);
+  assert.equal(T.edgeOf([0, 0, 0, 1], 0), 1);
+  assert.ok(Math.abs(T.edgeOf([0, 0, 0, 1], 1) - 1.2) < 1e-9);
+  assert.equal(T.edgeOf([0, 0, 0, 0, 0, 0, 1], 1), 1.3);
+  assert.deepEqual(T.teamOrder(['a', 'b', 'c'], [0, 1, 0], [2, 5]), [['b'], ['a', 'c']]);
+  assert.deepEqual(T.teamOrder(['a', 'b', 'c'], [0, 1, 0], [3, 3]), [['a', 'b', 'c']]);
+  assert.deepEqual(T.matesOf([{ name: 'A' }, { name: 'B' }, { name: 'C' }], [0, 1, 0], 0), ['C']);
+  assert.equal(T.teamLine(1, ['Asha', 'Ben']), 'You are in the Red team with Asha and Ben.');
+  assert.equal(T.teamLine(0), 'You are in the Cream team.');
+});
+
+test('field: a body follows its stick, stays on the floor, and is pushed out of walls and other bodies', async () => {
+  const F = await import('../kit/field.js');
+  const a = F.body(1, 1, 0.5);
+  assert.equal(F.steer(a, 'x', 0), false);
+  assert.ok(F.steer(a, 3, 4)); // past full tilt: full tilt
+  assert.ok(Math.abs(Math.hypot(a.sx, a.sy) - 1) < 1e-9);
+  F.steer(a, 1, 0);
+  for (let k = 0; k < 120; k++) { F.walk(a, 1 / 60, 2); F.keepIn(a, 0, 0, 4, 2); }
+  assert.ok(Math.abs(a.x - 3.5) < 1e-9 && a.vx === 0, 'the wall stops it');
+  const b = F.body(3.8, 1, 0.5);
+  assert.ok(F.touching(a, b) && F.apart(a, b));
+  assert.ok(Math.abs(F.gap(a, b)) < 1e-9, 'moved apart, half each');
+  assert.equal(F.apart(a, b), false);
+  const c = F.body(1.2, 1, 0.5);
+  assert.ok(F.outOf(c, [1.5, 0, 2, 2]));
+  assert.ok(Math.abs(c.x - 1) < 1e-9);
+  const d = F.body(1.6, 1, 0.5); // its middle is inside the wall: out by the nearest side
+  assert.ok(F.outOf(d, [1.5, 0, 2, 2]));
+  assert.ok(Math.abs(d.x - 1) < 1e-9);
+  assert.equal(F.outOf(F.body(0.5, 1, 0.5), [1.5, 0, 2, 2]), false);
+});

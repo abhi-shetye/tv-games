@@ -4,6 +4,7 @@ import { hostRoom, makeCode, cleanCode, VERSION, freshen } from './net.js';
 import * as R from './room.js';
 import { h, token, places, patch, wear, timeText, namesText } from './pieces.js';
 import { sound } from './sound.js';
+import { fairSides, winnerSide, SHORT, TEAMS } from './teams.js';
 import { GAMES, KINDS } from '../games/index.js';
 import { thumb } from '../games/thumbs.js';
 
@@ -125,7 +126,7 @@ function handle(seat, msg) {
 function hostCmd(msg) {
   const target = R.seatOf(room, msg.id);
   switch (msg.cmd) {
-    case 'start': startGame(msg.game); break;
+    case 'start': startGame(msg.game, msg.teams === true); break;
     case 'quit': if (room.phase !== 'lobby') toLobby(); break;
     case 'skip': // turn games offer skip(), for a player who has wandered off
       if (room.phase === 'playing') { try { game?.skip?.(); } catch (err) { console.error(err); } }
@@ -166,15 +167,19 @@ function pushRoom() {
 
 // ---------- games ----------
 
-async function startGame(gameId) {
+// asTeams: the host chose "Play in teams" for a game that can be played both ways (teams: 'either' in games/index.js).
+// A game that is always a team game has teams: true. In teams, the game gets ctx.sides (see kit/teams.js).
+async function startGame(gameId, asTeams) {
   const info = GAMES.find((g) => g.id === gameId);
   if (!info || starting || room.phase === 'playing') return;
   const ids = R.pickPlayers(room, info);
   if (ids.length < info.min) return;
+  const teams = info.teams === true || (info.teams === 'either' && asTeams);
+  const sides = teams ? fairSides(ids.map((id) => R.seatOf(room, id).team)) : null;
   starting = true;
   try {
     const mod = await import(`../games/${info.id}/tv.js`);
-    Object.assign(room, { phase: 'playing', gameId: info.id, run: room.run + 1, playing: ids, results: null, stats: null, took: 0 });
+    Object.assign(room, { phase: 'playing', gameId: info.id, run: room.run + 1, playing: ids, teams, sides: sides && Object.fromEntries(ids.map((id, i) => [id, sides[i]])), results: null, stats: null, took: 0 }); // sides stay for the results
     R.seated(room, ids);
     began = Date.now();
     $('game').replaceChildren();
@@ -185,6 +190,7 @@ async function startGame(gameId) {
         const s = R.seatOf(room, id);
         return { id, name: s.name, token: s.token, get away() { return s.away; } };
       }),
+      sides,
       sound,
       send(id, msg) { if (ids.includes(id)) links.get(id)?.send({ t: 'game', d: msg }); },
       broadcast(msg) { for (const id of ids) links.get(id)?.send({ t: 'game', d: msg }); },
@@ -196,7 +202,7 @@ async function startGame(gameId) {
   } catch (err) {
     console.error(err);
     halt();
-    Object.assign(room, { phase: 'lobby', gameId: null, playing: [] });
+    Object.assign(room, { phase: 'lobby', gameId: null, playing: [], teams: false, sides: null });
     pushRoom();
   } finally {
     starting = false;
@@ -230,7 +236,7 @@ function finish(ranking, stats) {
 
 function toLobby() {
   halt();
-  Object.assign(room, { phase: 'lobby', gameId: null, playing: [], results: null, stats: null, took: 0 });
+  Object.assign(room, { phase: 'lobby', gameId: null, playing: [], teams: false, sides: null, results: null, stats: null, took: 0 });
   pushRoom();
   update();
 }
@@ -306,7 +312,7 @@ function renderLobby(host) {
     scored && h('span', { class: 'pts' }, h('span', { class: 'place', text: places(new Set(room.seats.filter((o) => o.points > s.points).map((o) => o.points)).size) }), // equal points share a place, as in a game's results
       h('span', { class: 'n', text: ` ${s.points}` }), s.points === 1 ? ' point' : ' points'),
     h('span', { class: 'sub' }, // one line under the name, so a seat is short and the shelf below has the room
-      h('span', { class: 'tag', text: [s.id === room.hostId && 'Host', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ') }),
+      h('span', { class: 'tag', text: [SHORT[s.team], s.id === room.hostId && 'Host', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ') }), // the team first: it is what a team game goes by
       h('span', { class: 'lag', 'data-lag': s.id, text: lagText(s) })))));
   $('status').textContent = host
     ? `${host.name} is the host and picks the game on their phone.`
@@ -321,10 +327,11 @@ function renderLobby(host) {
   $('bay').setAttribute('aria-labelledby', `bay-${bay}`);
   patch($('lids'), JSON.stringify([bay, here]), () => BAYS[bay][1].flatMap((kind) => GAMES.filter((g) => g.kind === kind)).map((g) => {
     const short = here >= 2 && here < g.min; // with nobody in yet, nothing is marked
-    const range = g.min === g.max ? `${g.min}` : g.counts ? g.counts.join(' or ') : `${g.min}\u2013${g.max}`;
+    const pairs = g.counts?.length > 2; // a game for pairs takes every even number
+    const range = g.min === g.max ? `${g.min}` : g.counts && !pairs ? g.counts.join(' or ') : `${g.min}\u2013${g.max}`;
     return h('li', { class: short ? 'short' : null }, thumb(g),
       h('span', { class: 'name', text: g.name }),
-      h('span', { class: 'n', text: short ? `Needs ${g.min} players` : `${range} players` }));
+      h('span', { class: 'n', text: short ? `Needs ${g.min} players` : `${range} players${pairs ? ', in pairs' : ''}` }));
   }));
   fitLobby();
 }
@@ -381,6 +388,7 @@ function fitLobby() {
   lids.style.setProperty('--th', `${Math.max(2.5, Math.min(wide * 0.625, spare / rows) / rem).toFixed(3)}rem`);
 }
 addEventListener('resize', fitLobby);
+new ResizeObserver(() => requestAnimationFrame(fitLobby)).observe(document.querySelector('.table')); // a seat's line can wrap when its lag arrives: the shelf gives the height back
 document.fonts?.ready.then(fitLobby); // the real typefaces set the real heights
 
 // The results of the game that just ended, and nothing else: who won, how long it took, and a score sheet with
@@ -391,6 +399,7 @@ function renderResults(host) {
   const ranked = (room.results || []).flatMap((group, i) => group.map((id) => [i, R.seatOf(room, id)])).filter(([, s]) => s);
   const top = ranked.filter(([i]) => i === 0).map(([, s]) => s);
   const draw = top.length > 1 && top.length === ranked.length;
+  const wonBy = winnerSide(room.sides, top.map((s) => s.id)); // a team game names the team
   const cols = room.stats?.cols ?? [];
   const many = ranked.length > 8; // nine rows and more: two sheets side by side under a short winner's line
   const half = Math.ceil(ranked.length / 2);
@@ -407,7 +416,7 @@ function renderResults(host) {
     h('section', { class: 'winner' },
       h('h2', { text: `${info ? info.name : 'Game'}: results` }),
       !draw && top.length <= 4 && h('div', { class: 'champs' }, top.map((s) => token(s.token, s.name))),
-      h('p', { class: 'win', text: draw ? 'A draw' : top.length > 1 ? `${namesText(top.map((s) => s.name))} share the win` : top.length ? `${top[0].name} wins` : 'Nobody finished' }),
+      h('p', { class: 'win', text: draw ? 'A draw' : wonBy != null ? `The ${TEAMS[wonBy]} wins` : top.length > 1 ? `${namesText(top.map((s) => s.name))} share the win` : top.length ? `${top[0].name} wins` : 'Nobody finished' }),
       h('p', { class: 'meta', text: `${ranked.length} players, played in ${timeText(room.took)}` }),
       h('p', { class: 'status', role: 'status', text: host ? `${host.name} picks what is next.` : '' })),
     h('section', { class: 'sheet', 'aria-label': 'Score sheet' },
