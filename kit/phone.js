@@ -159,7 +159,19 @@ function hostMenu() {
     h('div', { class: 'menu' },
       gameInfo()?.turns && h('button', { class: 'btn quiet', type: 'button', 'data-f': 'skip', text: 'Skip this turn', onclick: () => cmd('skip') }),
       h('button', { class: 'btn warn', type: 'button', 'data-f': 'end', text: 'End game', onclick: () => cmd('quit') }),
-      muteButton()));
+      muteButton(),
+      handOver()));
+}
+// The host gives the role to another player who is here. It shows on every screen the host has: the lobby,
+// the host menu in a game and the results. Two steps (choose, then Hand over): the host cannot take it back.
+const heirs = () => view.seats.filter((s) => s.id !== view.you && !s.away);
+function handOver() {
+  if (!heirs().length) return null;
+  return h('form', { class: 'field hand', onsubmit(e) { e.preventDefault(); cmd('give', { id: e.target.elements.give.value }); } },
+    h('label', { for: 'give', text: 'Hand the host role to' }),
+    h('select', { id: 'give', name: 'give', required: true, 'data-f': 'give' },
+      h('option', { value: '', text: 'Choose a player' }), heirs().map((s) => h('option', { value: s.id, text: s.name }))),
+    h('button', { class: 'btn quiet', type: 'submit', 'data-f': 'give-go', text: 'Hand over' }));
 }
 function muteButton() {
   return h('button', { class: 'btn quiet', type: 'button', 'data-f': 'mute', 'aria-pressed': String(!!view.muted), text: view.muted ? 'Turn TV sound back on' : 'Mute TV sound', onclick: () => cmd('mute', { on: !view.muted }) });
@@ -298,9 +310,9 @@ const SCREENS = {
             h('summary', { 'data-f': `sum-${s.id}` }, row),
             h('div', { class: 'row-actions' },
               h('button', { class: 'btn quiet', type: 'button', 'data-f': `sit-${s.id}`, text: s.sitOut ? 'Back in the game' : 'Sit out', onclick: () => cmd('sit', { id: s.id, on: !s.sitOut }) }),
-              other && h('button', { class: 'btn quiet', type: 'button', 'data-f': `give-${s.id}`, text: 'Make host', onclick: () => cmd('give', { id: s.id }) }),
               other && h('button', { class: 'btn warn', type: 'button', 'data-f': `rm-${s.id}`, text: 'Remove', onclick: () => cmd('remove', { id: s.id }) }))));
         })),
+        amHost && handOver(),
       ]);
 
       patch($('r-me'), JSON.stringify(mine), () => [token(mine.token, mine.name), h('span', { class: 'name', text: mine.name }), h('span', { class: 'tag', text: points(mine.points) })]);
@@ -322,7 +334,7 @@ const SCREENS = {
     ],
     update() {
       $('w-title').textContent = `${gameInfo()?.name ?? 'A game'} is on`;
-      patch($('w-host'), JSON.stringify([view.host === view.you, view.muted, view.game]), hostMenu);
+      patch($('w-host'), JSON.stringify([view.host === view.you, view.muted, view.game, heirs()]), hostMenu);
     },
   },
 
@@ -333,7 +345,7 @@ const SCREENS = {
     ],
     update() {
       $('g-title').textContent = gameInfo()?.name ?? '';
-      patch($('g-host'), JSON.stringify([view.host === view.you, view.muted, view.game]), hostMenu);
+      patch($('g-host'), JSON.stringify([view.host === view.you, view.muted, view.game, heirs()]), hostMenu);
       mountGame();
     },
   },
@@ -352,10 +364,10 @@ const SCREENS = {
           h('p', { class: 'fine', text: `You have ${points(seat(view.you)?.points ?? 0)} tonight. The full tally is on the TV.` }),
         ];
       });
-      patch($('res-host'), JSON.stringify([amHost, view.game, view.muted]), () => (amHost
-        ? h('div', { class: 'row-actions' },
+      patch($('res-host'), JSON.stringify([amHost, view.game, view.muted, heirs()]), () => (amHost
+        ? [h('div', { class: 'row-actions' },
           info && h('button', { class: 'btn', type: 'button', 'data-f': 'again', text: `Play ${info.name} again`, onclick: () => cmd('start', { game: info.id }) }),
-          h('button', { class: 'btn quiet', type: 'button', 'data-f': 'shelf', text: 'Back to the shelf', onclick: () => cmd('quit') }))
+          h('button', { class: 'btn quiet', type: 'button', 'data-f': 'shelf', text: 'Back to the shelf', onclick: () => cmd('quit') })), handOver()]
         : h('p', { class: 'lead-text', text: `${seat(view.host)?.name ?? 'The host'} picks what is next.` })));
     },
   },

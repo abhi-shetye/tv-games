@@ -111,6 +111,18 @@ test('sweep: silent phones go away; the host role passes only after the grace ti
   assert.equal(room.hostId, b.id); // and it is not handed back by itself
 });
 
+test('give: the host role goes to a seat that is here, never to one that is away or unknown', () => {
+  const room = R.createRoom('BCDF');
+  const a = R.join(room, hello(1), 0).seat;
+  const b = R.join(room, hello(2), 0).seat;
+  assert.equal(R.give(room, b.id), true);
+  assert.equal(room.hostId, b.id);
+  a.away = true;
+  assert.equal(R.give(room, a.id), false);
+  assert.equal(R.give(room, 'p9'), false);
+  assert.equal(room.hostId, b.id);
+});
+
 test('rate limit: more than 150 messages in one second are dropped', () => {
   const room = R.createRoom('BCDF');
   const a = R.join(room, hello(1), 0).seat;

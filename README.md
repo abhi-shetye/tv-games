@@ -66,6 +66,10 @@ When more people are in the room than a game takes, the ones who have waited lon
 watch; the next game turns it round. In a game with turns the host has a "Skip this turn" button for a
 player who has wandered off.
 
+The host can give the role to another player at any time: "Hand the host role to" is in the lobby under the
+list of players, in the host menu during a game and on the results screen. Only a player whose phone is
+connected can take it.
+
 House rules worth knowing:
 
 - **Tic Tac Toe** is the plain 3 by 3 game, best of five rounds.

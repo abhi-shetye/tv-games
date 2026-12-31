@@ -88,7 +88,7 @@ a { color: inherit; }
 
 .field { display: grid; gap: var(--s2); }
 .field label, .field legend { font-weight: 700; }
-.field input {
+.field input, .field select {
   width: 100%; min-height: 3rem; padding: 0 var(--s3); border: .125rem solid var(--line); border-radius: .5rem;
   background: var(--panel); color: var(--text); font: inherit;
 }
@@ -216,6 +216,12 @@ details.more > * + * { margin-top: var(--s3); }
 .host-menu .menu { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) 0; }
 /* In a game the menu opens over the pads: it must not push them down from under the player's thumbs. */
 .game-top .host-menu .menu { position: absolute; right: 0; top: calc(100% + var(--s2)); z-index: 5; flex-direction: column; flex-wrap: nowrap; align-items: stretch; width: max-content; max-width: calc(100vw - 2rem); padding: var(--s3); border: .125rem solid var(--line); border-radius: .5rem; background: var(--panel); box-shadow: 0 .25rem 0 rgba(0, 0, 0, .25); }
+/* Hand the host role on: the label, then the list of players and the button. In a narrow place (a phone held
+   upright, the menu in a game) the button goes under the list and both take the full width. */
+.hand { display: flex; flex-wrap: wrap; align-items: end; max-width: 34rem; }
+.hand label { flex: 1 0 100%; }
+.hand select { flex: 999 1 12.5rem; }
+.hand .btn { flex: 1 0 auto; }
 
 body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the height the page spends around a game's pads */
 .game-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; min-height: 3rem; }
@@ -278,6 +284,11 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 @media (orientation: landscape) and (max-height: 30rem) {
   body.playing { --chrome: 8.25rem; }
   body.playing .page { padding-top: var(--s2); padding-bottom: var(--s2); }
+  /* The host menu as wide as the game's top line, its buttons side by side: a column of them is taller than the phone. */
+  .game-top { position: relative; }
+  .game-top .host-menu { position: static; }
+  .game-top .host-menu .menu { left: 0; width: auto; max-width: none; flex-direction: row; flex-wrap: wrap; }
+  .game-top .host-menu .menu .hand { flex-basis: 100%; }
   .arena-pads, .race-pads { gap: var(--s2); width: calc(100vw - 2rem); margin-left: calc(50% - 50vw + 1rem); height: calc(100vh - var(--chrome, 12.75rem)); height: calc(100dvh - var(--chrome, 12.75rem)); min-height: 9rem; }
   .arena-pads, .arena-pads.flip { grid-template-columns: minmax(0, 1fr) minmax(10rem, .9fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stick say dash" "stick side dash"; }
   .arena-pads.flip { grid-template-areas: "dash say stick" "dash side stick"; }

@@ -103,6 +103,15 @@ export function sweep(room, now) {
   return changed;
 }
 
+// The host hands the role on, only to a phone that is here: an away seat could not use it, and sweep()
+// would pass it on to someone the host did not choose.
+export function give(room, id) {
+  const seat = seatOf(room, id);
+  if (!seat || seat.away) return false;
+  room.hostId = seat.id;
+  return true;
+}
+
 export function remove(room, id) {
   const i = room.seats.findIndex((s) => s.id === id);
   if (i < 0) return false;
