@@ -485,6 +485,11 @@ const PICTURES = {
   // The four tens: the cards the two pairs fight over.
   mendikot: () => each([[-21, 's'], [-7, 'h'], [7, 'c'], [21, 'd']], (a, suit) =>
     card(n(80 + 95 * Math.sin(a * RAD)), n(147 - 95 * Math.cos(a * RAD)), a, 1.55, face('10', suit))),
+
+  // A book of four sevens, and a hook on a line over the pond.
+  'go-fish': () => each([[30, 's'], [46, 'h'], [62, 'c'], [78, 'd']], (x, suit) => card(x, 58, 0, 1.3, face('7', suit)))
+    + line('M128 0v52a9 9 0 0 1-18 0', CREAM, 2.5) + shape('M110 52l-5 3 5-11z', CREAM)
+    + back(128, 76, 8, .95),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);

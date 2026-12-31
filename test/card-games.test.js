@@ -1,12 +1,13 @@
 // Rule tests for the trick kit (kit/tricks.js) and the card games built on it. Run them with node --test.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { suitOf } from '../kit/rules.js';
+import { suitOf, rankOf } from '../kit/rules.js';
 import * as T from '../kit/tricks.js';
 import * as CB from '../games/call-break/rules.js';
 import * as HT from '../games/hearts/rules.js';
 import * as JD from '../games/judgement/rules.js';
 import * as MK from '../games/mendikot/rules.js';
+import * as GF from '../games/go-fish/rules.js';
 
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
@@ -265,4 +266,71 @@ test('mendikot: whole games end when a pair has two deals, and all four tens to 
     assert.equal(MK.skip(g), null);
   }
   assert.ok(mendikots > 0, 'a mendikot turns up in 30 games');
+});
+
+// ---------- Go Fish ----------
+
+test('go fish: the deal is 7 cards for two or three players and 5 for more, and the rest is the pond', () => {
+  for (let n = 2; n <= 6; n++) {
+    const s = GF.newGame(n, seeded(n));
+    const size = n <= 3 ? 7 : 5;
+    assert.equal(s.hands.flat().length + s.stock.length + 4 * s.books.flat().length, 52, `${n} players`);
+    assert.ok(s.hands.every((hand) => hand.length === size || hand.length === size - 4), 'a full hand, or one that laid a book at once');
+  }
+});
+
+test('go fish: a catch hands over every card of the rank and goes again; a miss fishes and the turn moves on', () => {
+  const s = GF.newGame(3, seeded(2));
+  s.hands = [cards('7s 7h 2c'), cards('7d 7c Kh'), cards('2s 2h 9d')];
+  s.stock = cards('5s 2d Kd');
+  s.turn = 0;
+  assert.deepEqual([GF.targets(s, 0), GF.ranksOf(s, 0), GF.targets(s, 1)], [[1, 2], [1, 6], []]);
+  for (const bad of [0, 3, -1, '1', null, 1.5]) assert.equal(GF.ask(s, 0, bad, 6), null, `asking player ${JSON.stringify(bad)}`);
+  for (const bad of [12, 0, '6', null, 6.5]) assert.equal(GF.ask(s, 0, 1, bad), null, `asking for rank ${JSON.stringify(bad)}`);
+  assert.equal(GF.ask(s, 1, 0, 6), null, 'not your turn');
+  // Player 1 holds both other sevens: a book, and the same player goes again.
+  assert.deepEqual(GF.ask(s, 0, 1, 6), { got: 2, drew: null, lucky: false, books: [6] });
+  assert.deepEqual([s.hands[0], s.hands[1], s.books[0], s.turn, s.won], [cards('2c'), cards('Kh'), [6], 0, [2, 0, 0]]);
+  // Player 1 has no two: go fish. The card from the pond is a king, so the turn moves on.
+  assert.deepEqual(GF.ask(s, 0, 1, 1), { got: 0, drew: c('Kd'), lucky: false, books: [] });
+  assert.deepEqual([s.turn, s.fished, s.stock.length], [1, [1, 0, 0], 2]);
+  // Player 1 asks for kings and gets one; then asks player 2 and fishes the two of diamonds: not a king.
+  assert.deepEqual(GF.ask(s, 1, 0, 12), { got: 1, drew: null, lucky: false, books: [] });
+  assert.equal(s.turn, 1);
+  assert.deepEqual(GF.ask(s, 1, 2, 12), { got: 0, drew: c('2d'), lucky: false, books: [] });
+  assert.equal(s.turn, 2);
+  // Player 2 asks player 1 for twos: one comes over. Then player 0: the fourth two makes the book.
+  assert.deepEqual(GF.ask(s, 2, 1, 1), { got: 1, drew: null, lucky: false, books: [] });
+  assert.deepEqual(GF.ask(s, 2, 0, 1), { got: 1, drew: null, lucky: false, books: [1] });
+  // Player 0 gave away their last card and takes one from the pond to stay in.
+  assert.deepEqual([s.hands[0], s.stock.length, s.turn], [cards('5s'), 0, 2]);
+  // A lucky draw: the card fished is the rank asked for, so the asker goes again.
+  const t = GF.newGame(2, seeded(3));
+  t.hands = [cards('4s 9h'), cards('Jd Jc')];
+  t.stock = cards('3s 4h');
+  t.turn = 0;
+  assert.deepEqual(GF.ask(t, 0, 1, 3), { got: 0, drew: c('4h'), lucky: true, books: [] });
+  assert.equal(t.turn, 0);
+  // The host skips: the turn moves on and nothing else changes.
+  assert.equal(GF.skip(t), 0);
+  assert.deepEqual([t.turn, t.hands[0].length, t.stock.length], [1, 3, 1]);
+});
+
+test('go fish: whole games end with all thirteen books made, for every table', () => {
+  for (let n = 2; n <= 6; n++) {
+    const rnd = seeded(n * 17), s = GF.newGame(n, rnd);
+    let guard = 0;
+    while (!s.over) {
+      assert.ok(++guard < 5000, 'the game ends');
+      const who = s.turn, to = GF.targets(s, who), ranks = GF.ranksOf(s, who);
+      assert.ok(to.length && ranks.length, 'the player on turn can always ask somebody');
+      if (guard % 9 === 0) { assert.equal(GF.skip(s), who); continue; }
+      assert.ok(GF.ask(s, who, to[Math.floor(rnd() * to.length)], ranks[Math.floor(rnd() * ranks.length)]));
+      assert.equal(s.hands.flat().length + s.stock.length + 4 * s.books.flat().length, 52, 'no card is lost');
+      assert.ok(s.hands.every((hand) => hand.every((card) => hand.filter((o) => rankOf(o) === rankOf(card)).length < 4)), 'a book never stays in a hand');
+    }
+    assert.equal(s.books.flat().length, 13);
+    assert.equal(new Set(s.books.flat()).size, 13);
+    assert.equal(GF.skip(s), null);
+  }
 });

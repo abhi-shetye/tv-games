@@ -89,4 +89,5 @@ export const GAMES = [
   { id: 'hearts', kind: 'cards', name: 'Hearts', min: 3, max: 6, turns: true, blurb: 'Take tricks, but not the hearts: each one is a point against you, and the Queen of spades is 13. The fewest points wins.' },
   { id: 'judgement', kind: 'cards', name: 'Judgement', min: 3, max: 7, turns: true, blurb: 'Bid how many tricks you will take, then take exactly that many. Each deal has one card fewer and a new trump.' },
   { id: 'mendikot', kind: 'cards', name: 'Mendikot', min: 4, max: 4, turns: true, blurb: 'Two pairs, partners across the table. Win the tricks that hold the four tens: the pair with more tens takes the deal.' },
+  { id: 'go-fish', kind: 'cards', name: 'Go Fish', min: 2, max: 6, turns: true, blurb: 'Ask a player for a rank you hold. They hand it over, or you fish in the pond. Four of a rank is a book; most books wins.' },
 ];

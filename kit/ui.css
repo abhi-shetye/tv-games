@@ -1415,3 +1415,12 @@ button.man-sq:focus-visible { outline-offset: 0; }
 .tk-calls:empty { display: none; }
 .tk-calls .btn { min-height: 3.25rem; padding: var(--s1); font-size: 1.25rem; }
 .tk-calls + .sv-hand { margin-top: var(--s3); }
+
+/* ---------- Go Fish ---------- */
+
+/* On a phone: a button for each player you can ask, under the hand. On the TV it is Rummy's table (.bg.rm). */
+.gf-asks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s3); }
+.gf-asks:empty { display: none; }
+.gf-asks .btn { min-height: 3.5rem; padding: var(--s2); overflow-wrap: anywhere; }
+.gf-asks ~ .fine { margin-top: var(--s3); }
+.bluff-hand button.card:disabled { cursor: default; }
