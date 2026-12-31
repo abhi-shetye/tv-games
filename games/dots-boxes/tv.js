@@ -1,6 +1,6 @@
 // Dots and Boxes on the TV: the sheet and the boxes everyone has. Players draw lines on their phones.
 import { h, rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import { tvTable } from '../../kit/board.js';
 import { sheet } from './art.js';
 import * as D from './rules.js';
@@ -33,7 +33,8 @@ export default function start(ctx) {
     if (!s.over) return update(res.made ? `${P[who].name} closes ${res.made === 2 ? 'two boxes' : 'a box'} and draws again.` : turnText());
     const best = Math.max(...s.score), top = P.filter((p, i) => s.score[i] === best);
     update(top.length > 1 ? `Every box is closed. It is a tie on ${best}.` : `Every box is closed. ${top[0].name} wins with ${best}.`);
-    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.score[i]]))), 3500);
+    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.score[i]])),
+      statsFor(P, (p, i) => ({ Boxes: s.score[i], 'Lines drawn': [...s.h, ...s.v].filter((who) => who === i).length }))), 3500);
   });
 
   update(turnText());

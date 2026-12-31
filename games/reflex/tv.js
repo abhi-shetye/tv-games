@@ -1,7 +1,7 @@
 // Reflex on the TV: "Wait for it...", then the whole field turns vermilion and says TAP! The order in which the
 // taps arrive ranks the round, and a tap before the signal comes last. Five rounds, with points for each.
 import { h, token, rosterRow, places, QUICK } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import { loop } from '../../kit/stage.js';
 import * as R from './rules.js';
 
@@ -10,6 +10,7 @@ export default function start(ctx) {
   const tune = QUICK ? R.QUICK_TUNE : R.TUNE;
   const s = R.newGame(P.map((p) => p.id), performance.now(), tune);
   const many = P.length > 8 ? ' many' : '';
+  const fastest = new Map(), falseStarts = new Map(); // player id -> quickest tap in ms, taps before the signal
 
   const count = h('p', { class: 'tag', text: `${tune.rounds} rounds` });
   const word = h('p', { class: 'rx-word', 'aria-hidden': 'true', text: 'Get ready' }); // the status line says the same
@@ -69,7 +70,16 @@ export default function start(ctx) {
   function pump() {
     const what = R.tick(s, performance.now(), P.filter((p) => !p.away).map((p) => p.id));
     if (!what) return;
-    if (what === 'over') { ctx.end(rankBy(s.totals)); return; }
+    if (what === 'over') {
+      ctx.end(rankBy(s.totals), statsFor(P, (p) => ({
+        Points: s.totals.get(p.id), Fastest: fastest.has(p.id) ? `${fastest.get(p.id)} ms` : '-', 'False starts': falseStarts.get(p.id) ?? 0,
+      })));
+      return;
+    }
+    if (what === 'show') {
+      for (const [id, ms] of s.taps) fastest.set(id, Math.min(fastest.get(id) ?? Infinity, ms));
+      for (const id of s.early) falseStarts.set(id, (falseStarts.get(id) ?? 0) + 1);
+    }
     if (what === 'go') ctx.sound.play('start');
     if (what === 'show') ctx.sound.play(s.taps.size ? 'win' : 'out');
     draw();

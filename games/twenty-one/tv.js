@@ -1,7 +1,7 @@
 // Twenty-One on the TV: the dealer's hand at the top and a seat for every player. Everyone plays at the same
 // time on their phone, against the dealer. Chips only: no money is in this game.
 import { h, token, countdown, QUICK } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import { face, back } from '../../kit/cards.js';
 import * as T from './rules.js';
 
@@ -21,6 +21,7 @@ export default function start(ctx) {
   ctx.root.append(h('div', { class: 'to' },
     h('div', { class: 'to-top' }, dealer, h('div', {}, h('div', { class: 'game-head' }, count, clock.el), say)), seats));
   let note = '', timer = 0, deadline = 0;
+  const won = Array(P.length).fill(0), busts = Array(P.length).fill(0);
 
   // ---------- what each phone is told ----------
 
@@ -89,6 +90,7 @@ export default function start(ctx) {
     clearTimeout(timer);
     clock.set(0);
     const r = T.settle(m), d = T.total(r.dealer);
+    r.gain.forEach((gain, i) => { if (gain > 0) won[i]++; if (r.result[i] === 'bust') busts[i]++; });
     const winners = P.filter((p, i) => r.gain[i] > 0).map((p) => p.name);
     const who = !winners.length ? 'Nobody wins this hand.' : winners.length === P.length ? 'Everyone wins.'
       : winners.length > 3 ? `${winners.length} players win.` : `${winners.join(' and ')} ${winners.length > 1 ? 'win' : 'wins'}.`;
@@ -96,7 +98,8 @@ export default function start(ctx) {
     ctx.sound.play(winners.length ? 'win' : 'out');
     paint();
     tellAll();
-    timer = setTimeout(() => (m.over ? ctx.end(rankBy(P.map((p, i) => [p.id, T.net(m)[i]]))) : deal()), SHOW_MS);
+    timer = setTimeout(() => (m.over ? ctx.end(rankBy(P.map((p, i) => [p.id, T.net(m)[i]])),
+      statsFor(P, (p, i) => ({ Chips: T.net(m)[i], 'Hands won': `${won[i]} of ${m.hands}`, Busts: busts[i] }))) : deal()), SHOW_MS);
   }
 
   // ---------- input from the phones (untrusted: the rules check it) ----------

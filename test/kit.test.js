@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCode, cleanCode, joinRoom } from '../kit/net.js';
 import * as R from '../kit/room.js';
+import { FACES } from '../kit/pieces.js';
 import { contrast } from './audit.js';
 
 const hello = (n, extra = {}) => ({ secret: `secret-phone-${n}`, name: `P${n}`, ...extra });
@@ -121,6 +122,43 @@ test('give: the host role goes to a seat that is here, never to one that is away
   assert.equal(R.give(room, a.id), false);
   assert.equal(R.give(room, 'p9'), false);
   assert.equal(room.hostId, b.id);
+});
+
+test('faces: only a face from the list is taken, it survives a TV reload, and \'\' goes back to the initial', () => {
+  const room = R.createRoom('BCDF');
+  const a = R.join(room, hello(1, { face: FACES[3] }), 0).seat;
+  const b = R.join(room, hello(2, { face: '<b>' }), 0).seat;
+  assert.equal(a.face, FACES[3]);
+  assert.equal(b.face, '');
+  R.setMe(room, b.id, { face: FACES[0] });
+  R.setMe(room, b.id, { face: 'not a face' });
+  R.setMe(room, b.id, { face: 7 });
+  assert.equal(b.face, FACES[0]); // two players may wear the same face; a bad one changes nothing
+  assert.equal(R.view(room, a.id).seats[1].face, FACES[0]);
+  const back = R.createRoom('BCDF');
+  R.restore(back, { ...JSON.parse(JSON.stringify(R.snapshot(room))), seats: [...R.snapshot(room).seats.slice(0, 1), { ...R.snapshot(room).seats[1], face: 'x' }] }, 0);
+  assert.deepEqual(back.seats.map((s) => s.face), [FACES[3], '']);
+  R.setMe(room, a.id, { face: '' });
+  assert.equal(a.face, '');
+});
+
+test('clearPoints: everyone is back at 0, and it says when there was nothing to clear', () => {
+  const room = R.createRoom('BCDF');
+  const a = R.join(room, hello(1), 0).seat;
+  const b = R.join(room, hello(2), 0).seat;
+  assert.equal(R.clearPoints(room), false);
+  R.award(room, [[a.id], [b.id]]);
+  assert.equal(R.clearPoints(room), true);
+  assert.deepEqual(room.seats.map((s) => s.points), [0, 0]);
+});
+
+test('tidyStats: a game\'s facts become columns of short text, three at most, with a gap for a player without one', () => {
+  assert.equal(R.tidyStats(undefined, ['p1']), null);
+  assert.equal(R.tidyStats({ p1: {} }, ['p1']), null);
+  assert.deepEqual(R.tidyStats({ p1: { Points: 3.14159, Right: '8 of 10', A: 1, B: 2 }, p9: { Points: 1 } }, ['p1', 'p2']), {
+    cols: ['Points', 'Right', 'A'], rows: { p1: ['3.1', '8 of 10', '1'], p2: ['', '', ''] },
+  });
+  assert.equal(R.tidyStats({ p1: { Note: 'x'.repeat(40) } }, ['p1']).rows.p1[0].length, 16);
 });
 
 test('rate limit: more than 150 messages in one second are dropped', () => {

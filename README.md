@@ -70,6 +70,18 @@ The host can give the role to another player at any time: "Hand the host role to
 list of players, in the host menu during a game and on the results screen. Only a player whose phone is
 connected can take it.
 
+Each player has a piece: one of 8 colours as a disc or a tile, so 16 pieces, one of each in the room. The
+middle of the piece shows the player's initial or a face they pick (an animal, a ghost, a robot and so on:
+35 emoji). Open "Change" at the top of the lobby on the phone for the name, the piece and the face. Two
+players may wear the same face; the colour and the shape still tell them apart.
+
+When a game ends, the TV and the phones show that game only: who won, how long it took, and a score sheet
+with what each player did in it (points, pieces left, fastest answer and so on, as the game reports them).
+The score sheet's last column says what the place adds to tonight's scores: 3, 2 and 1 for the top three.
+Tonight's scores themselves are on the TV's shelf screen, between games: once a game has given points, the
+list of players there turns into the score board, best first. The host can clear tonight's scores from the
+lobby on their phone ("Clear tonight's scores", under the list of players); the phone asks twice.
+
 House rules worth knowing:
 
 - **Tic Tac Toe** is the plain 3 by 3 game, best of five rounds.
@@ -228,8 +240,8 @@ heading jumps and sideways scroll. It does not replace a run with the keyboard o
 ## Accessibility
 
 - Text contrast is at least 4.5:1 in the light scheme, the dark scheme and on the board. Borders, focus rings
-  and player pieces are at least 3:1. Every piece also carries the player's initial, and every state has a
-  word beside its colour.
+  and player pieces are at least 3:1. Every piece also carries the player's initial or the face they chose,
+  and every state has a word beside its colour.
 - Everything on a phone works with the keyboard: Tab, Enter and Space, arrow keys on the sticks and pads, Esc
   to close a menu. Touch targets are at least 48 px, except the squares of a board 7 or 8
   squares wide on a narrow phone, which are 36 to 45 px wide. Pages hold at 320 px wide with no sideways scroll.
@@ -260,7 +272,7 @@ What a game gets:
 | `ctx.players`: `[{ id, name, token, away }]` | `ctx.me`: `{ id, name, token }` |
 | `ctx.send(playerId, msg)`, `ctx.broadcast(msg)` | `ctx.send(msg)`, or `ctx.send(msg, true)` for the state of a stick |
 | `ctx.onInput((playerId, msg) => {})` | `ctx.onMessage((msg) => {})` |
-| `ctx.end(ranking)`, `ctx.sound.play(name)` | `ctx.pads` (stick, dpad, slide, press, hold, draw), `ctx.buzz(ms)` |
+| `ctx.end(ranking, stats)`, `ctx.sound.play(name)` | `ctx.pads` (stick, dpad, slide, press, hold, draw), `ctx.buzz(ms)` |
 | return `{ sync(playerId), stop(), skip() }` | return `{ stop() }` |
 
 `skip()` is optional. A game with turns adds `turns: true` to its line in `games/index.js`; the host then
@@ -273,7 +285,10 @@ Three rules:
 - **Check every input.** Whatever a phone sends is untrusted. Check its shape, whose turn it is and its
   limits before using it. Show player text with `textContent`, never `innerHTML`.
 - **Finish with a ranking.** `ctx.end([[first], [second, tiedSecond], [third]])`. The top three groups
-  score 3, 2 and 1 on the evening's tally.
+  score 3, 2 and 1 on tonight's scores. Pass a second thing for the results screen: up to three facts about
+  each player, `{ [playerId]: { Points: 12, Right: '8 of 10' } }`, the same labels in the same order for
+  everyone and the one the game ranks on first. `statsFor(players, (p, i) => ({ ... }))` in `kit/rules.js`
+  builds it.
 
 `ctx.send(msg, true)` is for a message that says where a stick or a finger is now, and that the next such
 message replaces. It takes the channel with no queue, and the TV drops it if a newer one got there first. Never

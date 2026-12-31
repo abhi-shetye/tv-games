@@ -1,7 +1,7 @@
 // What the action games share on the TV: a loop with a fixed step, a canvas that matches its box, and the
 // players' pieces drawn on a canvas.
-import { h, token, tokenInfo, initialOf } from './pieces.js';
-import { addPoints, rankBy } from './rules.js';
+import { h, token, tokenInfo, faceOf } from './pieces.js';
+import { addPoints, rankBy, statsFor } from './rules.js';
 
 export const STEP = 1 / 60;
 export const CREAM = '#f6efdd', INK = '#1c1a16', VERMILION = '#c8391f', PRINT = '#d9cdaa', WOOD = '#b89468', SHADOW = 'rgba(14, 36, 28, .5)';
@@ -37,7 +37,7 @@ export function inside(w, hgt, shape) {
   return { x: (w - bw) / 2, y: (hgt - bh) / 2, w: bw, h: bh, u: bw };
 }
 
-// A player's piece at (x, y) with radius r: the colour, the shape (disc or tile) and the initial, as on every screen.
+// A player's piece at (x, y) with radius r: the colour, the shape (disc or tile) and the face or initial, as on every screen.
 export function drawToken(g, p, x, y, r, alpha = 1) {
   const { hex, shape } = tokenInfo(p.token);
   g.save();
@@ -59,7 +59,7 @@ export function drawToken(g, p, x, y, r, alpha = 1) {
   g.font = `${r * 0.8}px ${FONT}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(initialOf(p.name), x, y + r * 0.05);
+  g.fillText(faceOf(p.token, p.name), x, y + r * 0.05);
   g.restore();
 }
 
@@ -89,6 +89,7 @@ export function rounds(ctx, game) {
   ctx.root.append(h('div', { class: 'arena' }, hud, say, canvas));
   const g = canvas.getContext('2d');
   const totals = new Map(P.map((p) => [p.id, 0]));
+  const won = new Map(totals); // rounds each player came first in, for the results
   let phase = 'count', clock = 0, round = 0, took = '';
 
   const tell = (id, extra) => ctx.send(id, { phase, round, of: game.rounds, pts: totals.get(id), took, ...game.view?.(id), ...extra });
@@ -108,6 +109,7 @@ export function rounds(ctx, game) {
 
   function finish(order) {
     addPoints(totals, order);
+    for (const id of order[0]) won.set(id, won.get(id) + 1);
     const names = order[0].map((id) => P.find((p) => p.id === id)?.name ?? 'Someone');
     took = names.join(' and ');
     phase = 'pause';
@@ -132,7 +134,7 @@ export function rounds(ctx, game) {
       if (order) finish(order);
     } else if (phase === 'pause' && clock >= 3) {
       if (round < game.rounds) begin();
-      else { phase = 'over'; ctx.end(rankBy([...totals])); }
+      else { phase = 'over'; ctx.end(rankBy([...totals]), statsFor(P, (p) => ({ Points: totals.get(p.id), 'Rounds won': `${won.get(p.id)} of ${game.rounds}` }))); }
     }
   }, () => {
     const [w, hgt] = fit(canvas);

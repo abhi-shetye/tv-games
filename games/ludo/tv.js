@@ -1,7 +1,7 @@
 // Ludo on the TV: the board, the die and whose turn it is. Players roll and pick pieces on their phones.
 // The board is drawn in each player's own piece colour, so it matches the pieces they chose in the lobby.
 import { h, token, tokenInfo, rosterRow } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import * as L from './rules.js';
 import { die } from '../../kit/die.js';
 
@@ -55,6 +55,7 @@ export default function start(ctx) {
   const P = ctx.players; // P[i] plays from corner s.corners[i]
   const s = L.newGame(P.length);
   let need = 'roll', roll = null, moves = [], line = '', timer = 0, over = false;
+  const captures = P.map(() => 0); // for the results screen
 
   const svg = el('svg', { viewBox: '0 0 15 15', role: 'img', 'aria-label': 'The Ludo board. The line beside it says what is happening.' });
   drawBoard(svg, s, P);
@@ -134,6 +135,7 @@ export default function start(ctx) {
   function doMove(piece) {
     const who = cur();
     const res = L.move(s, piece, roll);
+    captures[s.turn] += res.captured.length;
     const sent = [...new Set(res.captured.map((hit) => hit.player))];
     let text = `${who.name} rolled a ${roll} and ${res.from < 0 ? 'leaves the yard' : res.home ? 'brings a piece home' : 'moves'}.`;
     for (const i of sent) text += ` ${P[i].name} goes back to the yard.`;
@@ -142,7 +144,9 @@ export default function start(ctx) {
     over = true;
     need = 'wait';
     update(`${who.name} has all four pieces home and wins.`);
-    later(3000, () => ctx.end(rankBy(P.map((p, i) => [p.id, L.progress(s, i)]))));
+    later(3000, () => ctx.end(rankBy(P.map((p, i) => [p.id, L.progress(s, i)])), statsFor(P, (p, i) => ({
+      'Pieces home': s.pieces[i].filter((step) => step === L.HOME).length, Squares: L.progress(s, i), Captures: captures[i],
+    }))));
   }
 
   // ---------- input from the phones (untrusted). The die is rolled here, never on a phone. ----------

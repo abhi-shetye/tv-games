@@ -1,6 +1,6 @@
 // Checkers on the TV: the board and the count of pieces. The players move on their phones.
 import { rosterRow } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import { tvTable, grid } from '../../kit/board.js';
 import { piece } from './art.js';
 import * as K from './rules.js';
@@ -37,7 +37,10 @@ export default function start(ctx) {
     if (!s.over) return update(`${lead}${P[s.turn].name} moves.`);
     ctx.sound.play('win');
     update(s.winner == null ? `${lead}Nobody has taken a piece for ${K.QUIET_LIMIT / 2} turns each. It is a draw.` : `${lead}${P[1 - s.winner].name} has no move left. ${P[s.winner].name} wins.`);
-    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.winner === i ? 1 : 0]))), 3500);
+    timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, s.winner === i ? 1 : 0])), statsFor(P, (p, i) => ({
+      Result: s.winner === i ? 'Won' : s.winner == null ? 'Draw' : 'Lost',
+      'Pieces left': K.count(s)[i], Kings: s.cells.filter((c) => c && c.who === i && c.king).length,
+    }))), 3500);
   }
 
   ctx.onInput((id, msg) => {

@@ -1,6 +1,6 @@
 // Last Card on the TV: the top card, the suit to match, the way play runs and how many cards everyone holds.
 import { h, rosterRow, QUICK } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import { tvTable } from '../../kit/board.js';
 import { back } from '../../kit/cards.js';
 import { face, SHAPE } from './art.js';
@@ -8,7 +8,9 @@ import * as L from './rules.js';
 
 export default function start(ctx) {
   const P = ctx.players;
-  const s = L.newGame(P.length, Math.random, QUICK ? 3 : 7);
+  const deal = QUICK ? 3 : 7;
+  const s = L.newGame(P.length, Math.random, deal);
+  const played = P.map(() => 0); // cards each player has put down
   const stock = h('div', { class: 'cards stack' }), stockNote = h('p', { class: 'big' });
   const pile = h('div', { class: 'cards' }), pileNote = h('p', { class: 'big' });
   const zone = (title, ...kids) => h('div', { class: 'bluff-zone' }, h('h2', { class: 'tag', text: title }), kids);
@@ -51,10 +53,12 @@ export default function start(ctx) {
     if (msg.pass) { if (s.drew != null && L.pass(s, who)) update(`${name} keeps the card. ${next()}`); return; }
     const res = L.play(s, who, msg.play, msg.suit);
     if (!res) return;
+    played[who]++;
     if (s.over) {
       ctx.sound.play('win');
       update(`${name} plays the last card and wins.`);
-      timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, -s.hands[i].length]))), 4000);
+      timer = setTimeout(() => ctx.end(rankBy(P.map((p, i) => [p.id, -s.hands[i].length])),
+        statsFor(P, (p, i) => ({ 'Cards left': s.hands[i].length, Played: played[i], Drawn: s.hands[i].length + played[i] - deal }))), 4000);
       return;
     }
     ctx.sound.play(res.hit == null ? 'tick' : 'bump');

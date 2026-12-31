@@ -2,6 +2,7 @@
 // and everyone's money. A game lasts 30 minutes; the round then in play is finished and the richest player wins.
 import { h, token, rosterRow, QUICK } from '../../kit/pieces.js';
 import { die } from '../../kit/die.js';
+import { statsFor } from '../../kit/rules.js';
 import * as D from './rules.js';
 
 const CAP_MS = QUICK ? 20_000 : 30 * 60_000;
@@ -73,7 +74,8 @@ export default function start(ctx) {
     const best = D.ranking(s)[0].map((who) => P[who].name);
     paint(`${text} The game is over: ${best.join(' and ')} ${best.length > 1 ? 'are' : 'is'} the richest, worth ${D.worth(s, D.ranking(s)[0][0])}.`);
     ctx.sound.play('win');
-    ending = setTimeout(() => ctx.end(D.ranking(s).map((group) => group.map((who) => P[who].id))), QUICK ? 1500 : 6000);
+    ending = setTimeout(() => ctx.end(D.ranking(s).map((group) => group.map((who) => P[who].id)),
+      statsFor(P, (p, k) => ({ Worth: D.worth(s, k), Money: s.money[k], Deeds: D.owned(s, k).length }))), QUICK ? 1500 : 6000);
   }
 
   ctx.onInput((id, msg) => {

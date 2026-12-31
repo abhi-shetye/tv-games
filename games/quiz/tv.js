@@ -1,7 +1,7 @@
 // Quiz on the TV: ten questions with four answers each, and fifteen seconds to pick one on your phone.
 // A right answer scores 500 points plus up to 500 for speed. The questions are in packs/general.json.
 import { h, token, rosterRow, countdown } from '../../kit/pieces.js';
-import { rankBy } from '../../kit/rules.js';
+import { rankBy, statsFor } from '../../kit/rules.js';
 import { memory } from '../../kit/seen.js';
 import { ROUNDS, ANSWER_MS, validQuestion, pickQuestions, score } from './rules.js';
 
@@ -14,6 +14,7 @@ export default function start(ctx) {
   let questions = [], n = -1, phase = 'load', deadline = 0, timer = 0, stopped = false;
   let picks = new Map(); // player id -> { i: the option picked, left: ms left when it was picked }
   let gains = new Map(); // player id -> points won on this question
+  const rights = new Map(), fastest = new Map(); // player id -> right answers, and the quickest one in ms
 
   const count = h('p', { class: 'tag' });
   const clock = countdown((left) => { if (phase === 'ask' && left > 0 && left <= 3) ctx.sound.play('tick'); });
@@ -64,7 +65,12 @@ export default function start(ctx) {
 
   function next() {
     n++;
-    if (n >= questions.length) return ctx.end(rankBy(scores));
+    if (n >= questions.length) {
+      return ctx.end(rankBy(scores), statsFor(P, (p) => ({
+        Points: scores.get(p.id), Right: `${rights.get(p.id) ?? 0} of ${questions.length}`,
+        Fastest: fastest.has(p.id) ? `${(fastest.get(p.id) / 1000).toFixed(1)} s` : 'None',
+      })));
+    }
     phase = 'ask';
     picks = new Map();
     gains = new Map();
@@ -88,6 +94,9 @@ export default function start(ctx) {
       const won = score(pick.i === cur().answer, pick.left);
       gains.set(id, won);
       scores.set(id, scores.get(id) + won);
+      if (pick.i !== cur().answer) continue;
+      rights.set(id, (rights.get(id) ?? 0) + 1);
+      fastest.set(id, Math.min(fastest.get(id) ?? ANSWER_MS, ANSWER_MS - pick.left));
     }
     const right = [...picks.values()].filter((p) => p.i === cur().answer).length;
     say.textContent = `The answer is ${LETTERS[cur().answer]}: ${cur().options[cur().answer]}. ${right} of ${P.length} got it.`;

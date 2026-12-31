@@ -1,6 +1,6 @@
 // The controller page on a phone: join a room, sit in the lobby, run the host menu, show the game's pad.
 import { joinRoom, cleanCode, VERSION, freshen } from './net.js';
-import { h, token, tokenInfo, patch, places } from './pieces.js';
+import { h, token, tokenInfo, patch, places, FACES, wear, initialOf, timeText, namesText } from './pieces.js';
 import * as pads from './pads.js';
 import { GAMES, KINDS } from '../games/index.js';
 import { thumb } from '../games/thumbs.js';
@@ -32,7 +32,7 @@ function loadMe() {
   const secret = typeof m.secret === 'string' && m.secret.length >= 16
     ? m.secret
     : [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  return { secret, name: typeof m.name === 'string' ? m.name : '', token: Number.isInteger(m.token) ? m.token : null };
+  return { secret, name: typeof m.name === 'string' ? m.name : '', token: Number.isInteger(m.token) ? m.token : null, face: typeof m.face === 'string' ? m.face : '' };
 }
 function saveMe() {
   try { localStorage.setItem(ME, JSON.stringify(me)); } catch { /* private mode */ }
@@ -48,15 +48,16 @@ function start() {
     state: render,
     open() {
       fresh = true;
-      session.send({ t: 'hello', secret: me.secret, name: me.name, token: me.token, v: VERSION });
+      session.send({ t: 'hello', secret: me.secret, name: me.name, token: me.token, face: me.face, v: VERSION });
       wake();
     },
     message(msg) {
       if (!msg || typeof msg !== 'object') return;
       if (msg.t === 'room' && Array.isArray(msg.seats) && Array.isArray(msg.playing)) {
         view = msg;
+        wear(view.seats); // every piece drawn from here on shows the face its player chose
         const mine = seat(view.you);
-        if (mine && (mine.token !== me.token || mine.name !== me.name)) { me.token = mine.token; me.name = mine.name; saveMe(); }
+        if (mine && (mine.token !== me.token || mine.name !== me.name || mine.face !== me.face)) { me.token = mine.token; me.name = mine.name; me.face = mine.face || ''; saveMe(); }
         render();
         if (fresh && game) session.send({ t: 'ready' }); // back after a drop: ask the game for the full view again
         fresh = false;
@@ -172,6 +173,31 @@ function handOver() {
     h('select', { id: 'give', name: 'give', required: true, 'data-f': 'give' },
       h('option', { value: '', text: 'Choose a player' }), heirs().map((s) => h('option', { value: s.id, text: s.name }))),
     h('button', { class: 'btn quiet', type: 'submit', 'data-f': 'give-go', text: 'Hand over' }));
+}
+// The host clears tonight's scores. The phone asks twice, and the two buttons change places for the second
+// question: neither a stray tap nor a double tap gets through. A native confirm() would stop this page, and a
+// phone that is silent for 20 seconds loses the host role.
+let wipe = 0; // 0: the button; 1: the first question; 2: the second; 3: sent, waiting for the TV; 4: cleared
+function ask(n) {
+  wipe = n;
+  if (n === 3) return cmd('clear'); // the screen changes when the TV answers
+  render();
+  $(n ? 'wipe-keep' : 'wipe-open')?.focus(); // the safe button has the focus, so a held Enter key clears nothing
+}
+function clearScores() {
+  const scored = view.seats.filter((s) => s.points).length;
+  if (!scored) { // nothing to clear; right after a clear (3, then 4) the phone says so until someone scores again
+    wipe = wipe >= 3 ? 4 : 0;
+    return wipe ? h('p', { class: 'fine', role: 'status', text: 'Tonight\'s scores are cleared. Everyone is back at 0 points.' }) : null;
+  }
+  if (wipe === 4) wipe = 0;
+  if (!wipe) return h('p', {}, h('button', { class: 'btn quiet', type: 'button', id: 'wipe-open', 'data-f': 'wipe-open', text: 'Clear tonight\'s scores', onclick: () => ask(1) }));
+  const keep = h('button', { class: 'btn quiet', type: 'button', id: 'wipe-keep', 'data-f': 'wipe-keep', text: 'Keep the scores', onclick: () => ask(0) });
+  const go = h('button', { class: 'btn warn', type: 'button', 'data-f': 'wipe-go', text: wipe === 1 ? 'Clear the scores' : 'Yes, clear them', onclick: () => ask(Math.min(3, wipe + 1)) });
+  return h('div', { class: 'ask', role: 'group', 'aria-labelledby': 'wipe-q' },
+    h('p', { id: 'wipe-q', role: 'alert' }, h('strong', { text: wipe === 1 ? 'Clear tonight\'s scores?' : 'Are you sure?' }),
+      wipe === 1 ? ` All ${view.seats.length} players go back to 0 points.` : ' The scores cannot be brought back.'),
+    h('div', { class: 'row-actions' }, wipe === 1 ? [keep, go] : [go, keep]));
 }
 function muteButton() {
   return h('button', { class: 'btn quiet', type: 'button', 'data-f': 'mute', 'aria-pressed': String(!!view.muted), text: view.muted ? 'Turn TV sound back on' : 'Mute TV sound', onclick: () => cmd('mute', { on: !view.muted }) });
@@ -299,7 +325,8 @@ const SCREENS = {
         amHost && h('p', {}, muteButton()),
       ]);
 
-      patch($('r-seats'), JSON.stringify([amHost, view.you, view.host, view.seats]), () => [
+      if (!amHost) wipe = 0;
+      patch($('r-seats'), JSON.stringify([amHost, view.you, view.host, view.seats, wipe]), () => [
         h('h2', { class: 'rule', text: `At the table (${view.seats.length})` }),
         h('ul', { class: 'seats' }, view.seats.map((s) => {
           const tags = [s.id === view.host && 'Host', s.id === view.you && 'You', s.away && 'Away', s.sitOut && 'Sitting out'].filter(Boolean).join(' · ');
@@ -313,16 +340,28 @@ const SCREENS = {
               other && h('button', { class: 'btn warn', type: 'button', 'data-f': `rm-${s.id}`, text: 'Remove', onclick: () => cmd('remove', { id: s.id }) }))));
         })),
         amHost && handOver(),
+        amHost && clearScores(),
       ]);
 
-      patch($('r-me'), JSON.stringify(mine), () => [token(mine.token, mine.name), h('span', { class: 'name', text: mine.name }), h('span', { class: 'tag', text: points(mine.points) })]);
+      // Tonight's scores are on the TV only, so this line is the piece and the name.
+      patch($('r-me'), JSON.stringify([mine.token, mine.name, mine.face]), () => [token(mine.token, mine.name), h('span', { class: 'name', text: mine.name })]);
 
       const taken = view.seats.filter((s) => s.id !== view.you).map((s) => s.token);
-      patch($('r-pieces'), JSON.stringify([mine.token, mine.name, taken]), () => h('fieldset', { class: 'pieces' },
-        h('legend', { text: 'Your piece' }),
-        Array.from({ length: 16 }, (_, n) => h('label', {},
-          h('input', { type: 'radio', name: 'piece', value: String(n), 'data-f': `piece-${n}`, checked: mine.token === n, disabled: taken.includes(n), 'aria-label': tokenInfo(n).label + (taken.includes(n) ? ', taken' : ''), onchange: () => session?.send({ t: 'me', token: n }) }),
-          token(n, mine.name)))));
+      // The piece is the colour and the shape, one of each in the room. The face in its middle is free: the
+      // player's initial, or one of the faces, and two players may wear the same one.
+      const face = mine.face || '';
+      patch($('r-pieces'), JSON.stringify([mine.token, mine.name, face, taken]), () => [
+        h('fieldset', { class: 'pieces' },
+          h('legend', { text: 'Your piece' }),
+          Array.from({ length: 16 }, (_, n) => h('label', {},
+            h('input', { type: 'radio', name: 'piece', value: String(n), 'data-f': `piece-${n}`, checked: mine.token === n, disabled: taken.includes(n), 'aria-label': tokenInfo(n).label + (taken.includes(n) ? ', taken' : ''), onchange: () => session?.send({ t: 'me', token: n }) }),
+            token(n, mine.name, false, face)))),
+        h('fieldset', { class: 'pieces faces' },
+          h('legend', { text: 'Your face' }),
+          ['', ...FACES].map((f, n) => h('label', {},
+            h('input', { type: 'radio', name: 'face', value: f, 'data-f': `face-${n}`, checked: face === f, 'aria-label': f ? null : `Your initial, ${initialOf(mine.name)}`, onchange: () => session?.send({ t: 'me', face: f }) }),
+            h('span', { class: f ? 'face' : 'face initial', text: f || initialOf(mine.name) })))),
+      ]);
     },
   },
 
@@ -350,18 +389,32 @@ const SCREENS = {
     },
   },
 
+  // The game that just ended and nothing else: where you came, then everyone with what they did in it.
+  // Tonight's scores are on the TV.
   results: {
     build: () => [h('h1', { tabindex: '-1', id: 'res-title' }), h('div', { id: 'res-list', class: 'stack' }), h('div', { id: 'res-host' })],
     update() {
       const info = gameInfo();
       const amHost = view.host === view.you;
       $('res-title').textContent = `${info?.name ?? 'Game'}: results`;
-      patch($('res-list'), JSON.stringify([view.results, view.seats, view.you]), () => {
+      patch($('res-list'), JSON.stringify([view.results, view.stats, view.took, view.seats, view.you]), () => {
         const ranked = (view.results || []).flatMap((group, i) => group.map((id) => [i, seat(id)])).filter(([, s]) => s);
+        const top = ranked.filter(([i]) => i === 0).map(([, s]) => s);
+        const draw = top.length > 1 && top.length === ranked.length;
+        const my = ranked.find(([, s]) => s.id === view.you)?.[0];
+        const shared = ranked.filter(([i]) => i === my).length > 1;
+        const lead = draw ? 'A draw.'
+          : my === 0 ? (shared ? 'You share the win.' : 'You win.')
+          : my != null ? `You came ${shared ? 'joint ' : ''}${places(my)}. ${namesText(top.map((s) => s.name))} ${top.length > 1 ? 'share the win' : 'wins'}.`
+          : top.length ? `${namesText(top.map((s) => s.name))} ${top.length > 1 ? 'share the win' : 'wins'}.` : '';
+        const cols = view.stats?.cols ?? [];
         return [
-          h('ol', { class: 'ranking' }, ranked.map(([i, s]) => h('li', { class: s.id === view.you ? 'you' : null },
-            h('span', { class: 'place', text: places(i) }), token(s.token, s.name), h('span', { class: 'name', text: s.name }), h('span', { class: 'tag', text: i < 3 ? `+${points(3 - i)}` : '' })))),
-          h('p', { class: 'fine', text: `You have ${points(seat(view.you)?.points ?? 0)} tonight. The full tally is on the TV.` }),
+          h('p', { class: 'lead-text', text: lead }),
+          h('ol', { class: 'ranking detail' }, ranked.map(([i, s]) => h('li', { class: s.id === view.you ? 'you' : null },
+            h('span', { class: 'place', text: places(i) }), token(s.token, s.name), h('span', { class: 'name', text: s.name }),
+            h('span', { class: 'tag', text: i < 3 ? `+${points(3 - i)}` : '' }),
+            cols.length && h('dl', { class: 'facts' }, cols.map((c, k) => h('div', {}, h('dt', { text: c }), h('dd', { text: view.stats.rows[s.id]?.[k] || '0' }))))))),
+          h('p', { class: 'fine', text: `The game took ${timeText(view.took || 0)}. Tonight's scores are on the TV, between games.` }),
         ];
       });
       patch($('res-host'), JSON.stringify([amHost, view.game, view.muted, heirs()]), () => (amHost
