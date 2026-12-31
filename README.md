@@ -14,7 +14,7 @@ network.
 
 ## In the box
 
-81 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
+82 games, on seven shelves. The host's phone shows them by kind: Board, Cards, Action, Skill, Sports, Teams and
 Party. Sports and Teams are the team games; Sports has the ones that come from a sport or a sports day.
 
 | Game | Kind | Players | What it is |
@@ -43,6 +43,7 @@ Party. Sports and Teams are the team games; Sports has the ones that come from a
 | Call Break | Cards | 3 to 6 | Call how many tricks you will take, then take them. Spades are trump. Miss your call and it costs you. |
 | Hearts | Cards | 3 to 6 | Take tricks, but not the hearts: each one is a point against you, and the Queen of spades is 13. The fewest points wins. |
 | Judgement | Cards | 3 to 7 | Bid how many tricks you will take, then take exactly that many. Each deal has one card fewer and a new trump. |
+| Mendikot | Cards | 4 | Two pairs, partners across the table. Win the tricks that hold the four tens: the pair with more tens takes the deal. |
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
 | Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
 | Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
@@ -173,6 +174,10 @@ House rules worth knowing:
   goes spades, diamonds, clubs, hearts, and the last deal has none. Bids go in turn, from 0 up, and the dealer
   bids last and may not make the bids add up to the number of tricks. Exactly your bid scores 10 and the bid;
   anything else scores nothing.
+- **Mendikot** (Mindi, Dehla Pakad) is for exactly four, and the game pairs each player with the one across
+  the table. The trump is cut: the first card that cannot follow suit makes its suit the trump for the rest of
+  the deal. More tens wins the deal; with two tens each, more tricks does. The first pair to win two deals
+  wins, so a game is two or three deals.
 - **Five Dice** has the Yacht score sheet: Ones to Sixes, Full House, Four of a Kind, Little Straight, Big
   Straight, Choice and Five of a Kind. When the clock runs out, a player gets their best open box.
 - **Pig**: a 1 loses the turn total and the turn. The roll that takes you to 50 wins at once.

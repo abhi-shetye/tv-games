@@ -29,8 +29,9 @@ const board = (rows, fn) => rows.map((row, r) => [...row].map((ch, c) => fn(ch, 
 const piece = (x, y, r, fill) => disc(x, y, r, fill, edge(CREAM, n(r / 5))) + disc(x, y, n(r * .45), CREAM);
 
 // Playing cards, 26 by 36 about their middle; k makes one bigger. The back is the one the card games use.
-const SUITS = { h: 'M0 5C-8-1-4-7 0-3 4-7 8-1 0 5Z', d: 'M0-6 5 0 0 6-5 0Z', s: 'M0-6C8 1 4 6 0 2-4 6-8 1 0-6ZM0 1 2.5 6h-5Z' };
-const ink = (suit) => (suit === 's' ? INK : RED);
+const SUITS = { h: 'M0 5C-8-1-4-7 0-3 4-7 8-1 0 5Z', d: 'M0-6 5 0 0 6-5 0Z', s: 'M0-6C8 1 4 6 0 2-4 6-8 1 0-6ZM0 1 2.5 6h-5Z',
+  c: 'M0-6.2a3 3 0 1 0 .01 0ZM-3.3-2a3 3 0 1 0 .01 0ZM3.3-2a3 3 0 1 0 .01 0ZM0 0 2.5 6h-5Z' };
+const ink = (suit) => (suit === 's' || suit === 'c' ? INK : RED);
 const pip = (suit, x, y, k) => shape(SUITS[suit], ink(suit), `transform="translate(${x} ${y}) scale(${k})"`);
 const card = (x, y, turn, k, face) => at(x, y, turn, k, rect(-13, -18, 26, 36, CREAM, 3, edge(EDGE, 1)) + face);
 const back = (x, y, turn, k) => at(x, y, turn, k, rect(-13, -18, 26, 36, '#0e241c', 3, edge(CREAM, 1.5)) + rect(-9.5, -14.5, 19, 29, 'none', 1.5, edge(PALE, 1)));
@@ -480,6 +481,10 @@ const PICTURES = {
   judgement: () => card(34, 56, -12, 1.45, face('A', 's')) + card(58, 53, 2, 1.45, face('7', 'd'))
     + rect(92, 8, 50, 32, CREAM, 8) + shape('M104 38l-8 13 18-13z', CREAM) + word(117, 24.5, '2', 22)
     + each([[100, 72], [132, 72]], (x, y) => back(x - 4, y - 2, -8, .8) + back(x, y, 4, .8)),
+
+  // The four tens: the cards the two pairs fight over.
+  mendikot: () => each([[-21, 's'], [-7, 'h'], [7, 'c'], [21, 'd']], (a, suit) =>
+    card(n(80 + 95 * Math.sin(a * RAD)), n(147 - 95 * Math.cos(a * RAD)), a, 1.55, face('10', suit))),
 };
 
 export const hasPicture = (id) => Object.hasOwn(PICTURES, id);

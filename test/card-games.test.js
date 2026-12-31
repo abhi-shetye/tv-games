@@ -6,6 +6,7 @@ import * as T from '../kit/tricks.js';
 import * as CB from '../games/call-break/rules.js';
 import * as HT from '../games/hearts/rules.js';
 import * as JD from '../games/judgement/rules.js';
+import * as MK from '../games/mendikot/rules.js';
 
 const seeded = (seed = 1) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const c = (name) => 'A23456789TJQK'.indexOf(name[0]) + 13 * 'shdc'.indexOf(name[1]); // "7h" is the seven of hearts
@@ -209,4 +210,59 @@ test('judgement: whole games play out for every table: five deals, one card fewe
     assert.equal(sum(g.tricks), sum(JD.SIZES));
     assert.equal(JD.skip(g), null);
   }
+});
+
+// ---------- Mendikot ----------
+
+test('mendikot: the first card that cannot follow suit cuts the trump, and tens count for the pair', () => {
+  const g = MK.newGame(seeded(6), 3, 2);
+  assert.deepEqual([g.phase, g.deal, g.dealer, g.hand.turn, g.hand.trump], ['play', 1, 0, 1, null]);
+  assert.deepEqual([0, 1, 2, 3].map(MK.pairOf), [0, 1, 0, 1], 'partners sit across from each other');
+  g.hand = T.newHand([cards('Th 2c Kd'), cards('Ah 9s 3d'), cards('Kh Ts 4d'), cards('2s Tc Td')], 1);
+  assert.deepEqual(MK.play(g, 1, c('Ah')), { done: false, cut: false });
+  assert.deepEqual(MK.play(g, 2, c('Kh')), { done: false, cut: false });
+  assert.equal(MK.play(g, 0, c('Th')), null, 'not your turn');
+  // Player 3 has no heart: the Two of spades makes spades the trump and takes the trick.
+  assert.deepEqual(MK.play(g, 3, c('2s')), { done: false, cut: true });
+  assert.deepEqual([g.hand.trump, g.cut], [0, 3]);
+  assert.deepEqual(MK.play(g, 0, c('Th')), { done: true, winner: 3, cut: false });
+  assert.deepEqual([MK.tensOf(g), MK.tricksOf(g)], [[0, 1], [0, 1]]);
+  // The trump stays: the next off-suit card does not change it.
+  assert.ok(MK.play(g, 3, c('Tc')));
+  assert.deepEqual(MK.play(g, 0, c('2c')), { done: false, cut: false });
+  assert.deepEqual(MK.play(g, 1, c('3d')), { done: false, cut: false });
+  assert.deepEqual(MK.play(g, 2, c('Ts')), { done: true, winner: 2, cut: false }, 'the trump ten takes it');
+  assert.equal(g.hand.trump, 0);
+  assert.ok(MK.play(g, 2, c('4d'))); assert.ok(MK.play(g, 3, c('Td'))); assert.ok(MK.play(g, 0, c('Kd')));
+  assert.deepEqual(MK.play(g, 1, c('9s')), { done: true, winner: 1, cut: false });
+  // Two tens each, so the tricks decide: pair 1 has two of the three.
+  assert.deepEqual(g.result, { pair: 1, tens: [2, 2], tricks: [1, 2], mendikot: false });
+  assert.deepEqual([g.phase, g.wins, g.over, g.tens, g.tricks], ['scored', [0, 1], false, [0, 1, 2, 1], [0, 1, 1, 1]]);
+  assert.equal(MK.play(g, 1, c('9s')), null);
+});
+
+test('mendikot: whole games end when a pair has two deals, and all four tens to one pair is a mendikot', () => {
+  let mendikots = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const rnd = seeded(seed), g = MK.newGame(rnd);
+    let guard = 0;
+    while (!g.over) {
+      assert.ok(++guard < 400, 'the game ends');
+      if (g.phase === 'scored') MK.nextDeal(g);
+      while (g.phase === 'play') {
+        const can = T.legal(g.hand, g.hand.turn);
+        assert.ok(guard++ % 4 ? MK.play(g, g.hand.turn, can[Math.floor(rnd() * can.length)]) : MK.skip(g).res);
+      }
+      const r = g.result;
+      assert.equal(sum(r.tens), 4);
+      assert.equal(sum(r.tricks), 13);
+      assert.ok(r.tens[r.pair] > r.tens[1 - r.pair] || (r.tens[0] === 2 && r.tricks[r.pair] > r.tricks[1 - r.pair]), 'more tens, or with two each more tricks');
+      assert.equal(r.mendikot, r.tens[r.pair] === 4);
+      mendikots += r.mendikot;
+    }
+    assert.ok(g.deal <= 3 && g.wins[g.winner] === 2 && sum(g.wins) === g.deal);
+    assert.equal(sum(g.tens), 4 * g.deal);
+    assert.equal(MK.skip(g), null);
+  }
+  assert.ok(mendikots > 0, 'a mendikot turns up in 30 games');
 });
