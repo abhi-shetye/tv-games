@@ -418,6 +418,8 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .tv-results.few .score thead th { padding-top: 0; padding-bottom: var(--s2); font-size: .9375rem; }
 .tv-results.few .score td, .tv-results.few .score .name { font-size: 1.75rem; }
 .tv-results.few .score .token { width: 4rem; height: 4rem; }
+/* Eight players: the last count on one sheet. Smaller pieces make the rows short enough for all eight to fit the TV. */
+.tv-results:not(.many) .score tbody:has(tr:nth-child(8)) .token { width: 2.5rem; height: 2.5rem; }
 /* Nine players and more: a short winner's line, and under it the sheet in two halves. */
 .tv-results.many { max-width: none; gap: var(--s3); }
 .tv-results.many .winner { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "champs win meta" "champs title status"; align-items: center; column-gap: var(--s4); row-gap: 0; }
