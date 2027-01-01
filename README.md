@@ -53,8 +53,8 @@ Party. Sports and Teams are the team games; Sports has the ones that come from a
 | Bumper Arena | Action | 2 to 8 | Shove the others off a shrinking island. Last one standing takes the round. |
 | Snake Arena | Action | 2 to 10 | Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round. |
 | Light Trails | Action | 2 to 8 | Your line never goes away. Box the others in; touch a line and you are out. |
-| Tank Battle | Action | 2 to 8 | Tanks in a maze. Shots bounce off the walls, and one hit knocks you out. |
-| Bomb Maze | Action | 2 to 4 | Blow up crates, find longer blasts, and box the others in. The last one standing wins the round. |
+| Tank Battle | Action | 2 to 8 | Tanks in a maze. A shot bounces once off a wall, and one hit knocks you out. |
+| Bomb Maze | Action | 2 to 8 | Blow up crates, find longer blasts, and box the others in. The last one standing wins the round. |
 | Four Walls | Action | 2 to 4 | Guard your wall with a paddle. Let the ball through and you lose a life. The last wall standing wins. |
 | Rock Fall | Action | 2 to 10 | Rocks rain down, faster and faster. Dodge them. The last one standing takes the round. |
 | Tag | Action | 3 to 16 | Three kinds of tag in one game: pass the hot coal, catch everyone, then freeze and thaw. |
@@ -404,12 +404,18 @@ House rules worth knowing:
 - **Light Trails in teams**: Every line still kills, a team-mate's too. The round ends when one team
   has nobody left drawing; after 90 seconds the team with more left takes it, and with as many on both sides
   the round is shared.
-- **Tank Battle in teams**: A shot passes through the tank that fired it and through its team-mates'
-  tanks. The round ends when one team is left; after 75 seconds the team with more tanks takes it, and with as
-  many they share it.
-- **Bomb Maze in teams**: A blast still takes out everyone it reaches, team-mates too. The round ends
-  when one team has nobody standing; after 120 seconds the team with more standing takes it, and with as many
-  on both sides the round is shared. With four players the two of a team start in opposite corners.
+- **Tank Battle**: A shot bounces once and is gone at the second wall it meets. The gun holds 4 shots and
+  fills again after 1.5 seconds without a shot; the phone shows how many are left. The host has a **Friendly
+  fire** switch under the game on their phone, off at first. Off: your own shot passes through your tank, and
+  in teams through your team-mates' tanks too. On: your own shot can hit you, and in teams your team-mates.
+  In teams the round ends when one team is left; after 75 seconds the team with more tanks takes it, and with
+  as many they share it.
+- **Bomb Maze**: 2 to 4 players have a grid of 13 by 9 and a corner each. 5 to 8 players have a grid of 21 by
+  13, where the middle of each edge is a start too, and a round may then take 150 seconds, not 120. Between
+  two squares you can turn back at once. In teams a blast still takes out everyone it reaches, team-mates too.
+  The round ends when one team has nobody standing; after the time limit the team with more standing takes
+  it, and with as many on both sides the round is shared. With four players the two of a team start in
+  opposite corners; with eight the Cream team has the corners and the Red team the edges between them.
 - **Chalk Circuit in teams**: The racing is the same, and a team's cup points are the average of its
   drivers' points, so uneven teams are fair. The team with more cup points wins the cup; equal points share
   it.
@@ -422,12 +428,31 @@ In the games with a stick and a button (Bumper Arena, Tank Battle, Bomb Maze) th
 with the button on the right. "Move the stick to the right" swaps them, and the phone remembers
 the choice. A phone held sideways gets the stick at one end of the screen and the button at the other.
 
+Held sideways, the game has the whole phone. The site's top bar is gone, and in a game with pads the pads
+fill the screen from edge to edge: the game's name is out of sight, and the host's menu sits over the words
+between the thumbs. "Full screen" (the four corners) also takes the browser's own bars away, where the
+browser can do that: Chrome on Android can, Safari on an iPhone cannot, so an iPhone shows no such button.
+A lost link still shows, at the top, in place of those buttons.
+
 The stick is made for a player who looks at the TV, not at the phone: its middle is wherever the thumb lands,
-and it follows a thumb that goes past full tilt, so the way back is always short. The games on a grid (Snake
-Arena, Light Trails, Bomb Maze) have a swipe pad in its place: a short swipe is a turn, and the next swipe
-starts where the thumb is, without lifting it. A tap on one side of the pad turns that way too. Snake Arena
-and Light Trails keep two quick turns in line, so a turn round a corner is never lost. In Bomb Maze you walk
-while the thumb is down and stand when it lifts.
+and it follows a thumb that goes past full tilt, so the way back is always short. In the games with a stick and
+a button or a stick alone, the piece is at full speed at about 60% of full tilt, so a short move of the thumb
+is enough. (Chalk Circuit keeps the whole range for steering.)
+
+The games on a grid (Snake Arena, Light Trails, Cat and Mice, Bomb Maze) have a pad with four ways in place of
+the stick, in two styles. "Steer with swipes" or "Steer with arrows" under the pad changes the style, and the
+phone remembers it.
+
+- **Arrows** (the pad starts like this): the pad is four zones that meet in its middle. The zone under the
+  thumb is the way to go from the moment the thumb lands, and sliding to another zone turns.
+- **Swipes**: it does not matter where the thumb is. A short swipe is a turn, and the next swipe starts where
+  the thumb is, without lifting it. A tap on one side of the pad turns that way too.
+
+Snake Arena and Light Trails keep two quick turns in line, so a turn round a corner is never lost. In Bomb Maze
+you walk while the thumb is down and stand when it lifts.
+
+The discs of Bumper Arena, Hold the Hill and Guard the King slide, because a bump has to send them somewhere.
+They answer the stick in about 0.2 seconds; for half a second after a bump or a dash they slide freely.
 
 ### If the controls feel late
 
@@ -435,6 +460,9 @@ while the thumb is down and stand when it lifts.
   processing, and that is more than everything this site adds together.
 - The lobby shows a number in ms beside every player: the time a message takes to the TV and back. On good
   Wi-Fi it is under 20. If it is high or jumps about, move the phone or the TV to the 5 GHz band of the router.
+- Open the board as `tv.html?lag` to see those numbers during a game too, with the frames the TV draws a
+  second, in the bottom left corner. Near 60 frames (50 on some TVs) is good. A TV that stays under 40 is the
+  slow part, not the Wi-Fi: the action games then draw with fewer pixels by themselves, a step at a time.
 - Stick and touchpad moves go to the TV 60 times a second on a channel that has no queue: a packet that comes
   late is dropped and never holds up the newer ones behind it. Buttons, cards and moves on a board use the
   ordered channel, where nothing is lost.
@@ -601,7 +629,9 @@ Most of a new game is already in the kit. A board game starts from `tvTable` in 
 a status line and the player list). An action game starts from `rounds` in `kit/stage.js` (the canvas, the
 3-2-1 count, rounds and points) with `gamepad` or `buttonpad` from `kit/gamepad.js` on the phone; `kit/field.js`
 moves the pieces of a game with a stick (`body`, `steer`, `walk`, `keepIn`, `touching`, `apart`). A game on a
-grid passes `four: true` to `gamepad` for the swipe pad (and `hold: true` when lifting the thumb means stop). A
+grid passes `four: true` to `gamepad` for the pad with four ways (and `hold: true` when lifting the thumb
+means stop). A house rule the host can turn on is one entry in the game's `switches` in `games/index.js`; the
+game reads it from `ctx.opts`. A
 card game uses `kit/cards.js`, a trick-taking one also `kit/tricks.js` (the rules of a trick) and
 `kit/tricktable.js` (the trick on the TV, the hand on a phone), and a dice game `kit/die.js`. The smallest examples to copy are `games/tap-sprint` and `games/four-row`.
 
@@ -612,8 +642,8 @@ index.html   landing page        tv.html   the board        play.html   the cont
 kit/net.js     links between phones and TV (PeerJS), with a second channel that has no queue for stick input
 kit/room.js    seats, host, who plays, tally, input checks (pure logic, tested)
 kit/tv.js      the board page    kit/phone.js   the controller page
-kit/pads.js    ready-made phone inputs: stick, swipe pad, touchpad, button, hold button, drawing pad
-kit/gamepad.js a stick or a swipe pad with a button (or buttons alone), with the left or right switch and the sideways layout
+kit/pads.js    ready-made phone inputs: stick, pad with four ways (arrows or swipes), touchpad, button, hold button, drawing pad
+kit/gamepad.js a stick or a four-way pad with a button (or buttons alone), with the left or right switch and the sideways layout
 kit/board.js   the TV layout of a board game, and boards made of squares
 kit/stage.js   the TV canvas of an action game: the loop, rounds and points
 kit/teams.js   the two teams: names, sides, rankings    kit/field.js   pieces that walk on an open floor

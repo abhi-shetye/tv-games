@@ -97,6 +97,13 @@ test('bomb maze in teams: with four players the two of a team start in opposite 
     assert.equal(new Set(corners(s).map(String)).size, sides.length, `${sides}: a corner each`);
     for (const p of s.players) assert.equal(s.cells[p.y * BM.COLS + p.x], BM.FREE);
   }
+  // eight players on the big grid: the Cream team has the corners and the Red team the edges between them
+  const [W, H] = BM.BIG, isCorner = ([x, y]) => (x === 0 || x === W - 1) && (y === 0 || y === H - 1);
+  for (const sides of [[0, 0, 0, 0, 1, 1, 1, 1], [0, 1, 0, 1, 0, 1, 0, 1], [1, 1, 0, 1, 0, 0, 1, 0]]) {
+    const at = corners(BM.newRound(8, seeded(3), sides));
+    assert.equal(new Set(at.map(String)).size, 8, 'a start each');
+    at.forEach((spot, who) => assert.equal(isCorner(spot), sides[who] === 0, `${sides}: player ${who} at ${spot}`));
+  }
 });
 
 test('bomb maze in teams: a blast takes out a team-mate too, and the team that is left takes the round', () => {
@@ -116,9 +123,9 @@ test('bomb maze in teams: a blast takes out a team-mate too, and the team that i
 });
 
 test('bomb maze in teams: whole games with random swipes and bombs end by themselves, with everyone in the order', () => {
-  const rnd = seeded(52), LIMIT = 120; // seconds, as on the TV
-  for (const sides of splits(4)) {
-    const n = sides.length;
+  const rnd = seeded(52);
+  for (const sides of [...splits(4), ...splits(8), [0, 0, 1, 1, 1]]) {
+    const n = sides.length, LIMIT = n > 4 ? 150 : 120; // seconds, as on the TV
     wholeGame(n, 3, () => {
       const s = BM.newRound(n, rnd, sides);
       for (let step = 0; step <= LIMIT * 60; step++) {

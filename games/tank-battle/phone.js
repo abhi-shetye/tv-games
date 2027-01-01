@@ -10,8 +10,10 @@ export default function start(ctx) {
     if (v.buzz) ctx.buzz(v.buzz);
     pad.off(v.phase === 'play' && !v.alive);
     const team = v.side == null ? '' : `${teamLine(v.side, v.mates)} `;
+    const gun = v.left ? `${v.left} of ${v.mag} shots.` : 'Reloading.';
+    const rule = v.ff ? ` and can hit you${team && ' and your team'}` : team && ' and pass through your own team';
     pad.say.textContent = v.phase === 'count' ? `${team}Round ${v.round} of ${v.of}. Find your tank.`
-      : v.phase === 'play' ? (v.alive ? `Drive with the stick. Your tank fires the way it points; shots bounce.${team && ' They pass through your own team.'}` : 'You are out this round.')
+      : v.phase === 'play' ? (v.alive ? `${gun} Your tank fires the way it points. Shots bounce once${rule}.` : 'You are out this round.')
         : `${v.took} won that round. You have ${v.pts} ${v.pts === 1 ? 'point' : 'points'}.`;
   });
 

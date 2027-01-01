@@ -60,6 +60,12 @@ test('tank battle in teams: a shot passes through its own side and takes out the
   assert.deepEqual(until(back, 400), [], 'your own shot cannot take you or your team-mate out');
   assert.equal(back.shots.length, 0, 'it flew its whole life');
 
+  const fire = TK.newRound(3, 9, 5, seeded(3), [0, 0, 1], true); // the host turned friendly fire on
+  fire.maze.rects.length = 4;
+  Object.assign(fire.tanks[0], { x: 1, y: 0.5, a: 0 }); Object.assign(fire.tanks[1], { x: 3, y: 0.5 }); Object.assign(fire.tanks[2], { x: 7, y: 0.5 });
+  TK.fire(fire, 0);
+  assert.deepEqual(until(fire, 300), [1], 'with friendly fire the team-mate in the way is hit');
+
   const foes = hall(); // the red tank fires back down the same line: the nearer cream tank is hit
   Object.assign(foes.tanks[0], { x: 1, y: 0.5 }); Object.assign(foes.tanks[1], { x: 3, y: 0.5 }); Object.assign(foes.tanks[2], { x: 7, y: 0.5, a: Math.PI });
   TK.fire(foes, 2);

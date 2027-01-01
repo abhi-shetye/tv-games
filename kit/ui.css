@@ -178,6 +178,10 @@ input.code { min-height: 4rem; font-family: var(--display); font-size: 1.75rem; 
 .pick-list .why { color: var(--soft); }
 .pick-list .note { font-weight: 700; }
 .pick-list .btn { width: 100%; }
+/* A house rule the host can turn on for one game: a tick box with its name and what it does. */
+.switch { display: flex; align-items: flex-start; gap: var(--s2); min-height: 3rem; padding: var(--s1) 0; cursor: pointer; }
+.switch input { flex: none; width: 1.5rem; height: 1.5rem; margin: .125rem 0 0; border-radius: .25rem; box-shadow: 0 0 0 .125rem var(--line); accent-color: var(--lead); } /* the ring: the browser's own edge is too faint on the dark page */
+.switch strong, .switch .fine { display: block; }
 
 /* Who you are: one row at the top of the lobby, which opens to change the name or the piece. */
 .me { border-top: .0625rem solid var(--hair); border-bottom: .0625rem solid var(--hair); }
@@ -246,6 +250,8 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .game-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; min-height: 3rem; }
 .game-top h1 { font-family: var(--body); font-weight: 700; }
 .game-root { margin-top: var(--s3); }
+.game-top .full { display: none; gap: var(--s2); } /* "Full screen": only on a phone held sideways, see below */
+.game-top .full::before { content: ""; flex: none; width: 1.25rem; height: 1.25rem; background: currentColor; -webkit-mask: var(--corners) center / contain no-repeat; mask: var(--corners) center / contain no-repeat; --corners: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E"); } /* four corners, the sign for full screen */
 
 /* Bumper Arena on the phone: the line that says where you stand, the stick and the dash side by side, and the
    switch that puts the stick under the other thumb (.flip: stick on the right). */
@@ -254,9 +260,11 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .arena-pads.flip { grid-template-columns: 2fr 3fr; grid-template-areas: "say say" "dash stick" "side side"; }
 .arena-pads .arena-say { grid-area: say; }
 .arena-pads .stick { grid-area: stick; }
-.arena-pads .side { grid-area: side; min-height: 3rem; }
+.arena-pads .side { grid-area: side; display: flex; gap: var(--s2); } /* the switches under the pads: which thumb, and on a grid which style of pad */
+.arena-pads .side .btn { flex: 1 1 0; min-width: 0; min-height: 3rem; }
 /* A game with a stick and no button: the stick has the whole pad. */
 .arena-pads.solo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "say" "stick"; }
+.arena-pads.solo.opt { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "say" "stick" "side"; } /* .opt: a pad with a switch of its own */
 .arena-pads.out .stick, .arena-pads.out .dash { opacity: .45; }
 .arena-pads.out .stick .hint { visibility: hidden; } /* nothing to steer while you are out */
 .stick { position: relative; border: .125rem dashed var(--line); border-radius: 1rem; background: var(--panel); touch-action: none; overflow: hidden; }
@@ -272,6 +280,15 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .dpad .way.left { left: 13%; top: 50%; transform: translateY(-50%) rotate(-135deg); }
 .dpad[data-way="up"] .way.up, .dpad[data-way="right"] .way.right, .dpad[data-way="down"] .way.down, .dpad[data-way="left"] .way.left { border-color: var(--text); border-width: .375rem .375rem 0 0; }
 .dpad .knob { width: 3.5rem; height: 3.5rem; margin: -1.75rem 0 0 -1.75rem; transition: transform .08s; }
+/* Arrows: four zones that meet in the middle. The two hairlines are the pad's diagonals, where one zone ends and
+   the next begins; the edge is solid, because here it matters where the thumb lands. */
+.dpad.arrows { border-style: solid; background:
+  linear-gradient(to top right, transparent calc(50% - .0625rem), var(--line) calc(50% - .0625rem), var(--line) calc(50% + .0625rem), transparent calc(50% + .0625rem)),
+  linear-gradient(to bottom right, transparent calc(50% - .0625rem), var(--line) calc(50% - .0625rem), var(--line) calc(50% + .0625rem), transparent calc(50% + .0625rem)),
+  var(--panel); }
+.dpad.arrows .way { width: 1.75rem; height: 1.75rem; border-color: var(--soft); }
+.dpad.arrows .hint { left: 50%; right: auto; transform: translateX(-50%); padding: 0 var(--s1); border-radius: .25rem; background: var(--panel); white-space: nowrap; } /* a patch of the pad's ground, so the hairlines do not run through the words */
+.dpad.arrows[data-way="up"] .way.up, .dpad.arrows[data-way="right"] .way.right, .dpad.arrows[data-way="down"] .way.down, .dpad.arrows[data-way="left"] .way.left { border-color: var(--text); }
 .dpad[data-way="up"] .knob { transform: translateY(-1rem); }
 .dpad[data-way="right"] .knob { transform: translateX(1rem); }
 .dpad[data-way="down"] .knob { transform: translateY(1rem); }
@@ -301,17 +318,43 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 /* A phone held sideways while a game is on: less air above and below, and the pads run the whole width with
    a zone under each thumb and the words between them. */
 @media (orientation: landscape) and (max-height: 30rem) {
-  body.playing { --chrome: 8.25rem; }
+  body.playing { --chrome: 5.1875rem; } /* the page's padding and the game's top line; the site's bar is hidden below */
   body.playing .page { padding-top: var(--s2); padding-bottom: var(--s2); }
   /* The host menu as wide as the game's top line, its buttons side by side: a column of them is taller than the phone. */
   .game-top { position: relative; }
   .game-top .host-menu { position: static; }
   .game-top .host-menu .menu { left: 0; width: auto; max-width: none; flex-direction: row; flex-wrap: wrap; }
   .game-top .host-menu .menu .hand { flex-basis: 100%; }
+  /* Sideways, the game has the screen. The site's bar is gone; only a lost link still shows, on top. */
+  body.playing .bar { position: fixed; inset: 0 0 auto; z-index: 8; min-height: 0; padding: 0; border: 0; justify-content: center; pointer-events: none; }
+  body.playing .bar .wordmark, body.playing .bar .conn:not(.bad) { display: none; }
+  body.playing .bar .conn.bad { margin: var(--s2); padding: var(--s1) var(--s3); border-radius: .5rem; background: var(--panel); box-shadow: 0 0 0 .125rem var(--accent); }
+  body:has(.bar .conn.bad) .page:has(.arena-pads, .race-pads) .game-top > :not(h1) { visibility: hidden; } /* the note takes their place: nothing up there works without the link */
+  .game-top .full:not([hidden]) { display: inline-flex; }
+  /* A game played with pads: the pads are the whole page, from edge to edge. The game's name is out of sight
+     (a screen reader still reads it), and the host's menu and "Full screen" sit over the words between the
+     thumbs, which start lower to make room for them. */
+  .page:has(.arena-pads, .race-pads) { --chrome: 1rem; position: relative; }
+  .page:has(.arena-pads, .race-pads) .game-top { position: absolute; top: var(--s2); left: calc(50% - 50vw + 1rem); z-index: 6; width: calc(100vw - 2rem); min-height: 0; margin: 0; flex-wrap: nowrap; justify-content: center; gap: var(--s2); pointer-events: none; } /* as wide as the pads; a touch beside its buttons goes through to the pad under it */
+  .page:has(.arena-pads, .race-pads) .game-top > * { pointer-events: auto; }
+  .page:has(.arena-pads.solo) .game-top { padding-left: calc((100vw - 2rem - var(--s2)) * 1.6 / 2.6 + var(--s2)); } /* one pad: the words are the right column, see .arena-pads.solo below */
+  .page:has(.arena-pads, .race-pads) .game-top h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .page:has(.arena-pads, .race-pads) .game-top .host-menu .menu { position: fixed; top: 4rem; left: 1rem; right: 1rem; max-height: calc(100vh - 4.5rem); max-height: calc(100dvh - 4.5rem); overflow-y: auto; }
+  .page:has(.arena-pads, .race-pads) .game-root { margin-top: 0; }
+  .page:has(.game-top :is(.host-menu, .full:not([hidden]))) :is(.arena-pads .arena-say, .race-me) { padding-top: 3.5rem; }
+  /* The host has two things up there. They must stay inside the middle column (11rem at the least, below),
+     so "Full screen" is its sign alone and the menu's label sits closer to its edge. */
+  .page:has(.arena-pads, .race-pads):has(.host-menu) .game-top .full { width: 3rem; padding: 0; }
+  .page:has(.arena-pads, .race-pads):has(.host-menu) .game-top .full span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .page:has(.arena-pads, .race-pads) .game-top .host-menu > summary { padding: 0 var(--s2); }
+  .arena-pads .arena-say { font-size: 1.0625rem; line-height: 1.35; } /* a narrow column: smaller words, so a long line still ends above the switches */
   .arena-pads, .race-pads { gap: var(--s2); width: calc(100vw - 2rem); margin-left: calc(50% - 50vw + 1rem); height: calc(100vh - var(--chrome, 12.75rem)); height: calc(100dvh - var(--chrome, 12.75rem)); min-height: 9rem; }
-  .arena-pads, .arena-pads.flip { grid-template-columns: minmax(0, 1fr) minmax(10rem, .9fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stick say dash" "stick side dash"; }
+  .arena-pads, .arena-pads.flip { grid-template-columns: minmax(0, 1fr) minmax(11rem, .9fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stick say dash" "stick side dash"; }
   .arena-pads.flip { grid-template-areas: "dash say stick" "dash side stick"; }
   .arena-pads.solo { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "stick say"; }
+  .arena-pads.solo.opt { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stick say" "stick side"; }
+  .arena-pads.opt:not(.solo) { grid-template-columns: minmax(0, .8fr) minmax(12rem, 1.2fr) minmax(0, .8fr); } /* two switches side by side need a wider middle, or they push the words out */
+  .arena-pads .side .btn { padding: var(--s1) var(--s2); } /* a narrow switch: less edge, so its label takes fewer lines */
   .race-pads { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, .5fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "left me me right" "left use mode right"; }
   .race-me { align-items: flex-start; gap: var(--s2); }
   .race-me .token { width: 2.25rem; height: 2.25rem; }
@@ -444,6 +487,8 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .tv-results.many .score .won { width: 4.5rem; }
 
 .tv-game { position: relative; }
+/* tv.html?lag: frames a second and every phone's link time, in the corner, over whatever the TV shows. */
+.lagline { position: fixed; left: var(--s2); bottom: var(--s2); z-index: 9; margin: 0; padding: var(--s1) var(--s2); border-radius: .25rem; background: #1c1a16; color: #f6efdd; font-size: .9375rem; }
 
 /* Bumper Arena on the TV. */
 .arena { display: grid; gap: var(--s3); }

@@ -959,7 +959,7 @@ test('air hockey: the puck bounces off the boards, goes in through the goal mout
 
 // ---------- Tank Battle ----------
 
-test('tank battle: every square of a maze can be reached, walls stop tanks, shots bounce and one hit is enough', () => {
+test('tank battle: every square of a maze can be reached, walls stop tanks, shots bounce once and one hit is enough', () => {
   const rnd = seeded(8);
   for (let k = 0; k < 40; k++) {
     const m = TK.newMaze(11, 6, rnd), seen = new Set(['0,0']), todo = [[0, 0]];
@@ -995,20 +995,57 @@ test('tank battle: every square of a maze can be reached, walls stop tanks, shot
   Object.assign(a, { x: 4.5, y: 2.5, a: Math.PI / 2 }); s.shots = []; s.t += 1; // straight down: it bounces off the bottom wall and comes back
   TK.fire(s, 0);
   died = [];
+  let bounces = 0;
+  for (let k = 0; k < 200 && s.shots.length; k++) { const out = TK.step(s, 1 / 60); died.push(...out.died); bounces += out.bounced ? 1 : 0; }
+  assert.deepEqual(died, [], 'friendly fire is off: your own shot passes through you');
+  assert.equal(bounces, 2, 'one bounce, and the shot is gone at the second wall');
+  assert.ok(s.t - a.firedAt < 2, 'long before its five seconds are up');
+  s.friendly = true; s.t += 1; // the host turned friendly fire on
+  TK.fire(s, 0);
   for (let k = 0; k < 200 && !died.length; k++) died = TK.step(s, 1 / 60).died;
-  assert.deepEqual(died, [0], 'your own shot can take you out');
+  assert.deepEqual(died, [0], 'now your own shot can take you out');
   assert.equal(TK.drive(s, 0, 'x', 0), false);
+});
+
+test('tank battle: a corner is one bounce, and the gun holds four shots and fills again after a rest', () => {
+  const s = TK.newRound(2, 9, 5, seeded(8)), [a, b] = s.tanks;
+  s.maze.rects.length = 4; // an empty hall
+  Object.assign(a, { x: 1, y: 1, a: -Math.PI * 3 / 4 }); Object.assign(b, { x: 8, y: 4 }); // aimed into the top left corner
+  assert.equal(TK.fire(s, 0), true);
+  let met = 0;
+  for (let k = 0; k < 30; k++) met += TK.step(s, 1 / 60).bounced ? 1 : 0;
+  assert.equal(met, 1, 'it met both walls of the corner in one step');
+  assert.equal(s.shots.length, 1, 'and is still flying: that was its one bounce');
+  assert.ok(s.shots[0].vx > 0 && s.shots[0].vy > 0, 'back the way it came');
+  assert.equal(a.ammo, TK.MAG - 1);
+  let fired = 1;
+  for (let k = 0; k < 120; k++) { fired += TK.fire(s, 0) ? 1 : 0; TK.step(s, 1 / 60); } // the button held down for two seconds
+  assert.equal(fired, TK.MAG, 'four shots and the gun is empty');
+  assert.equal(TK.fire(s, 0), false);
+  const loaded = [];
+  for (let k = 0; k < 100; k++) loaded.push(...TK.step(s, 1 / 60).loaded);
+  assert.deepEqual(loaded, [0], 'a second and a half without a shot fills it, and the TV is told once');
+  assert.equal(a.ammo, TK.MAG);
+  assert.equal(TK.fire(s, 0), true);
+  for (let k = 0; k < 100; k++) TK.step(s, 1 / 60);
+  assert.equal(a.ammo, TK.MAG, 'a gun that is not empty fills after the same rest');
 });
 
 // ---------- Bomb Maze ----------
 
 test('bomb maze: free corners, walking square by square, blasts that stop at pillars and crates, chains and finds', () => {
   const rnd = seeded(15);
-  for (let k = 0; k < 20; k++) {
-    const s = BM.newRound(4, rnd);
+  for (let k = 0; k < 40; k++) {
+    const n = 2 + (k % 7), s = BM.newRound(n, rnd), cell = (x, y) => (x < 0 || y < 0 || x >= s.cols || y >= s.rows ? BM.PILLAR : s.cells[y * s.cols + x]);
+    assert.deepEqual([s.cols, s.rows], n > 4 ? BM.BIG : [BM.COLS, BM.ROWS], 'five players and more get the big grid');
+    assert.equal(new Set(s.players.map((p) => `${p.x},${p.y}`)).size, n, 'a start each');
     for (const p of s.players) {
-      assert.equal(s.cells[p.y * BM.COLS + p.x], BM.FREE);
-      assert.ok(BM.DIRS.filter(([dx, dy]) => s.cells[(p.y + dy) * BM.COLS + p.x + dx] === BM.FREE).length >= 2, 'room to hide from your first bomb');
+      assert.ok(p.x === 0 || p.y === 0 || p.x === s.cols - 1 || p.y === s.rows - 1, 'everyone starts at the edge');
+      assert.equal(cell(p.x, p.y), BM.FREE);
+      const beside = BM.DIRS.map(([dx, dy]) => [p.x + dx, p.y + dy]).filter(([x, y]) => cell(x, y) === BM.FREE);
+      // Room to hide from your first bomb: two free squares beside the start that are not in one line with it,
+      // so a bomb on the first is out of sight from the second.
+      assert.ok(beside.some(([x]) => x !== p.x) && beside.some(([, y]) => y !== p.y), `${n} players: ${p.x},${p.y} has a way round a corner`);
     }
     assert.ok([...s.hidden.keys()].every((i) => s.cells[i] === BM.CRATE), 'finds lie under crates');
   }
@@ -1051,6 +1088,24 @@ test('bomb maze: free corners, walking square by square, blasts that stop at pil
   BM.walk(s, 0, 1); BM.walk(s, 0, -1);
   for (let k = 0; k < 40; k++) BM.step(s, 1 / 60);
   assert.equal(a.px, 3, 'one square for one flick');
+  // between two squares a player turns back at once, and does not walk on to the next square first
+  BM.walk(s, 0, 1);
+  for (let k = 0; k < 6; k++) BM.step(s, 1 / 60);
+  assert.ok(a.px > 3.3 && a.px < 3.6, 'on the way from 3 to 4');
+  BM.walk(s, 0, 3);
+  BM.step(s, 1 / 60);
+  assert.ok(a.px < 3.45, 'the very next step goes back');
+  for (let k = 0; k < 6; k++) BM.step(s, 1 / 60);
+  assert.ok(a.px < 3, 'and on past the square it came from, while the thumb is down');
+  BM.walk(s, 0, -1);
+  for (let k = 0; k < 30; k++) BM.step(s, 1 / 60);
+  Object.assign(a, { x: 6, y: 0, px: 6, py: 0, to: null });
+  BM.walk(s, 0, 1);
+  for (let k = 0; k < 4; k++) BM.step(s, 1 / 60);
+  assert.equal(BM.drop(s, 0), true, 'a bomb on the square just left');
+  BM.walk(s, 0, 3);
+  for (let k = 0; k < 20; k++) BM.step(s, 1 / 60);
+  assert.equal(a.px, 7, 'no way back onto the bomb: on to the next square, where the bomb is in the way');
 });
 
 // ---------- Carrom ----------

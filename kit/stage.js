@@ -9,11 +9,24 @@ export const CREAM = '#f6efdd', INK = '#1c1a16', VERMILION = '#c8391f', PRINT = 
 export const HOT = '#f0745a'; // the accent as it is on the felt (--accent on the TV, in kit/ui.css)
 export const FONT = '"Alfa Slab One", Georgia, serif';
 
+// Canvas pixels for one CSS pixel, at most. loop() lowers it on a screen that cannot keep up.
+let sharp = 1.5;
+
 // step() runs 60 times a second whatever the screen's frame rate; draw() runs once a frame. Returns stop().
+// A TV that draws under 40 frames a second for two seconds running gets a canvas with fewer pixels: one step
+// less each time, down to one canvas pixel for one CSS pixel. A late picture is worse than a soft one.
+// ponytail: a 30 Hz screen ends at 1 too, without a gain; compare the rate before and after a step if that shows.
 export function loop(step, draw) {
-  let raf = 0, last = performance.now(), owed = 0, stopped = false;
+  let raf = 0, last = performance.now(), owed = 0, stopped = false, frames = 0, since = last, slow = 0;
   function frame(now) {
     if (stopped) return;
+    if (now - last > 250) { frames = 0; since = now; slow = 0; } // the page stood still (a hidden tab): that is not a slow TV
+    else if (++frames && now - since >= 1000) {
+      slow = frames < 40 ? slow + 1 : 0;
+      if (slow >= 2 && sharp > 1) { sharp -= 0.25; slow = 0; }
+      frames = 0;
+      since = now;
+    }
     owed += Math.min(0.1, Math.max(0, now - last) / 1000); // a stalled tab does not come back with a burst
     last = now;
     while (owed >= STEP && !stopped) { step(); owed -= STEP; }
@@ -23,10 +36,11 @@ export function loop(step, draw) {
   return () => { stopped = true; cancelAnimationFrame(raf); };
 }
 
-// Match the canvas's pixels to its size on screen. The pixel ratio is capped at 1.5 to spare the TV's chip.
+// Match the canvas's pixels to its size on screen. The pixel ratio is capped at 1.5 to spare the TV's chip, and
+// lower on a TV that draws slowly (see loop).
 // Returns [width, height] in canvas pixels.
 export function fit(canvas) {
-  const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const ratio = Math.min(window.devicePixelRatio || 1, sharp);
   const w = Math.max(1, Math.round(canvas.clientWidth * ratio)), hgt = Math.max(1, Math.round(canvas.clientHeight * ratio));
   if (canvas.width !== w || canvas.height !== hgt) { canvas.width = w; canvas.height = hgt; }
   return [w, hgt];

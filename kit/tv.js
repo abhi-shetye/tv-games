@@ -126,7 +126,7 @@ function handle(seat, msg) {
 function hostCmd(msg) {
   const target = R.seatOf(room, msg.id);
   switch (msg.cmd) {
-    case 'start': startGame(msg.game, msg.teams === true); break;
+    case 'start': startGame(msg.game, msg.teams === true, msg.opts); break;
     case 'quit': if (room.phase !== 'lobby') toLobby(); break;
     case 'skip': // turn games offer skip(), for a player who has wandered off
       if (room.phase === 'playing') { try { game?.skip?.(); } catch (err) { console.error(err); } }
@@ -169,17 +169,20 @@ function pushRoom() {
 
 // asTeams: the host chose "Play in teams" for a game that can be played both ways (teams: 'either' in games/index.js).
 // A game that is always a team game has teams: true. In teams, the game gets ctx.sides (see kit/teams.js).
-async function startGame(gameId, asTeams) {
+// asked: the switches the host ticked for this game (switches in games/index.js). The game gets one true or false
+// for each of its switches as ctx.opts, whatever the phone sent.
+async function startGame(gameId, asTeams, asked) {
   const info = GAMES.find((g) => g.id === gameId);
   if (!info || starting || room.phase === 'playing') return;
   const ids = R.pickPlayers(room, info);
   if (ids.length < info.min) return;
   const teams = info.teams === true || (info.teams === 'either' && asTeams);
   const sides = teams ? fairSides(ids.map((id) => R.seatOf(room, id).team)) : null;
+  const opts = Object.fromEntries((info.switches ?? []).map((sw) => [sw.id, asked?.[sw.id] === true]));
   starting = true;
   try {
     const mod = await import(`../games/${info.id}/tv.js`);
-    Object.assign(room, { phase: 'playing', gameId: info.id, run: room.run + 1, playing: ids, teams, sides: sides && Object.fromEntries(ids.map((id, i) => [id, sides[i]])), results: null, stats: null, took: 0 }); // sides stay for the results
+    Object.assign(room, { phase: 'playing', gameId: info.id, run: room.run + 1, playing: ids, teams, sides: sides && Object.fromEntries(ids.map((id, i) => [id, sides[i]])), opts, results: null, stats: null, took: 0 }); // sides stay for the results
     R.seated(room, ids);
     began = Date.now();
     $('game').replaceChildren();
@@ -191,6 +194,7 @@ async function startGame(gameId, asTeams) {
         return { id, name: s.name, token: s.token, get away() { return s.away; } };
       }),
       sides,
+      opts,
       sound,
       send(id, msg) { if (ids.includes(id)) links.get(id)?.send({ t: 'game', d: msg }); },
       broadcast(msg) { for (const id of ids) links.get(id)?.send({ t: 'game', d: msg }); },
@@ -444,3 +448,20 @@ addEventListener('keydown', soundOn);
 setInterval(() => { if (R.sweep(room, Date.now())) pushRoom(); }, 1000);
 const saved = loadSaved();
 open(saved ? saved.code : makeCode(), saved ? 6 : 0, saved);
+
+// tv.html?lag: a line in the corner with the frames this page draws a second and the time a message takes from
+// each phone to the TV and back. When the controls feel late it tells a slow TV from slow Wi-Fi.
+if (new URLSearchParams(location.search).has('lag')) {
+  const line = document.body.appendChild(h('p', { class: 'lagline', 'aria-hidden': 'true' })); // it changes every second: not for a screen reader
+  let frames = 0, since = performance.now();
+  requestAnimationFrame(function count(now) {
+    frames++;
+    if (now - since >= 1000) {
+      const links = room.seats.filter((s) => !s.away && s.rtt != null).map((s) => `${s.name} ${s.rtt} ms`);
+      line.textContent = [`${Math.round((frames * 1000) / (now - since))} frames a second`, ...links].join(' \u00b7 ');
+      frames = 0;
+      since = now;
+    }
+    requestAnimationFrame(count);
+  });
+}

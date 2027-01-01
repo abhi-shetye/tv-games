@@ -1,10 +1,10 @@
-// Snake Arena on a phone (and, through pad(), Light Trails): a swipe pad. Swipe the way you want to go.
+// Snake Arena on a phone (and, through pad(), Light Trails): the pad with four ways, arrows or swipes.
 import { gamepad } from '../../kit/gamepad.js';
 import { teamLine } from '../../kit/teams.js';
 
 // words: { play, out, hint }
 export function pad(ctx, words) {
-  const ui = gamepad(ctx, { hint: words.hint, four: true }, (d) => ctx.send({ d })); // every swipe is a turn: the TV keeps two in line
+  const ui = gamepad(ctx, { hint: words.hint, four: true }, (d) => ctx.send({ d })); // every press or swipe is a turn: the TV keeps two in line
 
   ctx.onMessage((v) => {
     if (!v || typeof v !== 'object') return;
@@ -18,4 +18,4 @@ export function pad(ctx, words) {
   return { stop() { ui.destroy(); } };
 }
 
-export default (ctx) => pad(ctx, { hint: 'Swipe the way to go', play: 'Swipe the way you want to go. Eat the seeds.', out: 'You are out this round.' });
+export default (ctx) => pad(ctx, { hint: 'Swipe the way to go', play: 'Turn the way you want to go. Eat the seeds.', out: 'You are out this round.' });

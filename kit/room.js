@@ -20,7 +20,7 @@ const isFace = (f) => f === '' || FACES.includes(f); // '' is the player's initi
 const isTeam = (t) => t === 0 || t === 1; // see kit/teams.js
 
 export function createRoom(code) {
-  return { code, seats: [], hostId: null, phase: 'lobby', gameId: null, run: 0, playing: [], teams: false, sides: null, results: null, stats: null, took: 0, muted: false, nextId: 1 };
+  return { code, seats: [], hostId: null, phase: 'lobby', gameId: null, run: 0, playing: [], teams: false, sides: null, opts: null, results: null, stats: null, took: 0, muted: false, nextId: 1 };
 }
 
 export const seatOf = (room, id) => room.seats.find((s) => s.id === id);
@@ -170,7 +170,7 @@ export function tidyStats(stats, ids) {
 export function view(room, you) {
   return {
     t: 'room', code: room.code, you, host: room.hostId, phase: room.phase, game: room.gameId, run: room.run,
-    playing: room.playing, teams: room.teams, sides: room.sides, results: room.results, stats: room.stats, took: room.took, muted: room.muted,
+    playing: room.playing, teams: room.teams, sides: room.sides, opts: room.opts, results: room.results, stats: room.stats, took: room.took, muted: room.muted,
     seats: room.seats.map(({ id, name, token, face, team, points, sitOut, away }) => ({ id, name, token, face, team, points, sitOut, away })),
   };
 }

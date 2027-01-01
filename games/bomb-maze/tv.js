@@ -4,10 +4,9 @@ import { rounds, inside, drawToken, drawBand, STEP, CREAM, INK, PRINT, WOOD, VER
 import { matesOf } from '../../kit/teams.js';
 import * as B from './rules.js';
 
-const LIMIT = 120; // seconds: after this the players still standing share the round
-
 export default function start(ctx) {
   const P = ctx.players;
+  const LIMIT = P.length > 4 ? 150 : 120; // seconds: after this the players still standing share the round. The big grid takes longer to cross
   const sides = ctx.sides; // null: everyone for themselves. In teams a blast still takes out a team-mate
   let s = null, deaths = [];
 
@@ -40,14 +39,14 @@ export default function start(ctx) {
     },
     draw(g, w, hgt) {
       if (!s) return;
-      const box = inside(w, hgt, B.COLS / B.ROWS), u = box.w / B.COLS;
+      const COLS = s.cols, ROWS = s.rows, box = inside(w, hgt, COLS / ROWS), u = box.w / COLS;
       const X = (x) => box.x + x * u, Y = (y) => box.y + y * u;
       g.fillStyle = SHADOW; g.fillRect(box.x + u * 0.08, box.y + u * 0.1, box.w, box.h);
       g.fillStyle = CREAM; g.fillRect(box.x, box.y, box.w, box.h);
       g.lineWidth = Math.max(1.5, u * 0.04);
       g.lineJoin = 'round';
-      for (let y = 0; y < B.ROWS; y++) for (let x = 0; x < B.COLS; x++) {
-        const cell = s.cells[y * B.COLS + x], find = s.finds.get(y * B.COLS + x);
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+        const cell = s.cells[y * COLS + x], find = s.finds.get(y * COLS + x);
         if (cell === B.PILLAR) { // an ink block: nothing gets through
           g.fillStyle = INK; g.fillRect(X(x) + u * 0.04, Y(y) + u * 0.04, u * 0.92, u * 0.92);
         } else if (cell === B.CRATE) { // a wooden crate with two slats
@@ -70,7 +69,7 @@ export default function start(ctx) {
         g.fillStyle = VERMILION; g.beginPath(); g.arc(cx + r * 0.6, cy - r * 0.75, u * 0.08, 0, Math.PI * 2); g.fill();
       }
       for (const blast of s.blasts) for (const i of blast.cells) { // vermilion with a pale core: this square is deadly
-        const x = i % B.COLS, y = Math.floor(i / B.COLS);
+        const x = i % COLS, y = Math.floor(i / COLS);
         g.fillStyle = VERMILION; g.fillRect(X(x) + u * 0.05, Y(y) + u * 0.05, u * 0.9, u * 0.9);
         g.fillStyle = CREAM; g.fillRect(X(x) + u * 0.3, Y(y) + u * 0.3, u * 0.4, u * 0.4);
       }

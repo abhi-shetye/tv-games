@@ -101,6 +101,16 @@ const cmd = (name, extra) => session?.send({ t: 'host', cmd: name, ...extra });
 const gameInfo = () => GAMES.find((g) => g.id === view?.game);
 let shelf = KINDS[0][0]; // the kind of game the lobby's list shows
 
+// The host's switches for a game (switches in games/index.js), as this phone last left them: { [game id]: { [switch id]: true } }.
+const OPTS = 'tvg.opts';
+let ticked = {};
+try { ticked = JSON.parse(localStorage.getItem(OPTS)) || {}; } catch { /* private mode or bad data: every switch is off */ }
+const optsOf = (g) => (g.switches ? Object.fromEntries(g.switches.map((sw) => [sw.id, ticked[g.id]?.[sw.id] === true])) : undefined);
+function tick(g, sw, on) {
+  ticked[g.id] = { ...ticked[g.id], [sw.id]: on };
+  try { localStorage.setItem(OPTS, JSON.stringify(ticked)); } catch { /* private mode: it lasts until the page closes */ }
+}
+
 // The shelf's tabs: Left, Right, Home and End move between them, as the ARIA tabs pattern asks.
 function tabKeys(e) {
   const i = KINDS.findIndex(([kind]) => kind === shelf);
@@ -321,9 +331,13 @@ const SCREENS = {
               h('p', { class: 'fine', text: range }),
               h('p', { class: 'why', text: g.blurb }),
               note && h('p', { class: 'note', text: note })),
-            amHost && h('button', { class: 'btn', type: 'button', disabled: short, 'data-f': `pick-${g.id}`, 'aria-label': `Play ${g.name}`, text: 'Play', onclick: () => cmd('start', { game: g.id }) }),
+            // A house rule of this game that the host can turn on. It is sent with "Play", and the phone remembers it.
+            amHost && g.switches?.map((sw) => h('label', { class: 'switch' },
+              h('input', { type: 'checkbox', 'data-f': `sw-${g.id}-${sw.id}`, checked: ticked[g.id]?.[sw.id] === true, onchange: (e) => tick(g, sw, e.target.checked) }),
+              h('span', {}, h('strong', { text: sw.label }), h('span', { class: 'fine', text: sw.note })))),
+            amHost && h('button', { class: 'btn', type: 'button', disabled: short, 'data-f': `pick-${g.id}`, 'aria-label': `Play ${g.name}`, text: 'Play', onclick: () => cmd('start', { game: g.id, opts: optsOf(g) }) }),
             // A game that can be played both ways: this one starts it with the two teams of the lobby.
-            amHost && g.teams === 'either' && h('button', { class: 'btn quiet', type: 'button', disabled: short, 'data-f': `pickt-${g.id}`, 'aria-label': `Play ${g.name} in teams`, text: 'Play in teams', onclick: () => cmd('start', { game: g.id, teams: true }) }));
+            amHost && g.teams === 'either' && h('button', { class: 'btn quiet', type: 'button', disabled: short, 'data-f': `pickt-${g.id}`, 'aria-label': `Play ${g.name} in teams`, text: 'Play in teams', onclick: () => cmd('start', { game: g.id, teams: true, opts: optsOf(g) }) }));
         }))),
         amHost && h('p', {}, muteButton()),
       ]);
@@ -388,7 +402,7 @@ const SCREENS = {
 
   game: {
     build: () => [
-      h('div', { class: 'game-top' }, h('h1', { tabindex: '-1', id: 'g-title', class: 'tag' }), h('div', { id: 'g-host' })),
+      h('div', { class: 'game-top' }, h('h1', { tabindex: '-1', id: 'g-title', class: 'tag' }), fullButton(), h('div', { id: 'g-host' })),
       h('div', { id: 'game-root', class: 'game-root' }),
     ],
     update() {
@@ -430,7 +444,7 @@ const SCREENS = {
       });
       patch($('res-host'), JSON.stringify([amHost, view.game, view.muted, heirs()]), () => (amHost
         ? [h('div', { class: 'row-actions' },
-          info && h('button', { class: 'btn', type: 'button', 'data-f': 'again', text: `Play ${info.name} again`, onclick: () => cmd('start', { game: info.id, teams: !!view.teams }) }),
+          info && h('button', { class: 'btn', type: 'button', 'data-f': 'again', text: `Play ${info.name} again`, onclick: () => cmd('start', { game: info.id, teams: !!view.teams, opts: view.opts }) }),
           h('button', { class: 'btn quiet', type: 'button', 'data-f': 'shelf', text: 'Back to the shelf', onclick: () => cmd('quit') })), handOver()]
         : h('p', { class: 'lead-text', text: `${seat(view.host)?.name ?? 'The host'} picks what is next.` })));
     },
@@ -456,6 +470,18 @@ function render() {
 }
 
 // ---------- the game's phone screen ----------
+
+// A phone held sideways gives the whole page to the game's pads (kit/ui.css). This button takes the browser's own
+// bars away as well, where the browser can do that (an iPhone cannot, so it gets no button). It shows only
+// sideways, and not while the page is full screen: the browser has its own way out.
+function fullButton() {
+  if (!document.fullscreenEnabled) return null;
+  return h('button', {
+    class: 'btn quiet full', type: 'button', 'data-f': 'full', hidden: !!document.fullscreenElement,
+    onclick: () => document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* refused: the page stays as it is */ }),
+  }, h('span', { text: 'Full screen' }));
+}
+document.addEventListener('fullscreenchange', () => { const el = document.querySelector('.full'); if (el) el.hidden = !!document.fullscreenElement; });
 
 async function mountGame() {
   const info = gameInfo();

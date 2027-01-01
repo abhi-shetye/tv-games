@@ -85,19 +85,34 @@ export function stick(onMove, knob, hint = 'Drag to steer') {
   return { el, destroy() { clearTimeout(timer); el.remove(); } };
 }
 
-// A pad for games on a grid, where there are only four ways to go. Swipe a short way and that is the way; swipe
-// again, without lifting, to turn. It does not matter where on the pad the thumb is, so it works without a look
-// at the phone. A tap on one side of the pad turns that way too. Arrow keys and WASD work.
+// A pad for games on a grid, where there are only four ways to go. It has two styles, and the player picks one
+// (kit/gamepad.js keeps the choice):
+// - arrows: the pad is four zones, split along its diagonals. The zone under the thumb is the way from the
+//   moment the thumb lands, and sliding to another zone turns. Nothing waits for a swipe to end or a thumb to lift.
+// - swipes: it does not matter where on the pad the thumb is, so it works without a look at the phone. Swipe a
+//   short way and that is the way; swipe again, without lifting, to turn. A tap on one side turns that way too.
+// Arrow keys and WASD work in both.
 // onDir(d) gets 0 up, 1 right, 2 down, 3 left. With hold = true the way lasts only while the thumb is down, and
 // onDir(-1) says that it lifted (walk while held, stand when let go).
-export function dpad(onDir, { hold = false, knob, hint = 'Swipe the way to go' } = {}) {
-  const SWIPE = 22; // px of travel that count as a swipe
+// Returns { el, arrows(on), destroy() }: arrows(true or false) changes the style.
+export function dpad(onDir, { hold = false, knob, hint = 'Swipe the way to go', arrows = true } = {}) {
+  const SWIPE = 14; // px of travel that count as a swipe
+  const LEAN = 1.25; // one axis must lead the other by this much, so a thumb near a diagonal does not flip between two ways
+  const MIDDLE = 0.14; // arrows: this share of the pad round its middle is no zone, so a thumb that rests there keeps its way
   const NAMES = ['up', 'right', 'down', 'left'];
-  const thumb = h('div', { class: 'knob' }, knob);
-  const el = h('div', { class: 'stick dpad', tabindex: '0', role: 'group', 'aria-label': 'Direction pad. Swipe up, down, left or right, or use the arrow keys.' },
-    NAMES.map((name) => h('span', { class: `way ${name}`, 'aria-hidden': 'true' })), thumb, h('span', { class: 'hint', text: hint }));
-  let pointer = null, ax = 0, ay = 0, cur = -1, swiped = false, timer = null;
+  const thumb = h('div', { class: 'knob' }, knob), words = h('span', { class: 'hint' });
+  const el = h('div', { class: 'stick dpad', tabindex: '0', role: 'group' },
+    NAMES.map((name) => h('span', { class: `way ${name}`, 'aria-hidden': 'true' })), thumb, words);
+  let pointer = null, ax = 0, ay = 0, cur = -1, touch = -1, swiped = false, timer = null;
   const keys = [];
+
+  function style(on) {
+    arrows = on;
+    el.classList.toggle('arrows', on);
+    el.setAttribute('aria-label', `Direction pad. ${on ? 'Press the side of the pad for the way to go' : 'Swipe up, down, left or right'}, or use the arrow keys.`);
+    words.textContent = on ? (hold ? 'Hold an arrow to walk' : 'Press the way to go') : hint;
+  }
+  style(arrows);
 
   function go(d) {
     clearTimeout(timer);
@@ -107,6 +122,13 @@ export function dpad(onDir, { hold = false, knob, hint = 'Swipe the way to go' }
     onDir(d);
   }
   const wayOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+  // arrows: the zone under the thumb, or -1 in the middle. sure: also -1 near a diagonal, for a thumb that already has a way.
+  function zone(e, sure) {
+    const box = el.getBoundingClientRect();
+    const dx = (e.clientX - box.left) / box.width - 0.5, dy = (e.clientY - box.top) / box.height - 0.5;
+    const far = Math.max(Math.abs(dx), Math.abs(dy)), near = Math.min(Math.abs(dx), Math.abs(dy));
+    return far < MIDDLE || (sure && far < LEAN * near) ? -1 : wayOf(dx, dy);
+  }
 
   el.addEventListener('pointerdown', (e) => {
     pointer = e.pointerId;
@@ -115,11 +137,18 @@ export function dpad(onDir, { hold = false, knob, hint = 'Swipe the way to go' }
     el.focus({ preventScroll: true });
     ax = e.clientX; ay = e.clientY;
     swiped = false;
+    touch = arrows ? zone(e, false) : -1;
+    if (touch >= 0) go(touch); // at once: the player is not kept waiting for the thumb to move or to lift
   });
   el.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pointer) return;
-    const dx = e.clientX - ax, dy = e.clientY - ay;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
+    if (arrows) {
+      const d = zone(e, touch >= 0);
+      if (d >= 0 && d !== touch) { touch = d; go(d); }
+      return;
+    }
+    const dx = e.clientX - ax, dy = e.clientY - ay, far = Math.max(Math.abs(dx), Math.abs(dy));
+    if (far < SWIPE || far < LEAN * Math.min(Math.abs(dx), Math.abs(dy))) return;
     ax = e.clientX; ay = e.clientY; // the next swipe is measured from here, so a turn never needs a long way back
     swiped = true;
     const d = wayOf(dx, dy);
@@ -128,7 +157,7 @@ export function dpad(onDir, { hold = false, knob, hint = 'Swipe the way to go' }
   function up(e) {
     if (e.pointerId !== pointer) return;
     pointer = null;
-    if (!swiped && e.type === 'pointerup') { // a tap: the side of the pad it landed on is the way
+    if (!arrows && !swiped && e.type === 'pointerup') { // swipes: a tap, and the side of the pad it landed on is the way
       const box = el.getBoundingClientRect();
       go(wayOf(e.clientX - box.left - box.width / 2, e.clientY - box.top - box.height / 2));
       if (hold) timer = setTimeout(() => go(-1), 160); // long enough for one step
@@ -156,7 +185,7 @@ export function dpad(onDir, { hold = false, knob, hint = 'Swipe the way to go' }
   });
   el.addEventListener('blur', () => { if (keys.length) { keys.length = 0; if (hold) go(-1); } });
 
-  return { el, destroy() { clearTimeout(timer); el.remove(); } };
+  return { el, arrows: style, destroy() { clearTimeout(timer); el.remove(); } };
 }
 
 // A touchpad: the spot under your finger is the answer. onMove(x, y) gets 0 to 1 for each, from the top left.

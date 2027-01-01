@@ -3,17 +3,18 @@
 // In teams the round goes to the team with the last disc on the island, and every disc counts its team's rounds.
 import { h, token, tokenInfo, faceOf } from '../../kit/pieces.js';
 import { statsFor } from '../../kit/rules.js';
-import { drawBand } from '../../kit/stage.js';
+import { drawBand, loop, fit, STEP } from '../../kit/stage.js';
 import { TEAMS, SHORT, matesOf } from '../../kit/teams.js';
 
 // Tuning. Distances are in island radii: the island starts with radius 1.
 const TARGET = 3; // round wins needed
 const BODY = 0.085; // disc radius
-const PUSH = 2.8, DRAG = 2.6; // steering force and friction; top speed is PUSH / DRAG radii a second, and a disc answers the stick in about 1 / DRAG seconds
+const PUSH = 2.8, DRAG = 2.6; // steering force and friction; top speed is PUSH / DRAG radii a second
+const GRIP = 2; // a disc that steers has this many times the force and the friction: it answers the stick in about 1 / (DRAG * GRIP) seconds, at the same top speed
+const SLIDE = 0.5; // seconds after a bump or a dash without that grip: the disc slides as far as it always did
 const DASH = 1.7, DASH_WAIT = 2.5; // dash kick, and seconds before the next one
 const BOUNCE = 1.3; // above 1, a collision adds a little energy: that is the "bumper"
 const HOLD = 5, SHRINK = 60; // seconds before the island starts to shrink, then seconds until it is gone
-const STEP = 1 / 60;
 const CREDIT = 1.5; // seconds: a fall this soon after a bump is the other disc's knock-out
 const CREAM = '#f6efdd', INK = '#1c1a16', VERMILION = '#c8391f', PRINT = '#d9cdaa', SHADOW = 'rgba(14, 36, 28, .5)';
 const FONT = '"Alfa Slab One", Georgia, serif';
@@ -129,8 +130,9 @@ export default function start(ctx) {
       d.flash = Math.max(0, d.flash - STEP);
       if (!d.alive) { d.fall = Math.min(1, d.fall + STEP / 0.4); d.x += d.vx * STEP; d.y += d.vy * STEP; continue; }
       const live = phase === 'play' && !d.p.away; // a phone that dropped out stands still
-      d.vx += ((live ? d.sx : 0) * PUSH - d.vx * DRAG) * STEP;
-      d.vy += ((live ? d.sy : 0) * PUSH - d.vy * DRAG) * STEP;
+      const grip = t - Math.max(d.hitAt, d.dashAt) < SLIDE ? 1 : GRIP;
+      d.vx += ((live ? d.sx : 0) * PUSH - d.vx * DRAG) * grip * STEP;
+      d.vy += ((live ? d.sy : 0) * PUSH - d.vy * DRAG) * grip * STEP;
       d.x += d.vx * STEP;
       d.y += d.vy * STEP;
     }
@@ -181,12 +183,7 @@ export default function start(ctx) {
   }
 
   function draw() {
-    const w = canvas.clientWidth, hgt = canvas.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.5); // capped: a TV chip has few pixels to spare
-    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(hgt * ratio)) {
-      canvas.width = Math.round(w * ratio);
-      canvas.height = Math.round(hgt * ratio);
-    }
+    const w = canvas.clientWidth || 1, hgt = canvas.clientHeight || 1, ratio = fit(canvas)[0] / w; // fit: fewer pixels on a TV that draws slowly
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.clearRect(0, 0, w, hgt);
     const cx = w / 2, cy = hgt / 2, unit = Math.min(w, hgt) * 0.46; // pixels in one island radius
@@ -237,20 +234,8 @@ export default function start(ctx) {
 
   // ---------- the loop ----------
 
-  let raf = 0, last = performance.now(), owed = 0, stopped = false;
-  function frame(now) {
-    if (stopped) return;
-    owed += Math.min(0.1, (now - last) / 1000);
-    last = now;
-    while (owed >= STEP && !stopped) { step(); owed -= STEP; }
-    if (!stopped) { draw(); raf = requestAnimationFrame(frame); }
-  }
-
   newRound();
-  raf = requestAnimationFrame(frame);
+  const stop = loop(step, draw);
 
-  return {
-    sync(id) { const d = byId.get(id); if (d) tell(d); },
-    stop() { stopped = true; cancelAnimationFrame(raf); },
-  };
+  return { sync(id) { const d = byId.get(id); if (d) tell(d); }, stop };
 }

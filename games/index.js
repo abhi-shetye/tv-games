@@ -4,6 +4,8 @@
 // teams: true is a game for the two teams of the lobby; teams: 'either' can be played both ways, and the host
 // then has a "Play in teams" button beside "Play". In teams the game gets ctx.sides (see kit/teams.js).
 // counts with more than two numbers is a game for pairs.
+// switches: [{ id, label, note }] are house rules the host turns on or off before the game, on their phone. The
+// game gets them as ctx.opts: { [id]: true or false }. Every switch is off until the host ticks it.
 export const KINDS = [['board', 'Board'], ['cards', 'Cards'], ['action', 'Action'], ['skill', 'Skill'], ['sports', 'Sports'], ['teams', 'Teams'], ['party', 'Party']];
 
 export const GAMES = [
@@ -29,8 +31,8 @@ export const GAMES = [
   { id: 'snake-arena', kind: 'action', name: 'Snake Arena', min: 2, max: 10, teams: 'either', blurb: 'Eat seeds to grow, and do not hit a wall or a snake. The last snake alive wins the round.' },
   { id: 'light-trails', kind: 'action', name: 'Light Trails', min: 2, max: 8, teams: 'either', blurb: 'Your line never goes away. Box the others in; touch a line and you are out.' },
   { id: 'air-hockey', kind: 'sports', name: 'Air Hockey', min: 2, max: 4, counts: [2, 4], teams: true, blurb: 'Slide your mallet, smack the puck into the other goal. One against one or two against two; first to 7.' },
-  { id: 'tank-battle', kind: 'action', name: 'Tank Battle', min: 2, max: 8, teams: 'either', blurb: 'Tanks in a maze. Shots bounce off the walls, and one hit knocks you out.' },
-  { id: 'bomb-maze', kind: 'action', name: 'Bomb Maze', min: 2, max: 4, teams: 'either', blurb: 'Blow up crates, find longer blasts, and box the others in. The last one standing wins the round.' },
+  { id: 'tank-battle', kind: 'action', name: 'Tank Battle', min: 2, max: 8, teams: 'either', blurb: 'Tanks in a maze. A shot bounces once off a wall, and one hit knocks you out.', switches: [{ id: 'ff', label: 'Friendly fire', note: 'Your own shot can hit you, and your team.' }] },
+  { id: 'bomb-maze', kind: 'action', name: 'Bomb Maze', min: 2, max: 8, teams: 'either', blurb: 'Blow up crates, find longer blasts, and box the others in. The last one standing wins the round.' },
   { id: 'carrom', kind: 'board', name: 'Carrom', min: 2, max: 4, turns: true, blurb: 'Flick the striker to pocket the coins. Black 1, white 2, and 5 for the queen if you cover it.' },
   { id: 'city-deeds', kind: 'board', name: 'City Deeds', min: 2, max: 6, turns: true, blurb: 'Roll round the board, buy cities and collect rent. After 30 minutes the richest player wins.' },
   { id: 'chalk-circuit', kind: 'skill', name: 'Chalk Circuit', min: 2, max: 12, teams: 'either', blurb: 'Race toy cars round a chalk track. Grab a die for a Spring, Marbles, a Cork bumper or a Magnet.' },

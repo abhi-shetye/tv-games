@@ -1,4 +1,4 @@
-// Tank Battle on the TV: a new maze every round, tanks that fire bouncing shots. The last tank takes the round.
+// Tank Battle on the TV: a new maze every round, tanks whose shots bounce once. The last tank takes the round.
 import { QUICK, tokenInfo } from '../../kit/pieces.js';
 import { rounds, inside, drawToken, drawBand, STEP, CREAM, INK, PRINT, VERMILION, SHADOW } from '../../kit/stage.js';
 import { matesOf } from '../../kit/teams.js';
@@ -9,23 +9,25 @@ const LIMIT = 75; // seconds: after this the tanks still standing share the roun
 export default function start(ctx) {
   const P = ctx.players, hex = P.map((p) => tokenInfo(p.token).hex);
   const [cols, rows] = P.length > 5 ? [11, 6] : [9, 5];
-  const sides = ctx.sides; // null: everyone for themselves. In teams a shot passes through its own side
+  const sides = ctx.sides; // null: everyone for themselves
+  const friendly = !!ctx.opts?.ff; // the host's switch (games/index.js): off, a shot passes through its own tank and its own side
   let s = null, deaths = [], soundAt = 0;
 
   const run = rounds(ctx, {
     label: 'The maze with the tanks in it. The line above it says what is happening.',
     rounds: QUICK ? 1 : 3,
-    go: 'Go! Shots bounce off the walls. One hit and you are out.',
+    go: `Go! Shots bounce once. One hit and you are out.${friendly ? ` Friendly fire is on: your own shot can hit you${sides ? ' and your team' : ''}.` : ''}`,
     out: (id) => !!s && !s.tanks[P.findIndex((p) => p.id === id)].alive,
     view: (id) => {
       const who = P.findIndex((p) => p.id === id);
-      return { alive: !!s?.tanks[who].alive, left: s ? T.MAX_SHOTS - T.shotsOf(s, who) : T.MAX_SHOTS, ...(sides && { side: sides[who], mates: matesOf(P, sides, who) }) };
+      return { alive: !!s?.tanks[who].alive, left: s?.tanks[who].ammo ?? T.MAG, mag: T.MAG, ff: friendly, ...(sides && { side: sides[who], mates: matesOf(P, sides, who) }) };
     },
-    begin() { s = T.newRound(P.length, cols, rows, Math.random, sides); deaths = []; soundAt = 0; }, // the round clock starts again, so the tick's own clock must too
+    begin() { s = T.newRound(P.length, cols, rows, Math.random, sides, friendly); deaths = []; soundAt = 0; }, // the round clock starts again, so the tick's own clock must too
     step(t) {
       P.forEach((p, who) => { if (p.away) T.drive(s, who, 0, 0); }); // a phone that dropped out stands still
-      const { died, bounced } = T.step(s, STEP);
+      const { died, bounced, loaded } = T.step(s, STEP);
       if (bounced && t - soundAt > 0.1) { soundAt = t; ctx.sound.play('tick'); }
+      loaded.forEach((who) => run.tell(P[who].id)); // the phone shows the gun full again
       if (died.length) {
         deaths.push(died.map((who) => P[who].id));
         run.say.textContent = `${died.map((who) => P[who].name).join(' and ')} ${died.length > 1 ? 'are' : 'is'} out.`;

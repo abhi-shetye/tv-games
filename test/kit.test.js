@@ -79,6 +79,28 @@ test('the view sent to phones never carries a secret', () => {
   const room = R.createRoom('BCDF');
   R.join(room, hello(1), 0);
   assert.ok(!JSON.stringify(R.view(room, 'p1')).includes('secret'));
+  assert.equal(R.view(room, 'p1').opts, null, 'no game yet: no switches');
+  room.opts = { ff: true };
+  assert.deepEqual(R.view(room, 'p1').opts, { ff: true }, 'the host\'s switches for the game go to every phone, for "Play again"');
+});
+
+test('stage: a TV that draws slowly gets a canvas with fewer pixels; a good TV and a page that stood still do not', async () => {
+  const waiting = [];
+  Object.assign(globalThis, { window: { devicePixelRatio: 2 }, requestAnimationFrame: (cb) => waiting.push(cb), cancelAnimationFrame() {} });
+  const { loop, fit } = await import('../kit/stage.js');
+  const canvas = { clientWidth: 100, clientHeight: 50, width: 0, height: 0 };
+  const stop = loop(() => {}, () => {});
+  let now = performance.now();
+  const run = (ms, gap) => { for (const end = now + ms; now < end;) { now += gap; waiting.pop()(now); } };
+  run(5000, 1000 / 60);
+  assert.deepEqual(fit(canvas), [150, 75], '60 frames a second: the full 1.5');
+  run(20000, 5000);
+  assert.deepEqual(fit(canvas), [150, 75], 'a hidden tab is not a slow TV');
+  run(2500, 40);
+  assert.deepEqual(fit(canvas), [125, 63], '25 frames a second for two seconds: one step softer');
+  run(20000, 40);
+  assert.deepEqual(fit(canvas), [100, 50], 'and never under one canvas pixel for one CSS pixel');
+  stop();
 });
 
 test('setMe: a piece someone else holds cannot be taken', () => {

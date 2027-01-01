@@ -12,6 +12,8 @@ export const HILL = 1.3; // units: a hill's radius; a player is in it when their
 export const TARGET = 100; // points that win the match
 export const LIMIT = 120; // seconds: then the higher score wins
 const PUSH = 13, DRAG = 2.6; // the stick's force (units a second, each second) and the friction (a share of the speed lost each second): top speed is PUSH / DRAG, 5 units a second
+const GRIP = 2; // a disc that steers has this many times the force and the friction, so it answers the stick twice as fast at the same top speed
+const SLIDE = 0.5; // seconds after a bump or a dash without that grip: the disc slides as far as it always did
 export const DASH_WAIT = 2.5; // seconds from one dash to the next
 const DASH = 8; // units a second that a dash adds
 const BOUNCE = 1.3; // above 1, a bump gives back a little more speed than went in
@@ -24,8 +26,10 @@ export const sizeOf = (players) => (players > 8 ? 0.45 : 0.52); // units: a play
 
 // One step of a disc: the stick pushes it, friction slows it, and its speed carries. power: 1, or less for a slow disc.
 export function drive(b, dt, power = 1) {
-  b.vx += (b.sx * PUSH * power - b.vx * DRAG) * dt;
-  b.vy += (b.sy * PUSH * power - b.vy * DRAG) * dt;
+  b.loose = Math.max(0, (b.loose ?? 0) - dt);
+  const grip = b.loose > 0 ? 1 : GRIP;
+  b.vx += (b.sx * PUSH * power - b.vx * DRAG) * grip * dt;
+  b.vy += (b.sy * PUSH * power - b.vy * DRAG) * grip * dt;
   b.x += b.vx * dt;
   b.y += b.vy * dt;
 }
@@ -39,6 +43,7 @@ export function dash(b, t) {
   b.vx += (dx / len) * DASH;
   b.vy += (dy / len) * DASH;
   b.dashAt = t;
+  b.loose = SLIDE;
   return true;
 }
 
@@ -54,6 +59,7 @@ export function bump(a, b) {
   const kick = Math.max(MIN_KICK, (-closing * (1 + BOUNCE)) / 2);
   a.vx -= nx * kick; a.vy -= ny * kick;
   b.vx += nx * kick; b.vy += ny * kick;
+  a.loose = b.loose = SLIDE;
   return true;
 }
 
