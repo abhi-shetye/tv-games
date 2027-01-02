@@ -42,7 +42,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--ground); color: var(--text); font: 400 1.0625rem/1.5 var(--body); }
+body { margin: 0; padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); /* clear of a camera hole and the home bar: play.html asks for the whole screen */ min-height: 100vh; min-height: 100dvh; background: var(--ground); color: var(--text); font: 400 1.0625rem/1.5 var(--body); }
 h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1.12; letter-spacing: .01em; }
 h1 { font-size: 2rem; }
 h2 { font-size: 1.375rem; }
@@ -262,6 +262,7 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .arena-pads .stick { grid-area: stick; }
 .arena-pads .side { grid-area: side; display: flex; gap: var(--s2); } /* the switches under the pads: which thumb, and on a grid which style of pad */
 .arena-pads .side .btn { flex: 1 1 0; min-width: 0; min-height: 3rem; }
+.arena-pads .side .more { display: none; } /* "Controls": only on a phone held sideways, see below */
 /* A game with a stick and no button: the stick has the whole pad. */
 .arena-pads.solo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "say" "stick"; }
 .arena-pads.solo.opt { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "say" "stick" "side"; } /* .opt: a pad with a switch of its own */
@@ -315,10 +316,13 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
 .race-pads.idle .btn:not(.mode), .race-pads.idle .stick { opacity: .5; }
 .race-keys { margin-top: var(--s3); color: var(--soft); font-size: .9375rem; }
 @media (pointer: coarse) { .race-keys { display: none; } }
-/* A phone held sideways while a game is on: less air above and below, and the pads run the whole width with
-   a zone under each thumb and the words between them. */
+/* A phone held sideways while a game is on: less air above and below. A game played with pads gets the whole
+   screen: a zone under each thumb from edge to edge, and the words, the menu and the switches float as small
+   plates over the seam between the zones, out of the thumbs' way. */
 @media (orientation: landscape) and (max-height: 30rem) {
-  body.playing { --chrome: 5.1875rem; } /* the page's padding and the game's top line; the site's bar is hidden below */
+  /* --chrome: the page's padding and the game's top line; the site's bar is hidden below.
+     --l, --r: the screen's edges, clear of a camera hole (play.html asks for the whole screen); --mid: the seam. */
+  body.playing { --chrome: 5.1875rem; --l: max(var(--s2), env(safe-area-inset-left, 0px)); --r: max(var(--s2), env(safe-area-inset-right, 0px)); --b: max(var(--s2), env(safe-area-inset-bottom, 0px)); --mid: calc(50% + (var(--l) - var(--r)) / 2); }
   body.playing .page { padding-top: var(--s2); padding-bottom: var(--s2); }
   /* The host menu as wide as the game's top line, its buttons side by side: a column of them is taller than the phone. */
   .game-top { position: relative; }
@@ -331,35 +335,61 @@ body.playing { overscroll-behavior: none; --chrome: 12.75rem; } /* --chrome: the
   body.playing .bar .conn.bad { margin: var(--s2); padding: var(--s1) var(--s3); border-radius: .5rem; background: var(--panel); box-shadow: 0 0 0 .125rem var(--accent); }
   body:has(.bar .conn.bad) .page:has(.arena-pads, .race-pads) .game-top > :not(h1) { visibility: hidden; } /* the note takes their place: nothing up there works without the link */
   .game-top .full:not([hidden]) { display: inline-flex; }
-  /* A game played with pads: the pads are the whole page, from edge to edge. The game's name is out of sight
-     (a screen reader still reads it), and the host's menu and "Full screen" sit over the words between the
-     thumbs, which start lower to make room for them. */
-  .page:has(.arena-pads, .race-pads) { --chrome: 1rem; position: relative; }
-  .page:has(.arena-pads, .race-pads) .game-top { position: absolute; top: var(--s2); left: calc(50% - 50vw + 1rem); z-index: 6; width: calc(100vw - 2rem); min-height: 0; margin: 0; flex-wrap: nowrap; justify-content: center; gap: var(--s2); pointer-events: none; } /* as wide as the pads; a touch beside its buttons goes through to the pad under it */
+
+  /* The pads are the screen: the stick or the four-way pad on one half, the button on the other. */
+  .arena-pads, .race-pads { position: fixed; inset: 0; z-index: 1; width: auto; height: auto; min-height: 0; margin: 0; gap: var(--s2); padding: var(--s2) var(--r) var(--b) var(--l); background: var(--ground); }
+  .arena-pads, .arena-pads.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "stick dash"; }
+  .arena-pads.flip { grid-template-areas: "dash stick"; }
+  /* Bigger to see, too: the button's word, the stick's piece inside a ring that shows how far it goes (the 56px
+     of TRAVEL in kit/pads.js, each way), and the arrows of the four-way pad. */
+  .arena-pads .dash { padding-top: 7rem; font-size: clamp(1.5rem, 4.5vw, 2.5rem); } /* its word in the middle of what the plates on top leave free */
+  .arena-pads .stick:not(.dpad, .slide) .knob { width: 5.5rem; height: 5.5rem; margin: -2.75rem 0 0 -2.75rem; }
+  .arena-pads .stick:not(.dpad, .slide)::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(112px + 5.5rem); height: calc(112px + 5.5rem); margin: calc(-56px - 2.75rem) 0 0 calc(-56px - 2.75rem); border: .125rem solid var(--line); border-radius: 50%; pointer-events: none; }
+  .arena-pads .dpad .way { width: 2.25rem; height: 2.25rem; }
+  .arena-pads .dpad .knob { width: 4.5rem; height: 4.5rem; margin: -2.25rem 0 0 -2.25rem; }
+
+  /* What is not a pad lies as small plates on the button's half, along the seam: the button is one big target
+     and loses nothing by it, and the half with the stick stays clear for the thumb. On top "Full screen" and
+     the host's menu (the game's name is out of sight; a screen reader still reads it), under them the line
+     that says where you stand, and at the bottom the switches. A touch on the words goes through to the button. */
+  .page:has(.arena-pads, .race-pads) .game-top { position: fixed; top: var(--s3); left: var(--l); right: var(--r); z-index: 6; min-height: 0; margin: 0; flex-wrap: nowrap; justify-content: center; gap: var(--s2); pointer-events: none; }
+  .page:has(.arena-pads:not(.keys, .solo)) .game-top { left: calc(var(--mid) + var(--s1) + var(--s2)); justify-content: flex-start; }
+  .page:has(.arena-pads.flip) .game-top { left: var(--l); right: calc(100% - var(--mid) + var(--s1) + var(--s2)); justify-content: flex-end; }
   .page:has(.arena-pads, .race-pads) .game-top > * { pointer-events: auto; }
-  .page:has(.arena-pads.solo) .game-top { padding-left: calc((100vw - 2rem - var(--s2)) * 1.6 / 2.6 + var(--s2)); } /* one pad: the words are the right column, see .arena-pads.solo below */
   .page:has(.arena-pads, .race-pads) .game-top h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .page:has(.arena-pads, .race-pads) .game-top .host-menu .menu { position: fixed; top: 4rem; left: 1rem; right: 1rem; max-height: calc(100vh - 4.5rem); max-height: calc(100dvh - 4.5rem); overflow-y: auto; }
-  .page:has(.arena-pads, .race-pads) .game-root { margin-top: 0; }
-  .page:has(.game-top :is(.host-menu, .full:not([hidden]))) :is(.arena-pads .arena-say, .race-me) { padding-top: 3.5rem; }
-  /* The host has two things up there. They must stay inside the middle column (11rem at the least, below),
-     so "Full screen" is its sign alone and the menu's label sits closer to its edge. */
+  .page:has(.arena-pads, .race-pads) .game-top .host-menu .menu { position: fixed; top: 4.5rem; left: 1rem; right: 1rem; max-height: calc(100vh - 5rem); max-height: calc(100dvh - 5rem); overflow-y: auto; }
+  .page:has(.arena-pads, .race-pads) .game-top .host-menu > summary { padding: 0 var(--s3); }
+  /* The host has two things up there: "Full screen" is its sign alone, so both fit on a small phone's half. */
   .page:has(.arena-pads, .race-pads):has(.host-menu) .game-top .full { width: 3rem; padding: 0; }
   .page:has(.arena-pads, .race-pads):has(.host-menu) .game-top .full span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .page:has(.arena-pads, .race-pads) .game-top .host-menu > summary { padding: 0 var(--s2); }
-  .arena-pads .arena-say { font-size: 1.0625rem; line-height: 1.35; } /* a narrow column: smaller words, so a long line still ends above the switches */
-  .arena-pads, .race-pads { gap: var(--s2); width: calc(100vw - 2rem); margin-left: calc(50% - 50vw + 1rem); height: calc(100vh - var(--chrome, 12.75rem)); height: calc(100dvh - var(--chrome, 12.75rem)); min-height: 9rem; }
-  .arena-pads, .arena-pads.flip { grid-template-columns: minmax(0, 1fr) minmax(11rem, .9fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stick say dash" "stick side dash"; }
-  .arena-pads.flip { grid-template-areas: "dash say stick" "dash side stick"; }
-  .arena-pads.solo { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "stick say"; }
-  .arena-pads.solo.opt { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stick say" "stick side"; }
-  .arena-pads.opt:not(.solo) { grid-template-columns: minmax(0, .8fr) minmax(12rem, 1.2fr) minmax(0, .8fr); } /* two switches side by side need a wider middle, or they push the words out */
-  .arena-pads .side .btn { padding: var(--s1) var(--s2); } /* a narrow switch: less edge, so its label takes fewer lines */
-  .race-pads { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, .5fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "left me me right" "left use mode right"; }
+  .page:has(.arena-pads) .game-top :is(.full, .host-menu > summary), .arena-pads .side .btn { background: var(--ground); }
+  .arena-pads .arena-say { grid-area: dash; align-self: start; justify-self: start; z-index: 2; max-width: calc(100% - 1rem); min-height: 0; margin: var(--s2); padding: var(--s1) var(--s3); border-radius: .5rem; background: var(--ground); font-size: 1rem; line-height: 1.3; text-align: left; pointer-events: none; }
+  .arena-pads .arena-say:empty { display: none; }
+  .arena-pads .side { grid-area: dash; align-self: end; justify-self: start; z-index: 2; flex-direction: column-reverse; width: max-content; max-width: 9rem; margin: var(--s2); } /* "Controls" stays in its corner, and the switches open above it */
+  .arena-pads .side .btn { flex: none; padding: var(--s1) var(--s3); font-size: .9375rem; line-height: 1.15; }
+  .arena-pads .side .more { display: inline-flex; }
+  .arena-pads .side .more[aria-expanded="false"] ~ .btn { display: none; }
+  .arena-pads.flip :is(.arena-say, .side) { justify-self: end; }
+  .arena-pads.flip .arena-say { text-align: right; }
+  .page:has(.game-top :is(.host-menu, .full:not([hidden]))) .arena-pads .arena-say, body:has(.bar .conn.bad) .arena-pads .arena-say { margin-top: 4.25rem; }
+  .page:has(.game-top :is(.host-menu, .full:not([hidden]))) .race-me { padding-top: 4rem; }
+  /* One pad and no button: the pad has the screen but for a narrow column, where the plates stand by themselves. */
+  .arena-pads.solo, .arena-pads.solo.opt { grid-template-columns: minmax(0, 1fr) 12rem; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stick say" "stick side"; }
+  .arena-pads.solo .arena-say { grid-area: say; justify-self: stretch; max-width: none; margin: 0; padding: var(--s2) 0 0; background: none; text-align: center; }
+  .arena-pads.solo .side { grid-area: side; justify-self: stretch; width: auto; max-width: none; margin: 0; }
+  .arena-pads.solo .side .more { display: none; } /* room enough in the column: the switch is always in sight */
+  .arena-pads.solo .side .more ~ .btn { display: inline-flex; }
+  .page:has(.arena-pads.solo) .game-top { left: auto; width: 12rem; }
+  .page:has(.game-top :is(.host-menu, .full:not([hidden]))) .arena-pads.solo .arena-say { margin-top: 0; padding-top: 4rem; }
+
+  /* Chalk Circuit: the steering at the two ends, and between them the words, the item and the switch. */
+  .race-pads { grid-template-columns: minmax(0, 1.3fr) minmax(7.5rem, .8fr) minmax(5.5rem, .5fr) minmax(0, 1.3fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "left me me right" "left use mode right"; }
   .race-me { align-items: flex-start; gap: var(--s2); }
   .race-me .token { width: 2.25rem; height: 2.25rem; }
   .race-pads.sticky { grid-template-areas: "stick me me use" "stick mode mode use"; } /* the item under the right thumb */
+  .race-pads .hold { font-size: clamp(1.5rem, 4.5vw, 2.5rem); }
   .race-pads .use { min-height: 3.5rem; padding: var(--s2); font-size: 1.0625rem; line-height: 1.2; }
+  .race-pads.sticky .use { font-size: clamp(1.25rem, 3.5vw, 2rem); }
   .race-pads .mode { min-height: 3.5rem; }
   .race-pads .stick .knob { width: 3.5rem; height: 3.5rem; margin: -2.25rem 0 0 -1.75rem; }
 }
@@ -910,8 +940,11 @@ button.card.back:disabled { cursor: default; }
 .arena-pads.keys { grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: none; }
 .arena-pads.keys .arena-say { grid-area: auto; grid-column: 1 / -1; }
 .arena-pads.keys .dash { grid-area: auto; }
-@media (orientation: landscape) and (max-height: 32rem) {
-  .arena-pads.keys { grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: none; }
+/* A phone held sideways: the buttons share the whole screen, and the plates lie on top of them in the middle
+   (see "The pads are the screen" above). The words are out of the grid, or they would take a row of their own. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .arena-pads.keys { grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); grid-template-areas: none; }
+  .arena-pads.keys .arena-say { position: absolute; top: var(--s2); left: var(--mid); transform: translateX(-50%); width: max-content; max-width: min(24rem, 100% - 2rem); text-align: center; }
 }
 .arena-hud.many { gap: var(--s2) var(--s4); } /* 9 to 12 players still fit beside the canvas */
 .arena-hud.many .token { width: 1.75rem; height: 1.75rem; }

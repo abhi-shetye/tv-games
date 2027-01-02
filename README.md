@@ -426,12 +426,16 @@ House rules worth knowing:
 
 In the games with a stick and a button (Bumper Arena, Tank Battle, Bomb Maze) the stick starts on the left
 with the button on the right. "Move the stick to the right" swaps them, and the phone remembers
-the choice. A phone held sideways gets the stick at one end of the screen and the button at the other.
+the choice. A phone held sideways gets the stick on one half of the screen and the button on the other.
 
 Held sideways, the game has the whole phone. The site's top bar is gone, and in a game with pads the pads
-fill the screen from edge to edge: the game's name is out of sight, and the host's menu sits over the words
-between the thumbs. "Full screen" (the four corners) also takes the browser's own bars away, where the
-browser can do that: Chrome on Android can, Safari on an iPhone cannot, so an iPhone shows no such button.
+are the screen, right up to its edges (and clear of a camera hole): the stick or the four-way pad has one
+half and the button the other, and the stick's piece and the button's word are larger. What is not a pad
+lies as small plates on the button's half, so the half with the stick stays clear for the thumb: "Full
+screen" and the host's menu, the line that says where you stand, and "Controls", which opens the switches
+("Move the stick", "Steer with swipes"). A game with one pad and no button keeps a narrow column beside the
+pad for them. "Full screen" (the four corners) also takes the browser's own bars away, where the browser
+can do that: Chrome on Android can, Safari on an iPhone cannot, so an iPhone shows no such button.
 A lost link still shows, at the top, in place of those buttons.
 
 The stick is made for a player who looks at the TV, not at the phone: its middle is wherever the thumb lands,

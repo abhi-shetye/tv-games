@@ -27,7 +27,11 @@ export function gamepad(ctx, { hint, button, four = false, hold = false } = {}, 
   const act = button ? ctx.pads.press(button, onButton, 'dash') : null;
   const swap = act && h('button', { class: 'btn quiet', type: 'button', onclick: () => place(!right) });
   const style = four && h('button', { class: 'btn quiet', type: 'button', onclick: () => pick(!arrows) });
-  const pad = h('div', { class: `arena-pads${act ? '' : ' solo'}${style ? ' opt' : ''}` }, say, steer.el, act?.el, (swap || style) && h('div', { class: 'side' }, swap, style));
+  // "Controls": on a phone held sideways the switches are out of sight until this is pressed, so the pads have
+  // the screen (kit/ui.css shows the button only there; upright, the switches are always in sight).
+  const more = (swap || style) && h('button', { class: 'btn quiet more', type: 'button', 'aria-expanded': 'false', text: 'Controls', onclick: () => fold(more.getAttribute('aria-expanded') === 'true') });
+  const fold = (shut) => more.setAttribute('aria-expanded', String(!shut));
+  const pad = h('div', { class: `arena-pads${act ? '' : ' solo'}${style ? ' opt' : ''}` }, say, steer.el, act?.el, more && h('div', { class: 'side' }, more, swap, style));
   ctx.root.append(pad);
   if (act) place(right);
   if (style) pick(arrows);
@@ -38,6 +42,7 @@ export function gamepad(ctx, { hint, button, four = false, hold = false } = {}, 
     pad.classList.toggle('flip', right);
     pad.insertBefore(right ? act.el : steer.el, right ? steer.el : act.el); // Tab goes through them as they stand on screen
     swap.textContent = `Move the ${four ? 'pad' : 'stick'} to the ${right ? 'left' : 'right'}`;
+    fold(true);
   }
 
   function pick(on) {
@@ -45,6 +50,7 @@ export function gamepad(ctx, { hint, button, four = false, hold = false } = {}, 
     try { localStorage.setItem(PAD, arrows ? 'arrows' : 'swipes'); } catch { /* private mode: the choice lasts for this game */ }
     steer.arrows(arrows);
     style.textContent = `Steer with ${arrows ? 'swipes' : 'arrows'}`;
+    fold(true);
   }
 
   // off(true): you are out, so the pad does nothing just now. It dims, and the button says so to a screen reader.
